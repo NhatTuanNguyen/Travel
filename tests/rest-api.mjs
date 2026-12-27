@@ -18,7 +18,7 @@ function setup(){
       if(op==="create"){trip=structuredClone(payload);return payload.id;}
       if(op==="delete"){trip=null;return id;}
       if(op==="invite")return token;
-      if(op==="revoke"||op==="remove")return null;
+      if(op==="revoke"||op==="remove"||op==="leave")return null;
       if(op==="preview")return {name:trip.name,host:"Lan"};
       if(op==="join")return id;
       throw Error("unexpected op "+op);
@@ -77,6 +77,8 @@ test("invite/member/delete endpoints require owner and target",async()=>{
   await run(lan,"DELETE","trips/"+id+"/invites/"+token);assert.equal(calls.at(-1).payload.token,token);
   await rejects(run(lan,"DELETE","trips/"+id+"/members/"+lan),400);
   await run(lan,"DELETE","trips/"+id+"/members/"+minh);
+  await rejects(run(lan,"DELETE","trips/"+id+"/members/me"),403);
+  await run(minh,"DELETE","trips/"+id+"/members/me");assert.equal(calls.at(-1).op,"leave");
   await rejects(run(minh,"DELETE","trips/"+id,undefined,'"0"'),403);
   await rejects(run(lan,"DELETE","trips/"+id,undefined,'"1"'),409);
   await run(lan,"DELETE","trips/"+id,undefined,'"0"');await rejects(run(lan,"GET","trips/"+id),404);

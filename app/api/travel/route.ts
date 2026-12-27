@@ -1,6 +1,6 @@
 import { readSupabaseConfig } from "../../lib/supabase/config";
 import { createBearerClient } from "../../lib/supabase/server";
-import { parseTravelRequest, readBearerToken, rpcErrorStatus } from "../../lib/supabase/travel-request";
+import { parseTravelRequest, readBearerToken, rpcPublicError } from "../../lib/supabase/travel-request";
 
 function response(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -15,7 +15,11 @@ export async function POST(request: Request) {
 
   let parsed: unknown;
   try {
-    parsed = await request.json();
+    if (Number(request.headers.get("content-length") ?? 0) > 1_000_000)
+      return response({error:"Dữ liệu quá lớn."},413);
+    const raw = await request.text();
+    if(raw.length>1_000_000)return response({error:"Dữ liệu quá lớn."},413);
+    parsed = JSON.parse(raw);
   } catch {
     return response({ error: "Dữ liệu JSON không hợp lệ." }, 400);
   }
@@ -26,12 +30,8 @@ export async function POST(request: Request) {
     const db = createBearerClient(config, token);
     const { data, error, status } = await db.rpc("travel", body);
     if (error) {
-      const code = rpcErrorStatus(status);
-      return response({
-        error: code === 503 ? "Không thể kết nối Supabase. Vui lòng thử lại." :
-          code === 401 ? "Phiên đăng nhập đã hết hạn hoặc không hợp lệ." :
-          code === 403 ? "Bạn không có quyền truy cập." : error.message,
-      }, code);
+      const mapped = rpcPublicError(status,error);
+      return response({error:mapped.message},mapped.status);
     }
     return response({ data });
   } catch {
