@@ -831,3 +831,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .packing-item.packed label{text-decoration:line-through;color:var(--gray);}
 .packing-item button{padding:9px;}
 @media(max-width:580px){.packing-add{grid-template-columns:1fr 1fr;}.packing-add label:first-child{grid-column:1/-1;}.packing-add button{width:100%;}.packing-heading h2{font-size:18px;}}
+.trip-export-panel{display:grid;gap:18px;}
+.export-actions{display:grid;gap:10px;}
+.export-actions h2,.export-actions p{margin:0;}
+.export-actions textarea{width:100%;max-height:250px;overflow:auto;white-space:pre-wrap;}
+.export-buttons{display:flex;flex-wrap:wrap;gap:8px;}
+.export-cost-toggle{font-weight:500;}
+.export-document{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;color:var(--ink);}
+.export-document header{border-bottom:2px solid var(--teal);padding-bottom:14px;margin-bottom:16px;}
+.export-document header small{color:var(--teal);font-weight:600;}
+.export-document header p{display:flex;align-items:center;gap:8px;margin:3px 0;}
+.export-day,.export-finance{border:0;margin:12px 0;padding:0;break-inside:avoid;}
+.export-day h2,.export-finance h2{font-size:18px;margin:8px 0;}
+.export-event{display:grid;grid-template-columns:minmax(65px,auto) 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);break-inside:avoid;align-items:start;}
+.export-event strong{font-size:12px;color:var(--teal);}
+.export-event p{margin:3px 0;overflow-wrap:anywhere;}
+@media(max-width:580px){.export-document{padding:16px;}.export-buttons button{padding:10px;font-size:12px;}.export-event{gap:8px;}}
+@media print{
+  body:has(.export-document){background:#fff;}
+  body:has(.export-document) aside,body:has(.export-document) .sync-status,body:has(.export-document) .no-print,body:has(.export-document) .workspace>article>.bar{display:none!important;}
+  body:has(.export-document) .shell{display:block;}
+  body:has(.export-document) main{padding:0;margin:0;max-width:none;}
+  body:has(.export-document) .trip-export-panel{display:block;border:0;padding:0;}
+  .export-document{border:0;border-radius:0;padding:0;color:#000;print-color-adjust:exact;}
+  .export-document header{border-color:#087f74;}
+  .export-document h1{font-size:24pt;}
+  .export-day,.export-finance{break-inside:auto;}
+  .export-day h2,.export-finance h2{break-after:avoid;}
+  .export-event{break-inside:avoid;}
+}

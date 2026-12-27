@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Plus, ListChecks } from "lucide-react";
+import { Plus, ListChecks, FileText } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
 import { Profile } from "./screens/Profile";
 import { PoseCamera } from "./screens/PoseCamera";
 import { Album } from "./screens/Album";
 import { Packing } from "./screens/Packing";
+import { TripSummary } from "./screens/TripSummary";
 import { loginPath } from "./lib/supabase/auth-flow";
 import { Invitation } from "./screens/Invitation";
 import { Schedule } from "./screens/Schedule";
@@ -131,11 +132,11 @@ export default function Travel({ path }: { path: string[] }) {
                     <p>
                       {t.name} · {date(t.start)} – {date(t.end)}
                     </p>
-                    <h1>{tab==="checklist"?"Hành lý":labels[tabs.indexOf(tab)]}</h1>
+                    <h1>{tab==="checklist"?"Hành lý":tab==="summary"?"Tổng hợp":labels[tabs.indexOf(tab)]}</h1>
                   </div>
                   {tab === "itinerary"
                     ? addActivity
-                    : tab === "album" || tab === "checklist"
+                    : tab === "album" || tab === "checklist" || tab === "summary"
                       ? null
                     : tab === "members"
                       ? owner && (
@@ -147,8 +148,9 @@ export default function Travel({ path }: { path: string[] }) {
                       : addCost}
                 </div>
 
-                {tab==="itinerary"&&<div className="trip-tool-row"><Link className="button light" href={"/trips/"+t.id+"/checklist"}><ListChecks/>Chuẩn bị hành lý</Link></div>}
+                {tab==="itinerary"&&<div className="trip-tool-row"><Link className="button light" href={"/trips/"+t.id+"/checklist"}><ListChecks/>Chuẩn bị hành lý</Link><Link className="button light" href={"/trips/"+t.id+"/summary"}><FileText/>Tổng hợp & xuất</Link></div>}
                 {tab==="checklist"&&<Packing tripId={t.id} userId={user} place={t.place}/>}
+                {tab==="summary"&&<TripSummary trip={t}/>}
                 {(tab === "today" || tab === "itinerary") && (
                   <Schedule
                     trip={t}

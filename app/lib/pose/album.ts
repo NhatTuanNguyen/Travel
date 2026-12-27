@@ -193,17 +193,7 @@ export async function deleteTripPhoto(photo: AlbumPhoto) {
   await localPhoto(photo.id, photo.tripId);
   await localWrite((store) => store.delete(photo.id));
 }
-export function downloadPhoto(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob),
-    a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.rel = "noopener";
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
+export {downloadFile as downloadPhoto} from "../browser-file";
 export function fileForShare(blob: Blob, filename: string) {
   return new File([blob], filename, { type: blob.type });
 }

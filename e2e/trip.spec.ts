@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const appOrigin="http://127.0.0.1:"+(process.env.VIVU_E2E_APP_PORT??3041);
 const mockOrigin="http://127.0.0.1:"+(process.env.VIVU_E2E_SUPABASE_PORT??55431);
@@ -34,6 +35,21 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   await dialog.getByLabel("Giờ",{exact:true}).fill("09:30");
   await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
   await expect(page.getByText("09:30 · Cà phê E2E")).toBeVisible();
+  await page.getByRole("link",{name:"Tổng hợp & xuất"}).click();
+  await expect(page.getByRole("heading",{name:"Tổng hợp & xuất chuyến đi"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Chi phí & công nợ"})).toHaveCount(0);
+  const textDownload=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Tải lịch TXT"}).click();
+  const savedText=await textDownload;
+  expect(savedText.suggestedFilename()).toMatch(/lich-trinh\.txt$/);
+  expect(await readFile((await savedText.path())!,"utf8")).toContain("Cà phê E2E");
+  await page.emulateMedia({media:"print"});
+  await expect(page.locator("aside")).not.toBeVisible();
+  await expect(page.locator(".export-document")).toBeVisible();
+  await page.emulateMedia({media:"screen"});
+  await page.getByRole("checkbox",{name:"Kèm chi phí và công nợ trong bản in/PDF"}).click();
+  await expect(page.getByRole("heading",{name:"Chi phí & công nợ"})).toBeVisible();
+  await page.getByRole("link",{name:"Quay lại lịch trình"}).click();
   await page.getByRole("link",{name:"Chuẩn bị hành lý"}).click();
   await page.getByRole("button",{name:"Thêm gợi ý theo điểm đến"}).click();
   await page.getByRole("checkbox",{name:"CCCD / hộ chiếu"}).click();
@@ -85,6 +101,13 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await expect(dialog.locator('input[name="people"]:checked')).toHaveCount(2);
     await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
     await expect(page.getByText(/Bữa ăn E2E/)).toBeVisible();
+    await page.goto(tripUrl+"/summary");
+    const csvDownload=page.waitForEvent("download");
+    await page.getByRole("button",{name:"CSV chi phí"}).click();
+    const savedCsv=await csvDownload;
+    expect(savedCsv.suggestedFilename()).toMatch(/chi-phi\.csv$/);
+    const csv=await readFile((await savedCsv.path())!,"utf8");
+    expect(csv).toContain("Bữa ăn E2E");expect(csv).toContain(",101,");
     await member.goto(tripUrl+"/expenses");
     await expect(member.getByText(/Minh → Lan · 50 ₫/)).toBeVisible();
     await expect(member.getByRole("button",{name:"Sửa",exact:true})).toHaveCount(0);

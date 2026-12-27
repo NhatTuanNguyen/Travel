@@ -66,3 +66,7 @@ Cần áp dụng `007_pose_album.sql` sau 006 trên staging trước khi triển
 ## Checklist hành lý cá nhân
 
 Lịch trình → Chuẩn bị hành lý: gợi ý theo điểm đến, tiến độ, danh sách riêng tư đồng bộ tài khoản. Áp dụng `008_packing_checklist.sql` sau 007 trên staging cho live mode. [Hướng dẫn](docs/packing-checklist.md).
+
+## Tổng hợp & xuất chuyến đi
+
+Lịch trình → Tổng hợp & xuất: bản in/Lưu PDF, TXT offline, chia sẻ lịch và CSV chi phí (không cần migration). [Hướng dẫn](docs/trip-export.md).

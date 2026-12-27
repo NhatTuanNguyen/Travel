@@ -47,8 +47,8 @@ export function Sidebar({
               <Link
                 key={v}
                 href={"/trips/" + trip.id + "/" + v}
-                className={tab === v || (tab==="checklist"&&v==="itinerary") ? "active" : ""}
-                aria-current={tab === v || (tab==="checklist"&&v==="itinerary") ? "page" : undefined}
+                className={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "active" : ""}
+                aria-current={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "page" : undefined}
               >
                 <Icon />
                 {labels[i]}
