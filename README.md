@@ -16,3 +16,13 @@ Khi thiếu cấu hình Supabase, web sử dụng dữ liệu mẫu và localSto
 
 ## Kiến trúc
 Next.js App Router, TypeScript, Tailwind. API POST /api/travel chuyển phiên người dùng cho hàm PostgreSQL travel. Bảng trips bật RLS và khóa truy cập trực tiếp. Hàm kiểm tra thành viên, chủ chuyến và phiên bản tài liệu trước khi ghi JSONB. Khi hai thành viên sửa cùng lúc, người lưu sau phải tải lại. Bản thử nghiệm cho nhóm nhỏ, giới hạn 366 ngày, giờ Việt Nam, VND.
+
+## Giai đoạn 2 — PostgreSQL quan hệ (staging)
+
+Migration `002_legacy_payment_guard.sql` sửa guard lịch sử thanh toán của RPC cũ.
+Migration `003_relational_shadow.sql` tạo schema quan hệ `vivu` và đồng bộ từ
+`public.trips`, chưa cắt API cũ. Không áp dụng vào database production trước
+khi backup và kiểm thử trên staging.
+
+Xem [ERD, data dictionary, migration, cách chạy và kiểm thử](docs/phase2-database.md).
+Các file seed, truy vấn và rollback riêng nằm trong `supabase/learning/`.
