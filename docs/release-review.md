@@ -19,6 +19,7 @@ This guide assumes current main contains Phase 3 PR #2 and the staging project h
 | [#13](https://github.com/NhatTuanNguyen/Travel/pull/13) | Targeted refresh, conditional GET and membership-safe caching | None |
 | [#14](https://github.com/NhatTuanNguyen/Travel/pull/14) | Lazy screen/dialog loading and measured initial JS reduction | None |
 | [#15](https://github.com/NhatTuanNguyen/Travel/pull/15) | Album refresh, account isolation and preview focus | None |
+| [#16](https://github.com/NhatTuanNguyen/Travel/pull/16) | Production-mode browser tests, album access revocation | None |
 
 Each new PR is based on the preceding feature branch, not main, so it shows its own changes. Merge #3 to main first, then retarget #4 to main (GitHub PR Edit base) and verify its diff; repeat in order. Use merge commits to preserve stack ancestry and keep dependent branches until reviewed, rather than squash each parent into an unrelated commit. Review SQL migrations and apply only the ones not yet applied, in numerical order, to `vivu-dev` before the corresponding app version is deployed. Existing Vercel Git integration may deploy after a merge; no new CI/CD configuration was added.
 
@@ -45,8 +46,11 @@ npm.cmd run test:auth:http
 npm.cmd run test:rest:http
 npx.cmd playwright install chromium
 npm.cmd run test:e2e
+npm.cmd run test:e2e:production
 npm.cmd run build
 ```
+
+The production E2E command builds the real Next application with a loopback-only fixture URL and synthetic public key, runs the browser against PGlite-backed mock Auth/PostgREST/Storage, and keeps the fixture build separate in ignored `.next-e2e`. It does not create a CI/CD workflow or deploy. The expanded album test verifies another active member can read the photo, cannot delete the owner’s photo, and receives 404 from the previously valid direct download URL immediately after removal.
 
 For the production demo smoke test build with both Supabase public variables blank, then `npm.cmd run test:pose:demo` (fake camera/local album). The test suite does not contact hosted Supabase or send real email. Real phone/hardware behavior, native share sheet and hosted Realtime/Storage are explicitly not verified by simulated Chromium tests.
 

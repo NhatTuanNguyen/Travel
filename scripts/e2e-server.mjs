@@ -117,7 +117,8 @@ const mock=createServer(async(req,res)=>{
   }
 });
 mock.listen(mockPort,"127.0.0.1");await once(mock,"listening");
-const child=spawn(process.execPath,[resolve("node_modules/next/dist/bin/next"),"dev","--webpack","--hostname","127.0.0.1","--port",String(appPort)],{
+const mode=process.env.VIVU_E2E_PRODUCTION==="1"?["start"]:["dev","--webpack"];
+const child=spawn(process.execPath,[resolve("node_modules/next/dist/bin/next"),...mode,"--hostname","127.0.0.1","--port",String(appPort)],{
   env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:mockOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:apiKey,NEXT_PUBLIC_GOOGLE_AUTH_ENABLED:"false",NEXT_TELEMETRY_DISABLED:"1"},stdio:"inherit",
 });
 let stopping=false;

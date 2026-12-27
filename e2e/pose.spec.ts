@@ -273,6 +273,69 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await expect(
       page.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
     ).toBeVisible();
+    // A second real browser session may read the private original while
+    // active, but it cannot delete another member's photo or read it after
+    // membership has been revoked (even using the previously valid URL).
+    await page.goto(tripUrl + "/members");
+    await page.getByRole("button", { name: "Mời bạn" }).click();
+    const inviteDialog = page.getByRole("dialog");
+    await inviteDialog.getByRole("button", { name: "Tạo link mời" }).click();
+    const inviteInput = inviteDialog.locator("input[readonly]");
+    await expect(inviteInput).toBeVisible();
+    const invite = await inviteInput.inputValue();
+    await inviteDialog.getByRole("button", { name: "Đóng" }).click();
+    const other = await browser.newContext();
+    try {
+      await localOnly(other);
+      const member = await other.newPage();
+      await member.goto(invite);
+      await member
+        .getByLabel("Email", { exact: true })
+        .fill("minh@example.invalid");
+      await member.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
+      await member.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
+      await member
+        .getByRole("button", { name: "Đăng nhập", exact: true })
+        .click();
+      await member.getByRole("button", { name: "Tham gia" }).click();
+      await expect(member).toHaveURL(/\/itinerary$/);
+      const original = member.waitForResponse(
+        (response) =>
+          response.url().startsWith(mockOrigin + "/storage/v1/object/") &&
+          response.request().method() === "GET" &&
+          response.ok(),
+      );
+      await member.getByRole("link", { name: "Album", exact: true }).click();
+      await expect(
+        member.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
+      ).toBeVisible();
+      await expect(
+        member.getByRole("button", { name: "Xóa ảnh", exact: true }),
+      ).toHaveCount(0);
+      const response = await original;
+      const headers = await response.request().allHeaders();
+      const directPhoto = response.url();
+      expect(headers.authorization).toMatch(/^Bearer /);
+      expect(headers.apikey).toBe("sb_publishable_e2e_fixture");
+      await page.reload();
+      await expect(page.getByText("Minh", { exact: true })).toBeVisible();
+      page.once("dialog", (d) => d.accept());
+      await page.getByRole("button", { name: "Gỡ", exact: true }).click();
+      await expect(page.getByText("Minh", { exact: true })).toHaveCount(0);
+      const denied = await member.request.get(directPhoto, {
+        headers: {
+          authorization: headers.authorization,
+          apikey: headers.apikey,
+        },
+      });
+      expect(denied.status()).toBe(404);
+      await member.reload();
+      await expect(
+        member.getByText(/không còn tồn tại hoặc bạn không có quyền/),
+      ).toBeVisible();
+    } finally {
+      await other.close();
+    }
     // Album deletion guard prevents orphan storage if trip is deleted first.
     await page.goto(tripUrl + "/members");
     page.once("dialog", (d) => d.accept());

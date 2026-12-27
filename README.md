@@ -85,3 +85,7 @@ Refetch riêng chuyến đang mở, conditional GET/ETag và full list định k
 ## Tối ưu JavaScript tải ban đầu
 
 Lazy-load các màn hình và biểu mẫu nặng; giữ dashboard tải trước. [Đo và kiểm thử](docs/bundle-efficiency.md).
+
+### Kiểm thử browser ở production mode
+
+`npm run test:e2e:production` build và chạy browser test với Supabase giả lập tại localhost; output riêng `.next-e2e`. Không dùng dữ liệu Supabase thật, không deploy, không tạo CI/CD. [Checklist rollout](docs/release-review.md).
