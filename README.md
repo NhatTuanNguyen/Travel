@@ -62,3 +62,7 @@ Xem [Playwright E2E, SQL test và kiểm tra giao diện](docs/phase8-testing.md
 
 Trong chuyến đi, mở Album → Mở camera Pose Overlay. Xem [tính năng, code và cách kiểm thử iOS/Android](docs/pose-overlay.md).
 Cần áp dụng `007_pose_album.sql` sau 006 trên staging trước khi triển khai album live; camera/album demo không cần Supabase.
+
+## Checklist hành lý cá nhân
+
+Lịch trình → Chuẩn bị hành lý: gợi ý theo điểm đến, tiến độ, danh sách riêng tư đồng bộ tài khoản. Áp dụng `008_packing_checklist.sql` sau 007 trên staging cho live mode. [Hướng dẫn](docs/packing-checklist.md).

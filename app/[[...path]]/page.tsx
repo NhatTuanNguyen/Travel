@@ -7,7 +7,7 @@ export default async function Page({ params }: { params: Promise<{ path?: string
   if (!root) redirect("/trips");
   if (root === "trips") {
     if (id && !tab) redirect("/trips/" + encodeURIComponent(id) + "/itinerary");
-    if (path.length > 3 || (tab && !["today", "itinerary", "expenses", "members", "album", "pose"].includes(tab))) notFound();
+    if (path.length > 3 || (tab && !["today", "itinerary", "expenses", "members", "album", "pose", "checklist"].includes(tab))) notFound();
   } else if (root === "invite") {
     if (!id || path.length !== 2) notFound();
   } else if (!["profile", "settings"].includes(root) || path.length !== 1) notFound();

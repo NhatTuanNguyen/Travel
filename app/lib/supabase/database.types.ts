@@ -30,6 +30,7 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
       travel: { Args: { op: string; payload: Json }; Returns: Json };
     };
     Enums: Record<never, never>;
@@ -178,6 +179,38 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "favorite_trips_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
           { foreignKeyName: "favorite_trips_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["user_id"] },
+        ];
+      };
+      "packing_items": {
+        Row: {
+          "trip_id": string;
+          "user_id": string;
+          "id": string;
+          "label": string;
+          "category": string;
+          "done": boolean;
+          "created_at": string;
+        };
+        Insert: {
+          "trip_id": string;
+          "user_id": string;
+          "id": string;
+          "label": string;
+          "category": string;
+          "done"?: boolean;
+          "created_at"?: string;
+        };
+        Update: {
+          "trip_id"?: string;
+          "user_id"?: string;
+          "id"?: string;
+          "label"?: string;
+          "category"?: string;
+          "done"?: boolean;
+          "created_at"?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "packing_items_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
         ];
       };
       "profiles": {

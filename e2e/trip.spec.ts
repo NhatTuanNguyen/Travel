@@ -34,6 +34,12 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   await dialog.getByLabel("Giờ",{exact:true}).fill("09:30");
   await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
   await expect(page.getByText("09:30 · Cà phê E2E")).toBeVisible();
+  await page.getByRole("link",{name:"Chuẩn bị hành lý"}).click();
+  await page.getByRole("button",{name:"Thêm gợi ý theo điểm đến"}).click();
+  await page.getByRole("checkbox",{name:"CCCD / hộ chiếu"}).click();
+  await expect(page.getByText(/1\/12 mục đã chuẩn bị/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("checkbox",{name:"CCCD / hộ chiếu"})).toBeChecked();
 
   await page.getByRole("link",{name:"Thành viên",exact:true}).click();
   await page.getByRole("button",{name:"Mời bạn"}).click();
@@ -55,6 +61,15 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await member.getByRole("button",{name:"Tham gia"}).click();
     await expect(member).toHaveURL(/\/itinerary$/);
     await expect(member.getByText("09:30 · Cà phê E2E")).toBeVisible();
+    await member.getByRole("link",{name:"Chuẩn bị hành lý"}).click();
+    await expect(member.getByText("Thêm mẫu gợi ý hoặc tạo danh sách của riêng bạn.")).toBeVisible();
+    await expect(member.getByRole("checkbox",{name:"CCCD / hộ chiếu"})).toHaveCount(0);
+    await member.getByLabel("Tên món đồ").fill("Hành lý riêng của Minh");
+    await member.getByRole("button",{name:"Thêm",exact:true}).click();
+    await expect(member.getByRole("checkbox",{name:"Hành lý riêng của Minh"})).toBeVisible();
+    await page.goto(tripUrl+"/checklist");
+    await expect(page.getByRole("checkbox",{name:"CCCD / hộ chiếu"})).toBeChecked();
+    await expect(page.getByRole("checkbox",{name:"Hành lý riêng của Minh"})).toHaveCount(0);
 
     // A second authenticated member can read, but not manage the trip.
     await member.goto(tripUrl+"/members");

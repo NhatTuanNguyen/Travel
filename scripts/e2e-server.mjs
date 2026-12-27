@@ -34,7 +34,7 @@ await db.exec(`create role anon;create role authenticated;create schema auth;cre
   alter table storage.objects enable row level security;
   grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
 for(const account of accounts.values())await db.query("insert into auth.users values ($1)",[account.id]);
-for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql","007_pose_album.sql"])
+for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql","007_pose_album.sql","008_packing_checklist.sql"])
   await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
 
 const photoBytes=new Map();
@@ -101,6 +101,10 @@ const mock=createServer(async(req,res)=>{
         if(!rows.length||!file)return send(404,{message:"Not found"});
         res.writeHead(200,{...headers,"content-type":file.type,"cache-control":"no-store"});res.end(file.bytes);return;
       }
+    }
+    if(url.pathname==="/rest/v1/rpc/packing"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.packing($1,$2,$3::jsonb) as result",[body.p_op,body.p_trip,JSON.stringify(body.p_payload)])).rows[0].result);
+      return send(200,result);
     }
     if(url.pathname==="/rest/v1/rpc/travel"){
       const result=await asUser(email,async tx=>(await tx.query("select public.travel($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);

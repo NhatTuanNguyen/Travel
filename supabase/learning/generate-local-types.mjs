@@ -34,7 +34,7 @@ try {
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   `);
-  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql"]) {
+  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql", "008_packing_checklist.sql"]) {
     await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
   }
   const { rows: columns } = await db.query(`
@@ -68,7 +68,7 @@ try {
             from unnest(p.proargtypes::oid[]) with ordinality a(x,i) order by i) as arg_types,
       format_type(p.prorettype,null) as return_type
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where (n.nspname='public' and p.proname='travel')
+    where (n.nspname='public' and p.proname in ('travel','packing'))
       or (n.nspname='vivu' and p.proname in ('is_active_member','is_owner'))
     order by n.nspname,p.proname
   `);
