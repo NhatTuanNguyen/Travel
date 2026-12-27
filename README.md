@@ -82,3 +82,7 @@ Thêm biểu tượng ViVu vào màn hình chính, safe-area, tìm kiếm tiến
 ## Tối ưu đồng bộ
 
 Refetch riêng chuyến đang mở, conditional GET/ETag và full list định kỳ để giảm payload. [Chi tiết](docs/sync-efficiency.md).
+
+## Tối ưu JavaScript tải ban đầu
+
+Lazy-load các màn hình và biểu mẫu nặng; giữ dashboard tải trước. [Đo và kiểm thử](docs/bundle-efficiency.md).

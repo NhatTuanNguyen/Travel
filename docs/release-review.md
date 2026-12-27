@@ -16,7 +16,8 @@ This guide assumes current main contains Phase 3 PR #2 and the staging project h
 | [#10](https://github.com/NhatTuanNguyen/Travel/pull/10) | Export itinerary/CSV/PDF print | None |
 | [#11](https://github.com/NhatTuanNguyen/Travel/pull/11) | Mobile install metadata, search/filter, lazy map | None |
 | [#12](https://github.com/NhatTuanNguyen/Travel/pull/12) | Album restrictive policies, exact money totals | 009_integrity_hardening.sql |
-| Sync efficiency | Targeted refresh, conditional GET and membership-safe caching | None |
+| [#13](https://github.com/NhatTuanNguyen/Travel/pull/13) | Targeted refresh, conditional GET and membership-safe caching | None |
+| [#14](https://github.com/NhatTuanNguyen/Travel/pull/14) | Lazy screen/dialog loading and measured initial JS reduction | None |
 
 Each new PR is based on the preceding feature branch, not main, so it shows its own changes. Merge #3 to main first, then retarget #4 to main (GitHub PR Edit base) and verify its diff; repeat in order. Use merge commits to preserve stack ancestry and keep dependent branches until reviewed, rather than squash each parent into an unrelated commit. Review SQL migrations and apply only the ones not yet applied, in numerical order, to `vivu-dev` before the corresponding app version is deployed. Existing Vercel Git integration may deploy after a merge; no new CI/CD configuration was added.
 

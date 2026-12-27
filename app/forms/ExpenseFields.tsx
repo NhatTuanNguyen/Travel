@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Expense, Trip } from "../model";
 import { active, money } from "../lib/trips";
-import { categories } from "../components/Spending";
+import { expenseCategories as categories } from "../lib/spending";
 export function ExpenseFields({
   trip: t,
   expense: cost,
