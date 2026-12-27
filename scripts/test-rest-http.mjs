@@ -45,6 +45,10 @@ try{
   assert.deepEqual((await call("GET","/api/trips")).json.data,[]);
   const created=await call("POST","/api/trips",{id,name:"Test",place:"Hội An",start:"2026-12-28",end:"2026-12-30"});
   assert.equal(created.status,201);assert.equal(created.json.data.owner,lan);assert.equal(created.etag,'"0"');assert.match(created.cache,/no-store/);
+  let cached=await fetch(base+"/api/trips/"+id,{headers:{Authorization:"Bearer "+token,"If-None-Match":'"0"'}});
+  assert.equal(cached.status,304);assert.equal(await cached.text(),"");assert.match(cached.headers.get("cache-control"),/no-store/);
+  cached=await fetch(base+"/api/trips/"+id,{headers:{Authorization:"Bearer invalid","If-None-Match":'"0"'}});
+  assert.equal(cached.status,401);
   const activity=await call("POST","/api/trips/"+id+"/activities",{id:a,name:"Cafe",date:"2026-12-29",time:"09:30"},0);
   assert.equal(activity.status,201);assert.equal(activity.etag,'"1"');assert.equal(activity.json.data.events.length,1);
   assert.equal((await call("PATCH","/api/activities/"+a+"?tripId="+id,{time:"10:30"},0)).status,409);
@@ -52,6 +56,8 @@ try{
   assert.equal((await call("DELETE","/api/trips/"+id,undefined,1)).status,409);
   assert.equal((await call("DELETE","/api/trips/"+id,undefined,2)).status,200);
   assert.equal((await call("GET","/api/trips/"+id)).status,404);assert.equal(writes,4);
+  cached=await fetch(base+"/api/trips/"+id,{headers:{Authorization:"Bearer "+token,"If-None-Match":'"2"'}});
+  assert.equal(cached.status,404);
   console.log("PASS actual REST HTTP: authorized list/create, ETag/If-Match, version conflict, activity edit, owner delete, 404/no-store");
 }catch(e){failed=true;console.error(e,logs.slice(-7000));}
 finally{child.kill("SIGTERM");if(mock.listening)await new Promise(r=>mock.close(r));if(child.exitCode===null)await Promise.race([once(child,"exit"),delay(5000)]);if(child.exitCode===null)child.kill("SIGKILL");}

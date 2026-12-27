@@ -78,3 +78,7 @@ Thêm biểu tượng ViVu vào màn hình chính, safe-area, tìm kiếm tiến
 ## Kiểm tra bảo mật và review release
 
 Áp dụng `009_integrity_hardening.sql` sau 008 trên staging để bảo vệ album trước policy rộng và giới hạn tổng VND an toàn. [Chi tiết](docs/integrity-hardening.md). Xem [thứ tự review/merge và checklist rollout](docs/release-review.md).
+
+## Tối ưu đồng bộ
+
+Refetch riêng chuyến đang mở, conditional GET/ETag và full list định kỳ để giảm payload. [Chi tiết](docs/sync-efficiency.md).

@@ -42,8 +42,10 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   dialog=page.getByRole("dialog");
   await dialog.getByRole("textbox",{name:"Tên hoạt động"}).fill("Cà phê E2E");
   await dialog.getByLabel("Giờ",{exact:true}).fill("09:30");
+  const targeted=page.waitForResponse(response=>response.request().method()==="GET"&&response.url()===tripUrl.replace("/trips/","/api/trips/")&&[200,304].includes(response.status()));
   await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
   await expect(page.getByText("09:30 · Cà phê E2E")).toBeVisible();
+  expect([200,304]).toContain((await targeted).status());
   await page.getByRole("link",{name:"Tổng hợp & xuất"}).click();
   await expect(page.getByRole("heading",{name:"Tổng hợp & xuất chuyến đi"})).toBeVisible();
   await expect(page.getByRole("heading",{name:"Chi phí & công nợ"})).toHaveCount(0);

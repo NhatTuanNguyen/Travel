@@ -1,6 +1,7 @@
 import { day, samples, Trip, validMoneyExposure } from "../model";
 import { configuration, db } from "./supabase/browser";
 import { tripMutation } from "./api/mutation";
+import { versionEtag } from "./api/snapshot";
 import { parseSavedTrips } from "./local-cache";
 import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
@@ -16,77 +17,160 @@ type TravelResults = {
   revoke: null;
   remove: null;
 };
-async function requestApi<T>(path:string, method="GET", body?:unknown, version?:number):Promise<T> {
+export class ApiRequestError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+async function requestApi<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  version?: number,
+  cached?: { version: number; value: T },
+): Promise<T> {
   if (!db) throw Error("Supabase chưa được cấu hình.");
-  const { data: { session }, error } = await db.auth.getSession();
-  if (error || !session?.access_token) throw Error("Cần đăng nhập lại.");
+  const {
+    data: { session },
+    error,
+  } = await db.auth.getSession();
+  if (
+    error &&
+    (error.status === 0 || error.status >= 500 || error.status === 429)
+  )
+    throw new ApiRequestError(503, "Không thể kết nối dịch vụ đăng nhập.");
+  if (error || !session?.access_token)
+    throw new ApiRequestError(401, "Cần đăng nhập lại.");
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       headers: {
         Authorization: "Bearer " + session.access_token,
-        ...(body===undefined?{}:{"Content-Type":"application/json"}),
-        ...(version===undefined?{}:{"If-Match":'"'+version+'"'}),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(version === undefined ? {} : { "If-Match": versionEtag(version) }),
+        ...(cached ? { "If-None-Match": versionEtag(cached.version) } : {}),
       },
-      ...(body===undefined?{}:{body:JSON.stringify(body)}),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       cache: "no-store",
     });
   } catch {
     throw Error("Không thể kết nối máy chủ. Vui lòng thử lại.");
   }
+  if (res.status === 304 && cached) return cached.value;
   const result = await res.json().catch(() => null);
-  if (!res.ok) throw Error(result?.error || "Máy chủ không thể xử lý yêu cầu.");
-  if (!result || !Object.hasOwn(result, "data")) throw Error("Phản hồi máy chủ không hợp lệ.");
+  if (!res.ok)
+    throw new ApiRequestError(
+      res.status,
+      result?.error || "Máy chủ không thể xử lý yêu cầu.",
+    );
+  if (!result || !Object.hasOwn(result, "data"))
+    throw Error("Phản hồi máy chủ không hợp lệ.");
   return result.data as T;
 }
-export async function api<Op extends TravelOperation>(op:Op,payload:unknown={}):Promise<TravelResults[Op]> {
-  const p=payload as Record<string,unknown>;
-  const trip="/api/trips/"+encodeURIComponent(String(p.id));
-  const invite="/api/invites/"+encodeURIComponent(String(p.token));
-  switch(op){
-    case "list":return requestApi("/api/trips");
-    case "preview":return requestApi(invite);
-    case "join":return requestApi(invite+"/accept","POST",{});
-    case "invite":return requestApi(trip+"/invites","POST",{});
-    case "revoke":return requestApi(trip+"/invites/current","DELETE");
-    case "remove":return requestApi(trip+"/members/"+encodeURIComponent(String(p.member)),"DELETE");
+export async function api<Op extends TravelOperation>(
+  op: Op,
+  payload: unknown = {},
+): Promise<TravelResults[Op]> {
+  const p = payload as Record<string, unknown>;
+  const trip = "/api/trips/" + encodeURIComponent(String(p.id));
+  const invite = "/api/invites/" + encodeURIComponent(String(p.token));
+  switch (op) {
+    case "list":
+      return requestApi("/api/trips");
+    case "preview":
+      return requestApi(invite);
+    case "join":
+      return requestApi(invite + "/accept", "POST", {});
+    case "invite":
+      return requestApi(trip + "/invites", "POST", {});
+    case "revoke":
+      return requestApi(trip + "/invites/current", "DELETE");
+    case "remove":
+      return requestApi(
+        trip + "/members/" + encodeURIComponent(String(p.member)),
+        "DELETE",
+      );
     // Legacy endpoint remains available for older clients.
-    default:return requestApi("/api/travel","POST",{op,payload});
+    default:
+      return requestApi("/api/travel", "POST", { op, payload });
   }
 }
-export function leaveTrip(trip:Trip){
-  return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id)+"/members/me","DELETE");
+export async function getTripSnapshot(
+  id: string,
+  old?: Trip,
+): Promise<Trip | null> {
+  try {
+    return await requestApi<Trip>(
+      "/api/trips/" + encodeURIComponent(id),
+      "GET",
+      undefined,
+      undefined,
+      old && old.id === id ? { version: old.version, value: old } : undefined,
+    );
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
 }
-export function deleteTrip(trip:Trip){
-  return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id),"DELETE",undefined,trip.version);
+export function leaveTrip(trip: Trip) {
+  return requestApi<null>(
+    "/api/trips/" + encodeURIComponent(trip.id) + "/members/me",
+    "DELETE",
+  );
+}
+export function deleteTrip(trip: Trip) {
+  return requestApi<null>(
+    "/api/trips/" + encodeURIComponent(trip.id),
+    "DELETE",
+    undefined,
+    trip.version,
+  );
 }
 export function readDemo(): Trip[] {
-  try{
-    const raw=localStorage.getItem(storage);
-    const parsed=parseSavedTrips(raw);
-    if(parsed)return parsed;
+  try {
+    const raw = localStorage.getItem(storage);
+    const parsed = parseSavedTrips(raw);
+    if (parsed) return parsed;
     // Keep a recovery copy if an older browser/device has malformed data.
-    if(raw!==null && localStorage.getItem(storage+"-recovery")===null){
-      try{localStorage.setItem(storage+"-recovery",raw);}catch{/* Storage may be full. */}
+    if (raw !== null && localStorage.getItem(storage + "-recovery") === null) {
+      try {
+        localStorage.setItem(storage + "-recovery", raw);
+      } catch {
+        /* Storage may be full. */
+      }
     }
-  }catch{/* Demo can still display sample data when storage is unavailable. */}
+  } catch {
+    /* Demo can still display sample data when storage is unavailable. */
+  }
   return samples();
 }
 
 export async function persistTrip(trips: Trip[], data: Trip, create = false) {
   if (configuration.mode === "invalid") throw Error(configuration.message);
-  if(!validMoneyExposure(data))throw Error("Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
+  if (!validMoneyExposure(data))
+    throw Error("Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
   if (data.end < data.start || data.end > day(365, new Date(data.start)))
     throw Error("Chọn khoảng thời gian từ 1 đến 366 ngày.");
   if (data.events.some((e) => e.date < data.start || e.date > data.end))
     throw Error("Có hoạt động ngoài thời gian chuyến đi.");
-  let updated:Trip;
-  if(db){
-    const mutation=tripMutation(trips.find(t=>t.id===data.id),data,create);
-    if(!mutation)return trips;
-    updated=await requestApi<Trip>(mutation.path,mutation.method,mutation.body,mutation.version);
-  } else updated={...data,version:data.version+Number(!create)};
+  let updated: Trip;
+  if (db) {
+    const mutation = tripMutation(
+      trips.find((t) => t.id === data.id),
+      data,
+      create,
+    );
+    if (!mutation) return trips;
+    updated = await requestApi<Trip>(
+      mutation.path,
+      mutation.method,
+      mutation.body,
+      mutation.version,
+    );
+  } else updated = { ...data, version: data.version + Number(!create) };
   const list = db ? trips : readDemo();
   if (
     !db &&
@@ -98,8 +182,13 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false) {
     ? [...list, updated]
     : list.map((x) => (x.id === data.id ? updated : x));
   if (!db) {
-    try{localStorage.setItem(storage,JSON.stringify(result));}
-    catch{throw Error("Không thể lưu trên thiết bị. Kiểm tra dung lượng hoặc quyền lưu trữ trình duyệt.");}
+    try {
+      localStorage.setItem(storage, JSON.stringify(result));
+    } catch {
+      throw Error(
+        "Không thể lưu trên thiết bị. Kiểm tra dung lượng hoặc quyền lưu trữ trình duyệt.",
+      );
+    }
   }
 
   return result;
