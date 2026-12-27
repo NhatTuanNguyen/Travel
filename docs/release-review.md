@@ -18,6 +18,7 @@ This guide assumes current main contains Phase 3 PR #2 and the staging project h
 | [#12](https://github.com/NhatTuanNguyen/Travel/pull/12) | Album restrictive policies, exact money totals | 009_integrity_hardening.sql |
 | [#13](https://github.com/NhatTuanNguyen/Travel/pull/13) | Targeted refresh, conditional GET and membership-safe caching | None |
 | [#14](https://github.com/NhatTuanNguyen/Travel/pull/14) | Lazy screen/dialog loading and measured initial JS reduction | None |
+| [#15](https://github.com/NhatTuanNguyen/Travel/pull/15) | Album refresh, account isolation and preview focus | None |
 
 Each new PR is based on the preceding feature branch, not main, so it shows its own changes. Merge #3 to main first, then retarget #4 to main (GitHub PR Edit base) and verify its diff; repeat in order. Use merge commits to preserve stack ancestry and keep dependent branches until reviewed, rather than squash each parent into an unrelated commit. Review SQL migrations and apply only the ones not yet applied, in numerical order, to `vivu-dev` before the corresponding app version is deployed. Existing Vercel Git integration may deploy after a merge; no new CI/CD configuration was added.
 
@@ -31,7 +32,7 @@ Use only NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .e
 2. Mobile: open Album → Pose Overlay, confirm camera permission, rear/front switch, touch/lock/flip/opacities, timer and photo preview. Clean photo no overlay; download/share via native UI. Save shows in album; another active member can view. Confirm removed/outsider cannot fetch photo.
 3. Checklist entries are private per account; reload and verify sync. Export default itinerary without finance, enable optional print costs, download CSV and verify Vietnamese text. Try Home Screen install, accentless trip search, expense filter and lazy map.
 4. Check existing demo data and local photo album still usable without Supabase; no production data touched.
-5. On Windows run the commands below at the repo root (one by one; stop existing dev server before browser tests):
+5. On Windows, with Node 22.24 and npm 10.9, run the commands below at the repo root (one by one; stop existing dev server before browser tests):
 
 ```powershell
 npm.cmd ci

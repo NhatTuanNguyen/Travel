@@ -139,6 +139,7 @@ export default function Travel({ path }: { path: string[] }) {
   if (root === "trips" && tab === "pose" && t)
     return (
       <PoseCamera
+        key={user + ":" + t.id}
         tripId={t.id}
         tripName={t.name}
         tripPlace={t.place}
@@ -287,7 +288,12 @@ export default function Travel({ path }: { path: string[] }) {
                   </div>
                 )}
                 {tab === "checklist" && (
-                  <Packing tripId={t.id} userId={user} place={t.place} />
+                  <Packing
+                    key={user + ":" + t.id}
+                    tripId={t.id}
+                    userId={user}
+                    place={t.place}
+                  />
                 )}
                 {tab === "summary" && <TripSummary trip={t} />}
                 {(tab === "today" || tab === "itinerary") && (
@@ -313,7 +319,12 @@ export default function Travel({ path }: { path: string[] }) {
                   />
                 )}
                 {tab === "album" && (
-                  <Album tripId={t.id} userId={user} owner={owner} />
+                  <Album
+                    key={user + ":" + t.id}
+                    tripId={t.id}
+                    userId={user}
+                    owner={owner}
+                  />
                 )}
                 {tab === "members" && (
                   <Members

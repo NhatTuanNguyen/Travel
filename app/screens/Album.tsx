@@ -129,6 +129,7 @@ function PhotoPreview({
     [url, setUrl] = useState(""),
     [error, setError] = useState("");
   const closeButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
     const abort = new AbortController();
     let objectUrl = "";
@@ -161,10 +162,27 @@ function PhotoPreview({
       className="overlay album-preview-overlay"
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
+        if (e.key === "Tab") {
+          const buttons = [
+            ...(dialog.current?.querySelectorAll<HTMLButtonElement>(
+              "button:not([disabled])",
+            ) ?? []),
+          ];
+          const first = buttons[0],
+            last = buttons[buttons.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first?.focus();
+          }
+        }
       }}
     >
       <section
         className="album-preview"
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-label="Ảnh chuyến đi"
@@ -265,7 +283,7 @@ export function Album({
       nextOffset.current += 12;
       setPhotos((old) => [
         ...old,
-        ...result.photos.filter((p) => !old.some((o) => o.id === p.id)),
+        ...result.photos.filter((p) => !old.some((o) => o.path === p.path)),
       ]);
       setMore(result.more);
     } catch (e) {
@@ -279,6 +297,9 @@ export function Album({
   }
   function reload() {
     setPreview(null);
+    setPhotos([]);
+    setMore(false);
+    setError("");
     setLoading(true);
     setRefresh((v) => v + 1);
   }
@@ -322,7 +343,7 @@ export function Album({
       <div className="album-grid">
         {photos.map((photo) => (
           <PhotoCard
-            key={photo.id}
+            key={photo.path}
             photo={photo}
             canDelete={!db || owner || photo.ownerId === userId}
             open={() => setPreview(photo)}

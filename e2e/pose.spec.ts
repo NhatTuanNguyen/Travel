@@ -183,13 +183,11 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
       ctx.fillRect(0, 0, 32, 32);
       return c.toDataURL("image/png").split(",")[1];
     });
-    await page
-      .getByLabel("Tải ảnh mẫu")
-      .setInputFiles({
-        name: "reference.png",
-        mimeType: "image/png",
-        buffer: Buffer.from(reference, "base64"),
-      });
+    await page.getByLabel("Tải ảnh mẫu").setInputFiles({
+      name: "reference.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(reference, "base64"),
+    });
     await expect
       .poll(() =>
         page
@@ -247,6 +245,31 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     expect(uploads).toBe(1);
     await page.getByRole("link", { name: "Xem album chuyến đi" }).click();
     await expect(page).toHaveURL(/\/album$/);
+    await expect(
+      page.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
+    ).toBeVisible();
+    const openPhoto = page
+      .getByRole("button", { name: "Xem ảnh", exact: true })
+      .first();
+    await openPhoto.click();
+    const photoDialog = page.getByRole("dialog", { name: "Ảnh chuyến đi" });
+    const closePhoto = photoDialog.getByRole("button", {
+      name: "Đóng xem ảnh",
+    });
+    await expect(
+      photoDialog.getByRole("img", { name: "Ảnh gốc chuyến đi" }),
+    ).toBeVisible();
+    await expect(closePhoto).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      photoDialog.locator("button:not([disabled])").last(),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(closePhoto).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(photoDialog).toHaveCount(0);
+    await expect(openPhoto).toBeFocused();
+    await page.getByRole("button", { name: "Làm mới album" }).click();
     await expect(
       page.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
     ).toBeVisible();
