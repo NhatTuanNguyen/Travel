@@ -7,10 +7,16 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/*.mjs",
-    "lint": "eslint app"
+    "lint": "eslint app",
+    "predev": "node --experimental-strip-types scripts/check-public-env.mjs development",
+    "prebuild": "node --experimental-strip-types scripts/check-public-env.mjs production",
+    "test:supabase:http": "node scripts/test-supabase-http.mjs",
+    "check:supabase": "node --experimental-strip-types scripts/check-supabase-staging.mjs",
+    "types:db": "node supabase/learning/generate-local-types.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.1",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
@@ -27,6 +33,7 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@next/env": "^16.5.3",
     "@types/react-dom": "^19.3.0",
     "prettier": "^3.10.3"
   }

@@ -1,40 +1,51 @@
-import { createClient } from "@supabase/supabase-js";
 import { day, samples, Trip } from "../model";
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const db = url && key ? createClient(url, key) : null;
+import { configuration, db } from "./supabase/browser";
+import type { TravelOperation } from "./supabase/travel-request";
+export { configuration, db };
 
 const storage = "vivu-1";
-export async function api(
-  op:
-    | "invite"
-    | "join"
-    | "list"
-    | "preview"
-    | "create"
-    | "save"
-    | "revoke"
-    | "remove",
+type TravelResults = {
+  list: Trip[];
+  preview: { name: string; host: string };
+  create: string;
+  save: string;
+  invite: string;
+  join: string;
+  revoke: null;
+  remove: null;
+};
+export async function api<Op extends TravelOperation>(
+  op: Op,
   payload: unknown = {},
-) {
-  const session = (await db!.auth.getSession()).data.session;
-  const res = await fetch("/api/travel", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + session?.access_token,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ op, payload }),
-  });
-  const result = await res.json();
-  if (!res.ok) throw Error(result.error);
-  return result.data;
+): Promise<TravelResults[Op]> {
+  if (!db) throw Error("Supabase chưa được cấu hình.");
+  const { data: { session }, error } = await db.auth.getSession();
+  if (error || !session?.access_token) throw Error("Cần đăng nhập lại.");
+  let res: Response;
+  try {
+    res = await fetch("/api/travel", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ op, payload }),
+      cache: "no-store",
+    });
+  } catch {
+    throw Error("Không thể kết nối máy chủ. Vui lòng thử lại.");
+  }
+  const result = await res.json().catch(() => null);
+  if (!res.ok) throw Error(result?.error || "Máy chủ không thể xử lý yêu cầu.");
+  if (!result || !Object.hasOwn(result, "data")) throw Error("Phản hồi máy chủ không hợp lệ.");
+  return result.data as TravelResults[Op];
 }
 export function readDemo(): Trip[] {
   return JSON.parse(localStorage.getItem(storage) ?? "null") ?? samples();
 }
 
 export async function persistTrip(trips: Trip[], data: Trip, create = false) {
+  if (configuration.mode === "invalid") throw Error(configuration.message);
   if (data.end < data.start || data.end > day(365, new Date(data.start)))
     throw Error("Chọn khoảng thời gian từ 1 đến 366 ngày.");
   if (data.events.some((e) => e.date < data.start || e.date > data.end))

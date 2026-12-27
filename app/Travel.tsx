@@ -12,7 +12,7 @@ import { Members } from "./screens/Members";
 import { TravelDialog } from "./forms/TravelDialog";
 import type { DialogState, Open } from "./forms/dialog";
 import { day } from "./model";
-import { db } from "./lib/storage";
+import { configuration, db } from "./lib/storage";
 import { date, orderTrips } from "./lib/trips";
 import { useTravel } from "./hooks/useTravel";
 
@@ -24,6 +24,7 @@ export default function Travel({ path }: { path: string[] }) {
     who,
     ready,
     error,
+    loadFailed,
     setError,
     preview,
     now,
@@ -46,6 +47,10 @@ export default function Travel({ path }: { path: string[] }) {
   const warning = error && <p role="alert">{error}</p>;
   if (!ready) return <main>Đang tải chuyến đi…</main>;
 
+  if (configuration.mode === "invalid" || loadFailed)
+    return <main className="auth"><section><h1>ViVu</h1>{warning}
+      <button onClick={() => location.reload()}>Thử lại</button>
+    </section></main>;
   if (!user) return <Login run={run} busy={busy} warning={warning} />;
   const t = trips.find((x) => x.id === id);
   const owner = t?.owner === user;

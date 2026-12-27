@@ -26,3 +26,10 @@ khi backup và kiểm thử trên staging.
 
 Xem [ERD, data dictionary, migration, cách chạy và kiểm thử](docs/phase2-database.md).
 Các file seed, truy vấn và rollback riêng nằm trong `supabase/learning/`.
+
+## Giai đoạn 3 — Tích hợp Supabase
+
+Xem [setup, Supabase browser/server clients, type generation và kiểm thử](docs/phase3-supabase.md).
+Giữ cả hai biến trong `.env.local` trống để dùng demo, hoặc cấu hình cả project URL
+và publishable key của project staging. Không commit secret/session. Chưa chuyển
+frontend sang REST CRUD hay hoàn thiện SSR authentication (giai đoạn 4+).
