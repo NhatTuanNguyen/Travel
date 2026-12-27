@@ -1,0 +1,74 @@
+import type { Trip, Activity, Expense } from "../model";
+function field(form: FormData, key: string) {
+  return String(form.get(key) ?? "").trim();
+}
+function requiredName(form: FormData) {
+  const name = field(form, "name");
+  if (!name) throw Error("Vui lòng nhập tên.");
+  return name;
+}
+export function tripFromForm(
+  form: FormData,
+  user: string,
+  who: string,
+  trip?: Trip,
+): Trip {
+  const values = {
+    name: requiredName(form),
+    place: field(form, "place"),
+    start: field(form, "start"),
+    end: field(form, "end"),
+    cover: field(form, "cover"),
+    budget: Number(form.get("budget")),
+  };
+  if (trip) return { ...trip, ...values };
+  return {
+    ...values,
+    id: crypto.randomUUID(),
+    owner: user,
+    members: [{ id: user, name: who }],
+    events: [],
+    expenses: [],
+    payments: [],
+    version: 0,
+  };
+}
+export function withActivity(trip: Trip, form: FormData, id?: string): Trip {
+  const activity: Activity = {
+    id: id || crypto.randomUUID(),
+    name: requiredName(form),
+    date: field(form, "date"),
+    time: field(form, "time"),
+    place: field(form, "place"),
+    note: field(form, "note"),
+  };
+  return {
+    ...trip,
+    events: [...trip.events.filter((e) => e.id !== id), activity],
+  };
+}
+export function withExpense(
+  trip: Trip,
+  form: FormData,
+  user: string,
+  original?: Expense,
+): Trip {
+  const amount = Number(form.get("amount"));
+  const people = form.getAll("people").map(String);
+  if (!people.length || !Number.isSafeInteger(amount) || amount < 1)
+    throw Error("Kiểm tra số tiền và người chia.");
+  const expense: Expense = {
+    id: original?.id || crypto.randomUUID(),
+    name: requiredName(form),
+    date: field(form, "date"),
+    payer: field(form, "payer"),
+    category: field(form, "category"),
+    amount,
+    people,
+    author: original?.author || user,
+  };
+  return {
+    ...trip,
+    expenses: [...trip.expenses.filter((e) => e.id !== expense.id), expense],
+  };
+}
