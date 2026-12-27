@@ -1,5 +1,6 @@
 import { day, samples, Trip } from "../model";
 import { configuration, db } from "./supabase/browser";
+import { tripMutation } from "./api/mutation";
 import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
 
@@ -14,22 +15,20 @@ type TravelResults = {
   revoke: null;
   remove: null;
 };
-export async function api<Op extends TravelOperation>(
-  op: Op,
-  payload: unknown = {},
-): Promise<TravelResults[Op]> {
+async function requestApi<T>(path:string, method="GET", body?:unknown, version?:number):Promise<T> {
   if (!db) throw Error("Supabase chưa được cấu hình.");
   const { data: { session }, error } = await db.auth.getSession();
   if (error || !session?.access_token) throw Error("Cần đăng nhập lại.");
   let res: Response;
   try {
-    res = await fetch("/api/travel", {
-      method: "POST",
+    res = await fetch(path, {
+      method,
       headers: {
         Authorization: "Bearer " + session.access_token,
-        "Content-Type": "application/json",
+        ...(body===undefined?{}:{"Content-Type":"application/json"}),
+        ...(version===undefined?{}:{"If-Match":'"'+version+'"'}),
       },
-      body: JSON.stringify({ op, payload }),
+      ...(body===undefined?{}:{body:JSON.stringify(body)}),
       cache: "no-store",
     });
   } catch {
@@ -38,7 +37,25 @@ export async function api<Op extends TravelOperation>(
   const result = await res.json().catch(() => null);
   if (!res.ok) throw Error(result?.error || "Máy chủ không thể xử lý yêu cầu.");
   if (!result || !Object.hasOwn(result, "data")) throw Error("Phản hồi máy chủ không hợp lệ.");
-  return result.data as TravelResults[Op];
+  return result.data as T;
+}
+export async function api<Op extends TravelOperation>(op:Op,payload:unknown={}):Promise<TravelResults[Op]> {
+  const p=payload as Record<string,unknown>;
+  const trip="/api/trips/"+encodeURIComponent(String(p.id));
+  const invite="/api/invites/"+encodeURIComponent(String(p.token));
+  switch(op){
+    case "list":return requestApi("/api/trips");
+    case "preview":return requestApi(invite);
+    case "join":return requestApi(invite+"/accept","POST",{});
+    case "invite":return requestApi(trip+"/invites","POST",{});
+    case "revoke":return requestApi(trip+"/invites/current","DELETE");
+    case "remove":return requestApi(trip+"/members/"+encodeURIComponent(String(p.member)),"DELETE");
+    // Legacy endpoint remains available for older clients.
+    default:return requestApi("/api/travel","POST",{op,payload});
+  }
+}
+export function deleteTrip(trip:Trip){
+  return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id),"DELETE",undefined,trip.version);
 }
 export function readDemo(): Trip[] {
   return JSON.parse(localStorage.getItem(storage) ?? "null") ?? samples();
@@ -50,8 +67,12 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false) {
     throw Error("Chọn khoảng thời gian từ 1 đến 366 ngày.");
   if (data.events.some((e) => e.date < data.start || e.date > data.end))
     throw Error("Có hoạt động ngoài thời gian chuyến đi.");
-  if (db) await api(create ? "create" : "save", data);
-  const updated = { ...data, version: data.version + Number(!create) };
+  let updated:Trip;
+  if(db){
+    const mutation=tripMutation(trips.find(t=>t.id===data.id),data,create);
+    if(!mutation)return trips;
+    updated=await requestApi<Trip>(mutation.path,mutation.method,mutation.body,mutation.version);
+  } else updated={...data,version:data.version+Number(!create)};
   const list = db ? trips : readDemo();
   if (
     !db &&
