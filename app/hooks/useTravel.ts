@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Trip } from "../model";
-import { api, db, persistTrip, readDemo } from "../lib/storage";
+import { api, configuration, db, persistTrip, readDemo } from "../lib/storage";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
 export type Save = (trip: Trip, create?: boolean) => Promise<void>;
@@ -12,6 +12,7 @@ export function useTravel(root: string, id: string) {
   const [who, setWho] = useState("Lan");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [preview, setPreview] = useState<{ name: string; host: string }>();
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(new Date());
@@ -20,6 +21,7 @@ export function useTravel(root: string, id: string) {
   useEffect(() => {
     let cancelled = false;
     async function load() {
+      if (configuration.mode === "invalid") throw Error(configuration.message);
       if (!db)
         return {
           user: "Lan",
@@ -27,7 +29,9 @@ export function useTravel(root: string, id: string) {
           trips: readDemo(),
           preview: undefined,
         };
-      const account = (await db.auth.getSession()).data.session?.user;
+      const { data, error } = await db.auth.getSession();
+      if (error) throw Error(error.message);
+      const account = data.session?.user;
       if (!account) return;
       const trips = await api("list");
       const preview =
@@ -41,14 +45,27 @@ export function useTravel(root: string, id: string) {
     }
     load()
       .then((data) => {
-        if (cancelled || !data) return;
+        if (cancelled) return;
+        setLoadFailed(false);
+        if (!data) {
+          setUser("");
+          setTrips([]);
+          setPreview(undefined);
+          return;
+        }
         setUser(data.user);
         setWho(data.name);
         setTrips(data.trips);
         setPreview(data.preview);
       })
       .catch((e) => {
-        if (!cancelled) setError(e.message);
+        if (!cancelled) {
+          setLoadFailed(true);
+          setError(e instanceof Error ? e.message : "Không thể tải chuyến đi.");
+          setUser("");
+          setTrips([]);
+          setPreview(undefined);
+        }
       })
       .finally(() => {
         if (!cancelled) setReady(true);
@@ -84,6 +101,7 @@ export function useTravel(root: string, id: string) {
     who,
     ready,
     error,
+    loadFailed,
     setError,
     preview,
     now,
