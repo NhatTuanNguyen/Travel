@@ -71,7 +71,7 @@ export default function Travel({ path }: { path: string[] }) {
   const syncLabel={demo:"",connecting:"Đang kết nối",live:"Đồng bộ trực tiếp",polling:"Đồng bộ định kỳ",stale:"Mất kết nối · dữ liệu có thể cũ"}[syncStatus];
   const today = day(0, now);
   const current =
-    selected ||
+    (t && selected>=t.start && selected<=t.end ? selected : "") ||
     (t && today >= t.start && today <= t.end ? today : t?.start) ||
     today;
 

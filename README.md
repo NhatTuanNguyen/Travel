@@ -70,3 +70,7 @@ Lịch trình → Chuẩn bị hành lý: gợi ý theo điểm đến, tiến �
 ## Tổng hợp & xuất chuyến đi
 
 Lịch trình → Tổng hợp & xuất: bản in/Lưu PDF, TXT offline, chia sẻ lịch và CSV chi phí (không cần migration). [Hướng dẫn](docs/trip-export.md).
+
+## Trải nghiệm mobile
+
+Thêm biểu tượng ViVu vào màn hình chính, safe-area, tìm kiếm tiếng Việt không dấu và lọc chi phí; [hướng dẫn](docs/mobile-polish.md). App vẫn cần mạng cho dữ liệu nhóm, không cache trang riêng tư offline.

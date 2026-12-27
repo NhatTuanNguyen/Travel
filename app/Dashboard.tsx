@@ -16,6 +16,7 @@ import { Trip } from "./model";
 import { cover, People } from "./components/TripVisuals";
 import { statusOf, date } from "./lib/trips";
 import { parseFavoriteIds } from "./lib/local-cache";
+import { matchesSearch } from "./lib/search";
 function range(t: Trip) {
   if (t.start === t.end) return date(t.start);
   return (
@@ -54,9 +55,7 @@ export function Dashboard({
     (statusOf(trip, today) === 0 ? "/today" : "/itinerary");
   const matches = trips.filter(
     (x) =>
-      (x.place + " " + x.name)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()) &&
+      matchesSearch(query,x.place,x.name) &&
       (filter === "all" ||
         (filter === "saved"
           ? saved.includes(x.id)

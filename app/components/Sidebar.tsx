@@ -74,7 +74,7 @@ export function Sidebar({
           {logout ? (
             <><Link href="/settings">Cài đặt</Link><button onClick={logout}>Đăng xuất</button></>
           ) : (
-            <small>Lưu trên thiết bị</small>
+            <><small>Lưu trên thiết bị</small><Link href="/settings">Cài đặt</Link></>
           )}
         </div>
       </div>

@@ -29,6 +29,15 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
   await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+\/itinerary$/);
   const tripUrl=page.url().replace(/\/itinerary$/,"");
+  await page.goto("/trips");
+  await page.getByRole("searchbox",{name:"Tìm chuyến đi"}).fill("hoi an");
+  await expect(page.getByRole("heading",{name:"Chuyến test E2E",exact:true,level:3})).toBeVisible();
+  await page.goto(tripUrl+"/itinerary");
+  await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(0);
+  await page.getByRole("button",{name:"Hiển thị bản đồ"}).click();
+  await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(1);
+  await page.getByRole("button",{name:"Ẩn bản đồ"}).click();
+  await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(0);
   await page.getByRole("button",{name:"Thêm hoạt động"}).first().click();
   dialog=page.getByRole("dialog");
   await dialog.getByRole("textbox",{name:"Tên hoạt động"}).fill("Cà phê E2E");
@@ -101,6 +110,12 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await expect(dialog.locator('input[name="people"]:checked')).toHaveCount(2);
     await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
     await expect(page.getByText(/Bữa ăn E2E/)).toBeVisible();
+    await page.getByLabel("Tìm khoản chi").fill("bua an e2e");
+    await expect(page.getByText(/Bữa ăn E2E/)).toBeVisible();
+    await page.getByLabel("Tìm khoản chi").fill("khong ton tai");
+    await expect(page.getByText("Không tìm thấy khoản chi phù hợp.")).toBeVisible();
+    await expect(page.getByText("Tổng đã chi")).toBeVisible();
+    await page.getByRole("button",{name:"Xóa lọc"}).click();
     await page.goto(tripUrl+"/summary");
     const csvDownload=page.waitForEvent("download");
     await page.getByRole("button",{name:"CSV chi phí"}).click();
@@ -122,6 +137,8 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await expect(page.getByText("Minh",{exact:true})).toHaveCount(0);
     await member.reload();
     await expect(member.getByText(/không còn tồn tại hoặc bạn không có quyền/)).toBeVisible();
+    await page.goto("/settings");
+    await expect(page.getByRole("heading",{name:"Thêm ViVu vào màn hình chính"})).toBeVisible();
     await page.getByRole("button",{name:"Đăng xuất"}).click();
     await expect(page).toHaveURL(/\/login/);
   }finally{await other.close();}
