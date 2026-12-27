@@ -1,0 +1,350 @@
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  Camera,
+  Download,
+  Trash2,
+  Image as ImageIcon,
+  X,
+  RefreshCw,
+} from "lucide-react";
+import {
+  canSharePhoto,
+  deleteTripPhoto,
+  downloadPhoto,
+  fileForShare,
+  listTripPhotos,
+  loadTripPhoto,
+  loadThumbnail,
+  photoFilename,
+  type AlbumPhoto,
+} from "../lib/pose/album";
+import { db } from "../lib/supabase/browser";
+
+function PhotoCard({
+  photo,
+  canDelete,
+  remove,
+  open,
+}: {
+  photo: AlbumPhoto;
+  canDelete: boolean;
+  remove: () => Promise<void>;
+  open: () => void;
+}) {
+  const card = useRef<HTMLElement>(null),
+    [url, setUrl] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl = "",
+      started = false;
+    const load = async () => {
+      if (started) return;
+      started = true;
+      try {
+        const thumbnail = await loadThumbnail(photo, abort.signal);
+        if (abort.signal.aborted) return;
+        objectUrl = URL.createObjectURL(thumbnail);
+        setUrl(objectUrl);
+      } catch (e) {
+        if (!abort.signal.aborted)
+          setError(e instanceof Error ? e.message : "Không tải được ảnh.");
+      }
+    };
+    const el = card.current;
+    const observer =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              if (entries.some((e) => e.isIntersecting)) {
+                observer?.disconnect();
+                void load();
+              }
+            },
+            { rootMargin: "80px" },
+          );
+    if (observer && el) observer.observe(el);
+    else void load();
+    return () => {
+      abort.abort();
+      observer?.disconnect();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [photo]);
+  return (
+    <article className="album-card" ref={card}>
+      <button className="album-thumbnail" aria-label="Xem ảnh" onClick={open}>
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="Ảnh trong album chuyến đi" loading="lazy" />
+        ) : (
+          <span className="album-placeholder">
+            <ImageIcon />
+            {error || "Đang tải ảnh…"}
+          </span>
+        )}
+      </button>
+      <small>
+        {photo.createdAt
+          ? new Date(photo.createdAt).toLocaleDateString("vi-VN")
+          : "Ảnh chuyến đi"}
+      </small>
+      <div className="album-card-actions">
+        <button className="light" onClick={open}>
+          Xem ảnh
+        </button>
+        {canDelete && (
+          <button
+            className="light"
+            disabled={busy}
+            aria-label="Xóa ảnh"
+            onClick={() => {
+              if (!confirm("Xóa ảnh này khỏi album?")) return;
+              setBusy(true);
+              void remove().catch((e) => {
+                setError(e instanceof Error ? e.message : "Không thể xóa ảnh.");
+                setBusy(false);
+              });
+            }}
+          >
+            <Trash2 />
+          </button>
+        )}
+      </div>
+      {url && error && <p role="alert">{error}</p>}
+    </article>
+  );
+}
+function PhotoPreview({
+  photo,
+  close,
+}: {
+  photo: AlbumPhoto;
+  close: () => void;
+}) {
+  const [blob, setBlob] = useState<Blob | null>(null),
+    [url, setUrl] = useState(""),
+    [error, setError] = useState("");
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl = "";
+    const prior =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    closeButton.current?.focus();
+    loadTripPhoto(photo, abort.signal)
+      .then((image) => {
+        if (abort.signal.aborted) return;
+        objectUrl = URL.createObjectURL(image);
+        setBlob(image);
+        setUrl(objectUrl);
+      })
+      .catch((e) => {
+        if (!abort.signal.aborted)
+          setError(e instanceof Error ? e.message : "Không tải được ảnh.");
+      });
+    return () => {
+      abort.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (prior?.isConnected) prior.focus();
+    };
+  }, [photo]);
+  const filename = blob ? photoFilename(photo.id, blob.type) : "";
+  const file = blob ? fileForShare(blob, filename) : null;
+  return (
+    <div
+      className="overlay album-preview-overlay"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+      }}
+    >
+      <section
+        className="album-preview"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ảnh chuyến đi"
+      >
+        <button
+          className="light"
+          ref={closeButton}
+          aria-label="Đóng xem ảnh"
+          onClick={close}
+        >
+          <X />
+        </button>
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="Ảnh gốc chuyến đi" />
+        ) : (
+          <p role="status">Đang tải ảnh gốc…</p>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <div className="album-card-actions">
+          <button
+            disabled={!blob}
+            onClick={() => blob && downloadPhoto(blob, filename)}
+          >
+            <Download />
+            Tải ảnh gốc
+          </button>
+          {file && canSharePhoto(file) && (
+            <button
+              className="light"
+              onClick={() =>
+                void navigator.share({ files: [file] }).catch((e) => {
+                  if (e?.name !== "AbortError")
+                    setError("Không thể chia sẻ ảnh.");
+                })
+              }
+            >
+              Chia sẻ
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+export function Album({
+  tripId,
+  userId,
+  owner,
+}: {
+  tripId: string;
+  userId: string;
+  owner: boolean;
+}) {
+  const [photos, setPhotos] = useState<AlbumPhoto[]>([]),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [more, setMore] = useState(false),
+    [refresh, setRefresh] = useState(0),
+    [preview, setPreview] = useState<AlbumPhoto | null>(null);
+  const nextOffset = useRef(0),
+    mounted = useRef(true),
+    request = useRef(false),
+    listGeneration = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    let cancelled = false;
+    listGeneration.current++;
+    nextOffset.current = 0;
+    listTripPhotos(tripId)
+      .then((result) => {
+        if (cancelled) return;
+        nextOffset.current = 12;
+        setPhotos(result.photos);
+        setMore(result.more);
+        setError("");
+      })
+      .catch((e) => {
+        if (!cancelled)
+          setError(e instanceof Error ? e.message : "Không thể tải album.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+      mounted.current = false;
+    };
+  }, [tripId, refresh]);
+  async function loadMore() {
+    if (request.current) return;
+    const generation = listGeneration.current;
+    request.current = true;
+    setLoading(true);
+    try {
+      const result = await listTripPhotos(tripId, nextOffset.current);
+      if (!mounted.current || generation !== listGeneration.current) return;
+      nextOffset.current += 12;
+      setPhotos((old) => [
+        ...old,
+        ...result.photos.filter((p) => !old.some((o) => o.id === p.id)),
+      ]);
+      setMore(result.more);
+    } catch (e) {
+      if (mounted.current && generation === listGeneration.current)
+        setError(e instanceof Error ? e.message : "Không thể tải thêm ảnh.");
+    } finally {
+      request.current = false;
+      if (mounted.current && generation === listGeneration.current)
+        setLoading(false);
+    }
+  }
+  function reload() {
+    setPreview(null);
+    setLoading(true);
+    setRefresh((v) => v + 1);
+  }
+  return (
+    <section className="album-panel">
+      <div className="album-intro">
+        <p>
+          {db
+            ? "Album riêng của chuyến đi. Chỉ thành viên đang tham gia mới xem được ảnh."
+            : "Album demo lưu trên thiết bị này."}
+        </p>
+        <Link
+          className="button"
+          href={"/trips/" + encodeURIComponent(tripId) + "/pose"}
+        >
+          <Camera />
+          Mở camera Pose Overlay
+        </Link>
+        <button className="light" disabled={loading} onClick={reload}>
+          <RefreshCw />
+          Làm mới album
+        </button>
+      </div>
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+          <button className="light" onClick={reload}>
+            Thử lại
+          </button>
+        </div>
+      )}
+      {loading && !photos.length ? (
+        <p role="status">Đang tải album…</p>
+      ) : !photos.length && !error ? (
+        <div className="album-empty">
+          <ImageIcon size={40} />
+          <h2>Chưa có ảnh</h2>
+          <p>Chụp ảnh đầu tiên cùng dáng mẫu của ViVu.</p>
+        </div>
+      ) : null}
+      <div className="album-grid">
+        {photos.map((photo) => (
+          <PhotoCard
+            key={photo.id}
+            photo={photo}
+            canDelete={!db || owner || photo.ownerId === userId}
+            open={() => setPreview(photo)}
+            remove={async () => {
+              await deleteTripPhoto(photo);
+              reload();
+            }}
+          />
+        ))}
+      </div>
+      {more && (
+        <button
+          className="light"
+          onClick={() => void loadMore()}
+          disabled={loading}
+        >
+          Tải thêm ảnh
+        </button>
+      )}
+      {preview && (
+        <PhotoPreview photo={preview} close={() => setPreview(null)} />
+      )}
+    </section>
+  );
+}

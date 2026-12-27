@@ -5,6 +5,8 @@ import { Plus } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
 import { Profile } from "./screens/Profile";
+import { PoseCamera } from "./screens/PoseCamera";
+import { Album } from "./screens/Album";
 import { loginPath } from "./lib/supabase/auth-flow";
 import { Invitation } from "./screens/Invitation";
 import { Schedule } from "./screens/Schedule";
@@ -60,6 +62,7 @@ export default function Travel({ path }: { path: string[] }) {
     </section></main>;
   if (!user) return <main className="auth auth-page"><section><h1>ViVu</h1>{warning}<Link className="button" href={loginPath("/" + path.join("/"))}>Đăng nhập</Link></section></main>;
   const t = trips.find((x) => x.id === id);
+  if(root==="trips"&&tab==="pose"&&t)return <PoseCamera tripId={t.id} tripName={t.name} tripPlace={t.place} userId={user}/>;
   const owner = t?.owner === user;
   const activeDialog=dialog&&(dialog.kind==="create"||(t&&dialogSnapshot?.id===t.id));
   const staleDialog=Boolean(t&&dialogSnapshot&&t.version!==dialogSnapshot.version);
@@ -131,6 +134,8 @@ export default function Travel({ path }: { path: string[] }) {
                   </div>
                   {tab === "itinerary"
                     ? addActivity
+                    : tab === "album"
+                      ? null
                     : tab === "members"
                       ? owner && (
                           <button onClick={() => open("invite")}>
@@ -163,6 +168,7 @@ export default function Travel({ path }: { path: string[] }) {
                     save={save}
                   />
                 )}
+                {tab === "album" && <Album tripId={t.id} userId={user} owner={owner}/>}
                 {tab === "members" && (
                   <Members
                     trip={t}

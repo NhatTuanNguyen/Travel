@@ -13,7 +13,7 @@ export default defineConfig({
     baseURL:"http://127.0.0.1:"+port,
     trace:"retain-on-failure",
     screenshot:"only-on-failure",
-    launchOptions:executablePath?{executablePath}:undefined,
+    launchOptions:{...(executablePath?{executablePath}:{}),args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]},
   },
   webServer:{
     command:"node scripts/e2e-server.mjs",

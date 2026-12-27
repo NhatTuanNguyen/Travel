@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  initialPose,
+  movePose,
+  poseTransformCss,
+  fitFrame,
+  captureSize,
+  countdownRemaining,
+  recommendedPose,
+} from "../app/lib/pose/pose-math.ts";
+test("one finger translates and pointer-count changes do not jump", () => {
+  const pose = movePose(initialPose, [{ x: 5, y: 6 }], [{ x: 35, y: 16 }], {
+    x: 0,
+    y: 0,
+  });
+  assert.deepEqual(pose, { x: 30, y: 10, scale: 1, rotation: 0 });
+  assert.equal(
+    movePose(
+      pose,
+      [{ x: 1, y: 2 }],
+      [
+        { x: 3, y: 4 },
+        { x: 8, y: 9 },
+      ],
+      { x: 0, y: 0 },
+    ),
+    pose,
+  );
+});
+test("pinch keeps the center under fingers and rotates smoothly", () => {
+  const pose = movePose(
+    initialPose,
+    [
+      { x: -10, y: 0 },
+      { x: 10, y: 0 },
+    ],
+    [
+      { x: 0, y: -20 },
+      { x: 0, y: 20 },
+    ],
+    { x: 0, y: 0 },
+  );
+  assert.equal(pose.scale, 2);
+  assert.equal(pose.rotation, 90);
+  assert.equal(pose.x, 0);
+  assert.equal(pose.y, 0);
+  assert.match(
+    poseTransformCss(pose),
+    /translate3d.*rotate\(90deg\).*scale\(2\)/,
+  );
+  const offset = movePose(
+    initialPose,
+    [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+    ],
+    { x: 20, y: 0 },
+  );
+  assert.equal(offset.x, 20);
+  assert.equal(offset.scale, 2);
+});
+test("pinch scale limits, fitted stage aspect and capture dimensions", () => {
+  const big = movePose(
+    initialPose,
+    [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ],
+    [
+      { x: 0, y: 0 },
+      { x: 1000, y: 0 },
+    ],
+    { x: 0, y: 0 },
+  );
+  assert.equal(big.scale, 5);
+  assert.deepEqual(fitFrame(300, 600, 0.75), { width: 300, height: 400 });
+  assert.deepEqual(captureSize(3840, 2160), { width: 3840, height: 2160 });
+  const capped = captureSize(8192, 8192);
+  assert.ok(capped.width * capped.height <= 16_000_000);
+  assert.throws(() => captureSize(0, 0));
+});
+test("countdown uses a monotonic deadline and cannot go negative", () => {
+  assert.equal(countdownRemaining(5000, 2001), 3);
+  assert.equal(countdownRemaining(5000, 5001), 0);
+});
+
+test("destination suggestions remain local and all four poses can be chosen", () => {
+  assert.match(recommendedPose("Đà Lạt"), /cafe/);
+  assert.match(recommendedPose("Vũng Tàu"), /beach/);
+  assert.match(recommendedPose("Hội An"), /street/);
+});

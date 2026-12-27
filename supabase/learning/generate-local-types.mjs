@@ -25,10 +25,16 @@ try {
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth;
+    -- The hosted Storage schema is managed by Supabase; a local shim allows
+    -- replay of album policies and guards without simulating the file service.
+    create schema storage;
+    create table storage.buckets(id text primary key,name text not null,public boolean default false,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+    alter table storage.objects enable row level security;
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   `);
-  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql"]) {
+  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql"]) {
     await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
   }
   const { rows: columns } = await db.query(`

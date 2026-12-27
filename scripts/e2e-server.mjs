@@ -27,18 +27,31 @@ function newSession(email){
 const db=new PGlite();
 await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
-  grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`);
+  grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+  create schema storage;
+  create table storage.buckets(id text primary key,name text not null,public boolean default false,file_size_limit bigint,allowed_mime_types text[]);
+  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,created_at timestamptz default now(),unique(bucket_id,name));
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
 for(const account of accounts.values())await db.query("insert into auth.users values ($1)",[account.id]);
-for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql"])
+for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql","007_pose_album.sql"])
   await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
 
+const photoBytes=new Map();
+const asUser=(email,work)=>db.transaction(async tx=>{
+  await tx.exec("set local role authenticated");
+  await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[accounts.get(email).id]);
+  return work(tx);
+});
 const mock=createServer(async(req,res)=>{
-  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin"};
+  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin"};
   const send=(status,body)=>{res.writeHead(status,headers);res.end(JSON.stringify(body));};
   if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
   try{
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
-    const body=JSON.parse(Buffer.concat(chunks).toString()||"{}");
+    const raw=Buffer.concat(chunks);
+    const multipart=(req.headers["content-type"]??"").startsWith("multipart/form-data");
+    const body=multipart?null:JSON.parse(raw.toString()||"{}");
     const url=new URL(req.url,mockOrigin);
     const token=(req.headers.authorization??"").replace(/^Bearer /,""),email=tokens.get(token);
     if(req.headers.apikey!==apiKey)return send(401,{code:"bad_jwt",message:"Unknown test key"});
@@ -61,12 +74,36 @@ const mock=createServer(async(req,res)=>{
       return send(200,userFor(email,account));
     }
     if(url.pathname==="/auth/v1/logout"){tokens.delete(token);return send(200,{});}
+    const bucket="vivu-trip-photos",objectRoot="/storage/v1/object/"+bucket;
+    if(url.pathname==="/storage/v1/object/list/"+bucket&&req.method==="POST"){
+      const rows=await asUser(email,async tx=>(await tx.query("select id,name,created_at from storage.objects where bucket_id=$1 and name like $2 order by created_at desc limit $3 offset $4",[bucket,body.prefix+"/%",body.limit,body.offset])).rows);
+      return send(200,rows.map(r=>({...r,name:r.name.split("/").at(-1),updated_at:r.created_at,metadata:{}})));
+    }
+    if(url.pathname===objectRoot&&req.method==="DELETE"){
+      const names=body.prefixes??[];
+      const rows=await asUser(email,async tx=>(await tx.query("delete from storage.objects where bucket_id=$1 and name=any($2::text[]) returning name",[bucket,names])).rows);
+      for(const r of rows)photoBytes.delete(r.name);
+      return send(200,rows);
+    }
+    if(url.pathname.startsWith(objectRoot+"/")){
+      const name=decodeURIComponent(url.pathname.slice(objectRoot.length+1));
+      if(req.method==="POST"){
+        const form=await new Request(url,{method:"POST",headers:{"content-type":req.headers["content-type"]},body:raw}).formData();
+        const blob=form.get("");
+        if(!(blob instanceof Blob))return send(400,{message:"Missing fixture photo"});
+        const row=await asUser(email,async tx=>(await tx.query("insert into storage.objects(bucket_id,name) values($1,$2) returning id",[bucket,name])).rows[0]);
+        photoBytes.set(name,{bytes:Buffer.from(await blob.arrayBuffer()),type:blob.type});
+        return send(200,{Id:row.id,Key:bucket+"/"+name});
+      }
+      if(req.method==="GET"){
+        const rows=await asUser(email,async tx=>(await tx.query("select id from storage.objects where bucket_id=$1 and name=$2",[bucket,name])).rows);
+        const file=photoBytes.get(name);
+        if(!rows.length||!file)return send(404,{message:"Not found"});
+        res.writeHead(200,{...headers,"content-type":file.type,"cache-control":"no-store"});res.end(file.bytes);return;
+      }
+    }
     if(url.pathname==="/rest/v1/rpc/travel"){
-      const result=await db.transaction(async tx=>{
-        await tx.exec("set local role authenticated");
-        await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[accounts.get(email).id]);
-        return (await tx.query("select public.travel($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result;
-      });
+      const result=await asUser(email,async tx=>(await tx.query("select public.travel($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
       return send(200,result);
     }
     return send(404,{message:"Unknown fixture endpoint"});

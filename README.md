@@ -57,3 +57,8 @@ Xem [quyền, kiểm thử bảo mật và rate limit](docs/phase6-authorization
 
 Xem [Playwright E2E, SQL test và kiểm tra giao diện](docs/phase8-testing.md).
 `npm run test:db` dùng PGlite đã được pin trong lockfile; `npm run test:e2e` chạy app thật với database/OTP giả lập tại máy, không cần project Supabase thật.
+
+## Pose Overlay & Album chuyến đi
+
+Trong chuyến đi, mở Album → Mở camera Pose Overlay. Xem [tính năng, code và cách kiểm thử iOS/Android](docs/pose-overlay.md).
+Cần áp dụng `007_pose_album.sql` sau 006 trên staging trước khi triển khai album live; camera/album demo không cần Supabase.

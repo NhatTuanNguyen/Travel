@@ -1,0 +1,259 @@
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+  type ReactNode,
+} from "react";
+import {
+  clamp,
+  fitFrame,
+  initialPose,
+  movePose,
+  poseTransformCss,
+  type Point,
+  type PoseTransform,
+} from "../../lib/pose/pose-math";
+
+export type PoseStageHandle = {
+  reset: () => void;
+  zoom: (delta: number) => void;
+  rotate: (degrees: number) => void;
+  nudge: (x: number, y: number) => void;
+};
+export function PoseStage({
+  videoRef,
+  control,
+  reference,
+  opacity,
+  locked,
+  flipped,
+  visible,
+  mirrored,
+  size,
+  preview,
+  children,
+  updateSize,
+}: {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  control: RefObject<PoseStageHandle | null>;
+  reference: string;
+  opacity: number;
+  locked: boolean;
+  flipped: boolean;
+  visible: boolean;
+  mirrored: boolean;
+  size: { width: number; height: number };
+  preview: string | null;
+  children?: ReactNode;
+  updateSize: () => void;
+}) {
+  const stage = useRef<HTMLDivElement>(null),
+    overlay = useRef<HTMLDivElement>(null);
+  const gesture = useRef(new Map<number, Point>()),
+    transform = useRef<PoseTransform>({ ...initialPose });
+  const frame = useRef<number | null>(null);
+  const [bounds, setBounds] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const resize = () =>
+      setBounds({ width: el.clientWidth, height: el.clientHeight });
+    resize();
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    if (ro) ro.observe(el);
+    else window.addEventListener("resize", resize);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+  const paint = useCallback(() => {
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      if (overlay.current)
+        overlay.current.style.transform = poseTransformCss(transform.current);
+    });
+  }, []);
+  useImperativeHandle(
+    control,
+    () => ({
+      reset() {
+        gesture.current.clear();
+        transform.current = { ...initialPose };
+        paint();
+      },
+      zoom(delta) {
+        if (!locked) {
+          transform.current = {
+            ...transform.current,
+            scale: clamp(transform.current.scale + delta, 0.25, 5),
+          };
+          paint();
+        }
+      },
+      rotate(degrees) {
+        if (!locked) {
+          transform.current = {
+            ...transform.current,
+            rotation: transform.current.rotation + degrees,
+          };
+          paint();
+        }
+      },
+      nudge(x, y) {
+        if (!locked) {
+          transform.current = {
+            ...transform.current,
+            x: transform.current.x + x,
+            y: transform.current.y + y,
+          };
+          paint();
+        }
+      },
+    }),
+    [locked, paint],
+  );
+  const cleanupGesture = useCallback(() => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    gesture.current.clear();
+  }, []);
+  useEffect(() => {
+    paint();
+    return cleanupGesture;
+  }, [locked, paint, cleanupGesture]);
+  useEffect(() => {
+    transform.current = { ...initialPose };
+    gesture.current.clear();
+    if (overlay.current)
+      overlay.current.style.transform = poseTransformCss(transform.current);
+  }, [reference]);
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (
+      locked ||
+      !reference ||
+      !visible ||
+      preview ||
+      gesture.current.size >= 2 ||
+      (e.target instanceof HTMLElement &&
+        e.target.closest("button,a,input,select,label"))
+    )
+      return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    gesture.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* Pointer may have ended. */
+    }
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const points = gesture.current;
+    if (locked || !points.has(e.pointerId) || !stage.current) return;
+    e.preventDefault();
+    const before = [...points.values()];
+    points.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const rect = stage.current.getBoundingClientRect();
+    transform.current = movePose(
+      transform.current,
+      before,
+      [...points.values()],
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    );
+    paint();
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) =>
+    gesture.current.delete(e.pointerId);
+  const box = fitFrame(
+    bounds.width,
+    bounds.height,
+    size.width && size.height ? size.width / size.height : 3 / 4,
+  );
+  return (
+    <div
+      ref={stage}
+      className="pose-stage"
+      role="region"
+      aria-label="Khung căn dáng mẫu"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || locked || preview) return;
+        const delta =
+          e.key === "ArrowLeft"
+            ? [-8, 0]
+            : e.key === "ArrowRight"
+              ? [8, 0]
+              : e.key === "ArrowUp"
+                ? [0, -8]
+                : e.key === "ArrowDown"
+                  ? [0, 8]
+                  : null;
+        if (delta) {
+          e.preventDefault();
+          control.current?.nudge(delta[0], delta[1]);
+        } else if (e.key === "+" || e.key === "=") {
+          e.preventDefault();
+          control.current?.zoom(0.15);
+        } else if (e.key === "-") {
+          e.preventDefault();
+          control.current?.zoom(-0.15);
+        }
+      }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
+      data-testid="pose-stage"
+    >
+      <div
+        className="pose-frame"
+        style={{ width: box.width || "100%", height: box.height || "100%" }}
+      >
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          onLoadedMetadata={updateSize}
+          onResize={updateSize}
+          style={{ transform: mirrored ? "scaleX(-1)" : undefined }}
+          aria-label="Hình camera trực tiếp"
+        />
+        {reference && (
+          <div
+            ref={overlay}
+            data-testid="pose-overlay"
+            className="pose-overlay"
+            style={{ opacity: visible && !preview ? opacity / 100 : 0 }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={reference}
+              alt=""
+              draggable={false}
+              style={{ transform: flipped ? "scaleX(-1)" : undefined }}
+            />
+          </div>
+        )}
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            className="pose-preview"
+            src={preview}
+            alt="Ảnh chụp sạch"
+            data-testid="clean-preview"
+          />
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}

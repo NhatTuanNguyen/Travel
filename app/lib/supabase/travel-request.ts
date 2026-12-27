@@ -49,6 +49,7 @@ export function rpcPublicError(status:number,error:{code?:string;message?:string
     return {status:404,message:"Link đã hết hạn hoặc bị thu hồi."};
   if(error.code==="P0002")return {status:404,message:"Không tìm thấy mục yêu cầu."};
   if(status===0||status>=500)return {status:503,message:"Không thể kết nối Supabase. Vui lòng thử lại."};
+  if(/Album còn ảnh/.test(message))return {status:409,message:"Album còn ảnh. Hãy xóa ảnh qua Album trước khi xóa chuyến."};
   if(/thanh toán|công nợ/.test(message))return {status:400,message:"Khoản thanh toán hoặc công nợ không hợp lệ."};
   return {status:400,message:"Dữ liệu hoặc thao tác không hợp lệ."};
 }
