@@ -1,0 +1,18 @@
+# ViVu
+
+Ảnh bìa minh họa được lưu trong `public`. Nguồn ảnh gồm [đồi thông Đà Lạt](https://bna.1cdn.vn/2023/06/22/uploaded-hienluongbna-2023_06_22-_316412159-2079350315590528-5805605077484543079-n-1692.jpg), [Hội An](https://www.cestee.fr/images/99/99/179999-1200.jpg) và các ảnh Unsplash [bãi biển](https://images.unsplash.com/photo-1519046904884-53103b34b206), [vịnh](https://images.unsplash.com/photo-1528127269322-539801943592), [hồ](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [biển](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [mây](https://images.unsplash.com/photo-1640407388440-5f5ed318829f).
+
+Webapp quản lý chuyến đi. Node 22.24+, npm. Cài gói bằng npm ci, chạy npm run dev và mở http://localhost:3000/trips. Chạy npm test, npm run lint, npm run build để kiểm tra.
+
+## Chế độ cá nhân
+Khi thiếu cấu hình Supabase, web sử dụng dữ liệu mẫu và localStorage của trình duyệt. Dữ liệu này không được chuyển tự động vào tài khoản thật.
+
+## Kết nối Supabase
+1. Tạo project và chạy supabase/migrations/001_travel.sql một lần trong SQL Editor trên database mới.
+2. Sao chép .env.example thành .env.local, điền URL và publishable key từ Connect. Không dùng secret key.
+3. Bật Email trong Authentication. Trong mẫu Magic Link, hiển thị mã {{ .Token }} để đăng nhập bằng OTP. Cấu hình SMTP để gửi thư cho bạn bè.
+4. Khởi động lại server. Đăng nhập bằng hai tài khoản ở hai trình duyệt. Tạo chuyến, tạo link trong Thành viên, mở link ở cửa sổ thứ hai và đăng nhập. Tải lại để nhận thay đổi mới. Link dùng được 7 ngày tới khi bị thay thế hoặc thu hồi.
+5. Khi triển khai lên Vercel, thêm hai biến môi trường tương tự và cấu hình URL site trong Supabase. Link localhost chỉ dùng trên máy này.
+
+## Kiến trúc
+Next.js App Router, TypeScript, Tailwind. API POST /api/travel chuyển phiên người dùng cho hàm PostgreSQL travel. Bảng trips bật RLS và khóa truy cập trực tiếp. Hàm kiểm tra thành viên, chủ chuyến và phiên bản tài liệu trước khi ghi JSONB. Khi hai thành viên sửa cùng lúc, người lưu sau phải tải lại. Bản thử nghiệm cho nhóm nhỏ, giới hạn 366 ngày, giờ Việt Nam, VND.
