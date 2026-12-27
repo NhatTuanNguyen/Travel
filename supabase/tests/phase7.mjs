@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
-const require=createRequire(resolve(process.env.VIVU_PG_TEST_ROOT||".tools/phase2","package.json"));
+const require=createRequire(resolve(process.env.VIVU_PG_TEST_ROOT||".","package.json"));
 const {PGlite}=require("@electric-sql/pglite");
 const db=new PGlite();
 const lan="00000000-0000-4000-8000-000000000201",minh="00000000-0000-4000-8000-000000000202",an="00000000-0000-4000-8000-000000000203",id="00000000-0000-4000-8000-000000000101";

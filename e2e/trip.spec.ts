@@ -1,0 +1,90 @@
+import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+
+const appOrigin="http://127.0.0.1:"+(process.env.VIVU_E2E_APP_PORT??3041);
+const mockOrigin="http://127.0.0.1:"+(process.env.VIVU_E2E_SUPABASE_PORT??55431);
+async function localOnly(context:BrowserContext){
+  await context.route("**/*",route=>{
+    const url=new URL(route.request().url());
+    return [appOrigin,mockOrigin].includes(url.origin)?route.continue():route.abort();
+  });
+}
+async function login(page:Page,email:string){
+  await expect(page).toHaveURL(/\/login\?/);
+  await page.getByLabel("Email",{exact:true}).fill(email);
+  await page.getByRole("button",{name:"Gửi mã đăng nhập"}).click();
+  await page.getByRole("textbox",{name:/Mã gửi đến/}).fill("123456");
+  await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+}
+test("two-account real browser trip workflow, authorization and settlement",async({page,browser,context})=>{
+  await localOnly(context);
+  await page.goto("/trips");
+  await login(page,"lan@example.invalid");
+  await expect(page.getByRole("heading",{name:/Xin chào, Lan/})).toBeVisible();
+  await page.getByRole("button",{name:"Tạo chuyến đi"}).click();
+  let dialog=page.getByRole("dialog");
+  await dialog.getByRole("textbox",{name:"Tên chuyến đi"}).fill("Chuyến test E2E");
+  await dialog.getByLabel("Điểm đến",{exact:true}).fill("Hội An");
+  await dialog.getByLabel("Ngân sách (₫)").fill("100000");
+  await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
+  await expect(page).toHaveURL(/\/trips\/[a-f0-9-]+\/itinerary$/);
+  const tripUrl=page.url().replace(/\/itinerary$/,"");
+  await page.getByRole("button",{name:"Thêm hoạt động"}).first().click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByRole("textbox",{name:"Tên hoạt động"}).fill("Cà phê E2E");
+  await dialog.getByLabel("Giờ",{exact:true}).fill("09:30");
+  await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
+  await expect(page.getByText("09:30 · Cà phê E2E")).toBeVisible();
+
+  await page.getByRole("link",{name:"Thành viên",exact:true}).click();
+  await page.getByRole("button",{name:"Mời bạn"}).click();
+  dialog=page.getByRole("dialog");
+  await dialog.getByRole("button",{name:"Tạo link mời"}).click();
+  const inviteInput=dialog.locator("input[readonly]");
+  await expect(inviteInput).toBeVisible();
+  const invite=await inviteInput.inputValue();
+  await dialog.getByRole("button",{name:"Đóng"}).click();
+
+  const other=await browser.newContext();
+  try{
+    await localOnly(other);
+    const member=await other.newPage();
+    await member.goto(invite);
+    await login(member,"minh@example.invalid");
+    await expect(member).toHaveURL(/\/invite\//);
+    await expect(member.getByRole("heading",{name:"Chuyến test E2E"})).toBeVisible();
+    await member.getByRole("button",{name:"Tham gia"}).click();
+    await expect(member).toHaveURL(/\/itinerary$/);
+    await expect(member.getByText("09:30 · Cà phê E2E")).toBeVisible();
+
+    // A second authenticated member can read, but not manage the trip.
+    await member.goto(tripUrl+"/members");
+    await expect(member.getByRole("button",{name:"Rời chuyến đi"})).toBeVisible();
+    await expect(member.getByRole("button",{name:"Mời bạn"})).toHaveCount(0);
+    await expect(member.getByRole("button",{name:"Xóa chuyến đi"})).toHaveCount(0);
+
+    await page.goto(tripUrl+"/expenses");
+    await page.getByRole("button",{name:"Ghi khoản chi"}).click();
+    dialog=page.getByRole("dialog");
+    await dialog.getByRole("textbox",{name:"Tên khoản chi"}).fill("Bữa ăn E2E");
+    await dialog.getByLabel("Số tiền (₫)").fill("101");
+    await expect(dialog.locator('input[name="people"]:checked')).toHaveCount(2);
+    await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
+    await expect(page.getByText(/Bữa ăn E2E/)).toBeVisible();
+    await member.goto(tripUrl+"/expenses");
+    await expect(member.getByText(/Minh → Lan · 50 ₫/)).toBeVisible();
+    await expect(member.getByRole("button",{name:"Sửa",exact:true})).toHaveCount(0);
+    member.once("dialog",d=>d.accept());
+    await member.getByRole("button",{name:"Đã chuyển"}).click();
+    await expect(member.getByText("Đã cân bằng chi phí.")).toBeVisible();
+
+    await page.goto(tripUrl+"/members");
+    await expect(page.getByText("Minh",{exact:true})).toBeVisible();
+    page.once("dialog",d=>d.accept());
+    await page.getByRole("button",{name:"Gỡ",exact:true}).click();
+    await expect(page.getByText("Minh",{exact:true})).toHaveCount(0);
+    await member.reload();
+    await expect(member.getByText(/không còn tồn tại hoặc bạn không có quyền/)).toBeVisible();
+    await page.getByRole("button",{name:"Đăng xuất"}).click();
+    await expect(page).toHaveURL(/\/login/);
+  }finally{await other.close();}
+});

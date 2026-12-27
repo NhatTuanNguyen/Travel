@@ -1,6 +1,7 @@
 import { day, samples, Trip } from "../model";
 import { configuration, db } from "./supabase/browser";
 import { tripMutation } from "./api/mutation";
+import { parseSavedTrips } from "./local-cache";
 import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
 
@@ -61,7 +62,16 @@ export function deleteTrip(trip:Trip){
   return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id),"DELETE",undefined,trip.version);
 }
 export function readDemo(): Trip[] {
-  return JSON.parse(localStorage.getItem(storage) ?? "null") ?? samples();
+  try{
+    const raw=localStorage.getItem(storage);
+    const parsed=parseSavedTrips(raw);
+    if(parsed)return parsed;
+    // Keep a recovery copy if an older browser/device has malformed data.
+    if(raw!==null && localStorage.getItem(storage+"-recovery")===null){
+      try{localStorage.setItem(storage+"-recovery",raw);}catch{/* Storage may be full. */}
+    }
+  }catch{/* Demo can still display sample data when storage is unavailable. */}
+  return samples();
 }
 
 export async function persistTrip(trips: Trip[], data: Trip, create = false) {
@@ -86,7 +96,10 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false) {
   const result = create
     ? [...list, updated]
     : list.map((x) => (x.id === data.id ? updated : x));
-  if (!db) localStorage.setItem(storage, JSON.stringify(result));
+  if (!db) {
+    try{localStorage.setItem(storage,JSON.stringify(result));}
+    catch{throw Error("Không thể lưu trên thiết bị. Kiểm tra dung lượng hoặc quyền lưu trữ trình duyệt.");}
+  }
 
   return result;
 }

@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 // Install the test-only PostgreSQL WASM engine separately from app dependencies.
-const testRoot = process.env.VIVU_PG_TEST_ROOT || ".tools/phase2";
+const testRoot = process.env.VIVU_PG_TEST_ROOT || ".";
 const require = createRequire(resolve(testRoot, "package.json"));
 const { PGlite } = require("@electric-sql/pglite");
 const sql = (path) => readFile(new URL(path, import.meta.url), "utf8");

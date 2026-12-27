@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
-const testRoot = process.env.VIVU_PG_TEST_ROOT || ".tools/phase2";
+const testRoot = process.env.VIVU_PG_TEST_ROOT || ".";
 const require = createRequire(resolve(testRoot, "package.json"));
 const { PGlite } = require("@electric-sql/pglite");
 const db = new PGlite();

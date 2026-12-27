@@ -1,0 +1,85 @@
+// Browser-test fixture: actual Next.js app and PostgreSQL migration chain,
+// with a synthetic Auth/PostgREST adapter on loopback. Never a hosted project.
+import { createServer } from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+
+const appPort=Number(process.env.VIVU_E2E_APP_PORT??3041), mockPort=Number(process.env.VIVU_E2E_SUPABASE_PORT??55431);
+const appOrigin="http://127.0.0.1:"+appPort, mockOrigin="http://127.0.0.1:"+mockPort;
+const apiKey="sb_publishable_e2e_fixture";
+const accounts=new Map([
+  ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
+  ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
+  ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
+]);
+const userFor=(email,a)=>({id:a.id,email,aud:"authenticated",role:"authenticated",app_metadata:{provider:"email"},user_metadata:{display_name:a.name},created_at:"2026-01-01T00:00:00Z",email_confirmed_at:"2026-01-01T00:00:00Z"});
+const tokens=new Map(), refreshes=new Map(), sent=new Set();
+function newSession(email){
+  const account=accounts.get(email);
+  const exp=Math.floor(Date.now()/1000)+3600;
+  const token=["eyJhbGciOiJIUzI1NiJ9",Buffer.from(JSON.stringify({sub:account.id,exp,session_id:crypto.randomUUID(),role:"authenticated",aud:"authenticated"})).toString("base64url"),"synthetic"].join(".");
+  const refresh=crypto.randomUUID();tokens.set(token,email);refreshes.set(refresh,email);
+  return {access_token:token,refresh_token:refresh,expires_at:exp,expires_in:3600,token_type:"bearer",user:userFor(email,account)};
+}
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+  grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`);
+for(const account of accounts.values())await db.query("insert into auth.users values ($1)",[account.id]);
+for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql"])
+  await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
+
+const mock=createServer(async(req,res)=>{
+  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin"};
+  const send=(status,body)=>{res.writeHead(status,headers);res.end(JSON.stringify(body));};
+  if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
+  try{
+    const chunks=[];for await(const chunk of req)chunks.push(chunk);
+    const body=JSON.parse(Buffer.concat(chunks).toString()||"{}");
+    const url=new URL(req.url,mockOrigin);
+    const token=(req.headers.authorization??"").replace(/^Bearer /,""),email=tokens.get(token);
+    if(req.headers.apikey!==apiKey)return send(401,{code:"bad_jwt",message:"Unknown test key"});
+    if(url.pathname==="/auth/v1/otp"){
+      if(!accounts.has(body.email))return send(400,{code:"email_address_not_authorized",message:"Fixture only"});
+      sent.add(body.email);return send(200,{});
+    }
+    if(url.pathname==="/auth/v1/verify"){
+      if(body.token!=="123456"||!sent.delete(body.email))return send(400,{code:"otp_expired",message:"Invalid fixture code"});
+      return send(200,newSession(body.email));
+    }
+    if(url.pathname==="/auth/v1/token"&&url.searchParams.get("grant_type")==="refresh_token"){
+      const account=refreshes.get(body.refresh_token);
+      return account?send(200,newSession(account)):send(401,{code:"refresh_token_not_found",message:"Invalid refresh"});
+    }
+    if(!email)return send(401,{code:"bad_jwt",message:"Missing fixture session"});
+    if(url.pathname==="/auth/v1/user"){
+      const account=accounts.get(email);
+      if(req.method==="PUT"&&body.data?.display_name)account.name=body.data.display_name;
+      return send(200,userFor(email,account));
+    }
+    if(url.pathname==="/auth/v1/logout"){tokens.delete(token);return send(200,{});}
+    if(url.pathname==="/rest/v1/rpc/travel"){
+      const result=await db.transaction(async tx=>{
+        await tx.exec("set local role authenticated");
+        await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[accounts.get(email).id]);
+        return (await tx.query("select public.travel($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result;
+      });
+      return send(200,result);
+    }
+    return send(404,{message:"Unknown fixture endpoint"});
+  }catch(error){
+    const status=error.code==="42501"?403:error.code==="PT429"?429:error.code==="40001"||error.code==="23505"?409:400;
+    send(status,{code:error.code??"P0001",message:error.message??"Fixture failure"});
+  }
+});
+mock.listen(mockPort,"127.0.0.1");await once(mock,"listening");
+const child=spawn(process.execPath,[resolve("node_modules/next/dist/bin/next"),"dev","--webpack","--hostname","127.0.0.1","--port",String(appPort)],{
+  env:{...process.env,NEXT_PUBLIC_SUPABASE_URL:mockOrigin,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:apiKey,NEXT_PUBLIC_GOOGLE_AUTH_ENABLED:"false",NEXT_TELEMETRY_DISABLED:"1"},stdio:"inherit",
+});
+let stopping=false;
+async function stop(){if(stopping)return;stopping=true;child.kill("SIGTERM");mock.closeAllConnections();await new Promise(r=>mock.close(r));await db.close();process.exit(0);}
+process.on("SIGTERM",stop);process.on("SIGINT",stop);
+child.on("exit",code=>{if(!stopping){console.error("Next exited",code);process.exit(code??1);}});
