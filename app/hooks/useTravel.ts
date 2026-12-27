@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Trip } from "../model";
+import { loginPath, profileName, profileAvatar } from "../lib/supabase/auth-flow";
 import { api, configuration, db, persistTrip, readDemo } from "../lib/storage";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
@@ -10,6 +11,8 @@ export function useTravel(root: string, id: string) {
   const [trips, setTrips] = useState<Trip[]>([]);
   const [user, setUser] = useState("");
   const [who, setWho] = useState("Lan");
+  const [avatar, setAvatar] = useState("");
+  const [email, setEmail] = useState("");
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
@@ -26,19 +29,22 @@ export function useTravel(root: string, id: string) {
         return {
           user: "Lan",
           name: "Lan",
+          avatar: "", email: "",
           trips: readDemo(),
           preview: undefined,
         };
-      const { data, error } = await db.auth.getSession();
-      if (error) throw Error(error.message);
-      const account = data.session?.user;
+      const { data, error } = await db.auth.getUser();
+      if (error && (error.status === 0 || error.status >= 500)) throw Error("Không thể kết nối dịch vụ đăng nhập.");
+      const account = data.user;
       if (!account) return;
-      const trips = await api("list");
+      const trips = root === "profile" || root === "settings" ? [] : await api("list");
       const preview =
         root === "invite" ? await api("preview", { token: id }) : undefined;
       return {
         user: account.id,
-        name: account.email?.split("@")[0] || "Bạn",
+        name: profileName(account.user_metadata, account.email),
+        avatar: profileAvatar(account.user_metadata),
+        email: account.email ?? "",
         trips,
         preview,
       };
@@ -49,12 +55,16 @@ export function useTravel(root: string, id: string) {
         setLoadFailed(false);
         if (!data) {
           setUser("");
+          setAvatar("");
+          setEmail("");
           setTrips([]);
           setPreview(undefined);
           return;
         }
         setUser(data.user);
         setWho(data.name);
+        setAvatar(data.avatar);
+        setEmail(data.email);
         setTrips(data.trips);
         setPreview(data.preview);
       })
@@ -63,6 +73,8 @@ export function useTravel(root: string, id: string) {
           setLoadFailed(true);
           setError(e instanceof Error ? e.message : "Không thể tải chuyến đi.");
           setUser("");
+          setAvatar("");
+          setEmail("");
           setTrips([]);
           setPreview(undefined);
         }
@@ -71,9 +83,19 @@ export function useTravel(root: string, id: string) {
         if (!cancelled) setReady(true);
       });
     const timer = setInterval(() => setNow(new Date()), 30000);
+    const subscription = db?.auth.onAuthStateChange((event) => {
+      // Avoid calling Supabase methods from its auth callback.
+      if (event === "SIGNED_OUT" && !cancelled) {
+        setUser("");
+        setTrips([]);
+        setPreview(undefined);
+        location.replace(loginPath(location.pathname));
+      }
+    }).data.subscription;
     return () => {
       cancelled = true;
       clearInterval(timer);
+      subscription?.unsubscribe();
     };
   }, [root, id]);
   async function run(work: () => Promise<void>) {
@@ -99,6 +121,8 @@ export function useTravel(root: string, id: string) {
     trips,
     user,
     who,
+    avatar,
+    email,
     ready,
     error,
     loadFailed,

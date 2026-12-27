@@ -18,12 +18,14 @@ export function Sidebar({
   tab,
   trips,
   who,
+  avatar,
   logout,
 }: {
   trip?: Trip;
   tab?: string;
   trips: Trip[];
   who: string;
+  avatar?: string;
   logout?: () => void;
 }) {
   return (
@@ -64,11 +66,11 @@ export function Sidebar({
         </div>
       )}
       <div className="profile">
-        <Face member={{ id: who, name: who }} />
+        {avatar ? <span className="face" aria-label="Avatar">{avatar}</span> : <Face member={{ id: who, name: who }} />}
         <div>
-          <b>{who}</b>
+          {logout ? <Link href="/profile"><b>{who}</b></Link> : <b>{who}</b>}
           {logout ? (
-            <button onClick={logout}>Đăng xuất</button>
+            <><Link href="/settings">Cài đặt</Link><button onClick={logout}>Đăng xuất</button></>
           ) : (
             <small>Lưu trên thiết bị</small>
           )}

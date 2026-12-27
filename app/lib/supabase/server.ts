@@ -14,8 +14,8 @@ export function createBearerClient(config: LiveConfiguration, accessToken: strin
 }
 
 // Request-scoped; only call from Route Handlers / Server Actions, where
-// Next.js can write cookies. Protected Server Components and refresh proxy
-// are intentionally deferred until phase 4. Do not authorize from getSession().
+// Next.js can write cookies. The auth callback response is explicitly no-store.
+// Do not authorize from getSession().
 export async function createCookieClient() {
   const config = readSupabaseConfig();
   if (config.mode !== "live")

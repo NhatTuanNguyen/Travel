@@ -33,3 +33,8 @@ Xem [setup, Supabase browser/server clients, type generation và kiểm thử](d
 Giữ cả hai biến trong `.env.local` trống để dùng demo, hoặc cấu hình cả project URL
 và publishable key của project staging. Không commit secret/session. Chưa chuyển
 frontend sang REST CRUD hay hoàn thiện SSR authentication (giai đoạn 4+).
+
+## Giai đoạn 4 — Authentication
+
+Xem [Email OTP, Google OAuth, session, profile và hướng dẫn kiểm thử](docs/phase4-auth.md).
+Google chỉ hiện khi provider đã cấu hình và `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.

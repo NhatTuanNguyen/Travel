@@ -1,0 +1,48 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { NextRequest, NextResponse } from "next/server";
+import { readSupabaseConfig } from "./app/lib/supabase/config";
+import { loginPath, safeReturnTo } from "./app/lib/supabase/auth-flow";
+import type { Database } from "./app/lib/supabase/database.types";
+
+export async function proxy(request: NextRequest) {
+  const config = readSupabaseConfig();
+  if (config.mode !== "live") return NextResponse.next();
+  const updates = new Map<string, { value: string; options: CookieOptions }>();
+  const headers = new Headers();
+  const db = createServerClient<Database>(config.url, config.key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookies, cacheHeaders) {
+        for (const { name, value, options } of cookies) {
+          request.cookies.set(name, value);
+          updates.set(name, { value, options });
+        }
+        for (const [key, value] of Object.entries(cacheHeaders)) headers.set(key, value);
+      },
+    },
+  });
+  const finish = (response: NextResponse) => {
+    for (const [name, { value, options }] of updates) response.cookies.set(name, value, options);
+    headers.forEach((value, key) => response.headers.set(key, value));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  };
+  const redirect = (path: string) => finish(NextResponse.redirect(new URL(path, request.url)));
+  const authPage = ["/login", "/verify-otp"].includes(request.nextUrl.pathname);
+  try {
+    // Trusted verification at the auth server, not the unverified cookie user.
+    const { data, error } = await db.auth.getUser();
+    if (error && (error.status === 0 || error.status >= 500)) {
+      return finish(new NextResponse("Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.", { status: 503 }));
+    }
+    if (!data.user && !authPage) return redirect(loginPath(request.nextUrl.pathname));
+    if (data.user && authPage) return redirect(safeReturnTo(request.nextUrl.searchParams.get("next")));
+    return finish(NextResponse.next({ request }));
+  } catch {
+    return finish(new NextResponse("Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.", { status: 503 }));
+  }
+}
+
+export const config = {
+  matcher: ["/", "/trips/:path*", "/invite/:path*", "/profile", "/settings", "/login", "/verify-otp"],
+};
