@@ -12,7 +12,7 @@ import { Expenses } from "./screens/Expenses";
 import { Members } from "./screens/Members";
 import { TravelDialog } from "./forms/TravelDialog";
 import type { DialogState, Open } from "./forms/dialog";
-import { day } from "./model";
+import { day, type Trip } from "./model";
 import { configuration, db } from "./lib/storage";
 import { date, orderTrips } from "./lib/trips";
 import { useTravel } from "./hooks/useTravel";
@@ -34,16 +34,20 @@ export default function Travel({ path }: { path: string[] }) {
     busy,
     run,
     save,
+    syncStatus,
   } = useTravel(root, id);
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [dialogSnapshot,setDialogSnapshot]=useState<Trip>();
   const [selected, pick] = useState("");
   const open: Open = (kind, item) => {
     setError("");
     setDialog({ kind, item });
+    setDialogSnapshot(kind==="create"?undefined:trips.find(t=>t.id===id));
   };
   const close = () => {
     if (!busy) {
       setDialog(null);
+      setDialogSnapshot(undefined);
       setError("");
     }
   };
@@ -57,6 +61,9 @@ export default function Travel({ path }: { path: string[] }) {
   if (!user) return <main className="auth auth-page"><section><h1>ViVu</h1>{warning}<Link className="button" href={loginPath("/" + path.join("/"))}>Đăng nhập</Link></section></main>;
   const t = trips.find((x) => x.id === id);
   const owner = t?.owner === user;
+  const activeDialog=dialog&&(dialog.kind==="create"||(t&&dialogSnapshot?.id===t.id));
+  const staleDialog=Boolean(t&&dialogSnapshot&&t.version!==dialogSnapshot.version);
+  const syncLabel={demo:"",connecting:"Đang kết nối",live:"Đồng bộ trực tiếp",polling:"Đồng bộ định kỳ",stale:"Mất kết nối · dữ liệu có thể cũ"}[syncStatus];
   const today = day(0, now);
   const current =
     selected ||
@@ -96,7 +103,8 @@ export default function Travel({ path }: { path: string[] }) {
           }
         />
         <main>
-          {!dialog && warning}
+          {!activeDialog && warning}
+          {syncLabel && <p className="sync-status" role="status"><span className={syncStatus==="live"?"sync-live":"sync-dot"} />{syncLabel}</p>}
           {root === "profile" || root === "settings" ? (
             <Profile name={who} email={email} avatar={avatar} run={run} busy={busy} settings={root === "settings"} />
           ) : root === "invite" ? (
@@ -110,7 +118,7 @@ export default function Travel({ path }: { path: string[] }) {
               create={() => open("create")}
             />
           ) : !t ? (
-            <Link href="/trips">Quay lại danh sách chuyến đi</Link>
+            <section><p>Chuyến đi không còn tồn tại hoặc bạn không có quyền truy cập.</p><Link href="/trips">Quay lại danh sách chuyến đi</Link></section>
           ) : (
             <div className="workspace">
               <article>
@@ -170,10 +178,10 @@ export default function Travel({ path }: { path: string[] }) {
         </main>
       </div>
 
-      {dialog && (
+      {activeDialog && dialog && (
         <TravelDialog
           dialog={dialog}
-          trip={t}
+          trip={dialogSnapshot}
           user={user}
           who={who}
           today={today}
@@ -183,7 +191,7 @@ export default function Travel({ path }: { path: string[] }) {
           run={run}
           save={save}
           busy={busy}
-          warning={warning}
+          warning={<>{staleDialog&&<p role="alert">Dữ liệu vừa thay đổi. Đóng và mở lại biểu mẫu để cập nhật.</p>}{warning}</>}
         />
       )}
     </>
