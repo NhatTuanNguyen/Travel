@@ -74,3 +74,7 @@ Lịch trình → Tổng hợp & xuất: bản in/Lưu PDF, TXT offline, chia s�
 ## Trải nghiệm mobile
 
 Thêm biểu tượng ViVu vào màn hình chính, safe-area, tìm kiếm tiếng Việt không dấu và lọc chi phí; [hướng dẫn](docs/mobile-polish.md). App vẫn cần mạng cho dữ liệu nhóm, không cache trang riêng tư offline.
+
+## Kiểm tra bảo mật và review release
+
+Áp dụng `009_integrity_hardening.sql` sau 008 trên staging để bảo vệ album trước policy rộng và giới hạn tổng VND an toàn. [Chi tiết](docs/integrity-hardening.md). Xem [thứ tự review/merge và checklist rollout](docs/release-review.md).

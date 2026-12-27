@@ -3,7 +3,7 @@ import { readSupabaseConfig } from "../../lib/supabase/config";
 import { createBearerClient } from "../../lib/supabase/server";
 import { readBearerToken, rpcPublicError } from "../../lib/supabase/travel-request";
 import { profileName } from "../../lib/supabase/auth-flow";
-import { balances } from "../../model";
+import { balances,validMoneyExposure } from "../../model";
 import type { Json } from "../../lib/supabase/database.types";
 
 const json=(body:object,status=200,version?:number)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store",...(version===undefined?{}:{ETag:'"'+version+'"'})}});
@@ -28,7 +28,7 @@ async function route(request:Request,{params}:Ctx){
     }
     const result=await handleRest({
       user:{id:data.user.id,name:profileName(data.user.user_metadata,data.user.email)},
-      balances,
+      balances,validateMoney:validMoneyExposure,
       rpc:async(op,payload)=>{
         const r=await db.rpc("travel",{op,payload:payload as Json});
         if(r.error){const mapped=rpcPublicError(r.status,r.error);throw new ApiError(mapped.status,mapped.message);}

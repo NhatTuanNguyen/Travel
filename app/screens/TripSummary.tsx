@@ -173,8 +173,8 @@ export function TripSummary({ trip }: { trip: Trip }) {
             ))}
             <h3>Công nợ còn lại</h3>
             {debts.length ? (
-              debts.map((debt) => (
-                <p key={debt.from + ":" + debt.to}>
+              debts.map((debt,index) => (
+                <p key={debt.from + ":" + debt.to+":"+index}>
                   {name(debt.from)} → {name(debt.to)}: {money(debt.amount)}
                 </p>
               ))

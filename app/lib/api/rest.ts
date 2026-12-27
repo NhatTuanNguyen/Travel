@@ -10,6 +10,7 @@ export type RestContext = {
   user: { id: string; name: string };
   rpc: Rpc;
   balances: (trip: Trip) => Payment[];
+  validateMoney: (trip: Trip)=>boolean;
 };
 export type RestInput = {
   method: string; path: string[]; query: URLSearchParams; body?: unknown; ifMatch?: string | null;
@@ -86,6 +87,7 @@ async function getTrip(ctx: RestContext, id: string):Promise<Trip> {
 }
 async function save(ctx:RestContext,input:RestInput,trip:Trip,next:Trip):Promise<Result> {
   version(input,trip);
+  if(!ctx.validateMoney(next))return fail(400,"Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
   await ctx.rpc("save",next as unknown as RecordValue);
   const updated={...next,version:trip.version+1};
   return {data:updated,version:updated.version};

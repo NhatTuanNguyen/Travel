@@ -34,7 +34,7 @@ try {
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   `);
-  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql", "008_packing_checklist.sql"]) {
+  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql", "008_packing_checklist.sql", "009_integrity_hardening.sql"]) {
     await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
   }
   const { rows: columns } = await db.query(`

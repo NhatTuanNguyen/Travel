@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleRest, ApiError } from "../app/lib/api/rest.ts";
 import { tripMutation } from "../app/lib/api/mutation.ts";
-import { balances } from "../app/model.ts";
+import { balances, validMoneyExposure } from "../app/model.ts";
 
 const id="00000000-0000-4000-8000-000000000101", lan="00000000-0000-4000-8000-000000000201", minh="00000000-0000-4000-8000-000000000202", outsider="00000000-0000-4000-8000-000000000203", a="00000000-0000-4000-8000-000000000301", e="00000000-0000-4000-8000-000000000302", token="00000000-0000-4000-8000-000000000401";
 const template={id,name:"Hội An",place:"Hội An",start:"2026-12-28",end:"2026-12-30",budget:1000000,cover:"",owner:lan,members:[{id:lan,name:"Lan"},{id:minh,name:"Minh"}],events:[],expenses:[],payments:[],version:0};
 function setup(){
   let trip=structuredClone(template), calls=[];
   const run=(user,method,path,body,ifMatch,query={})=>handleRest({
-    user:{id:user,name:user===lan?"Lan":"Minh"},balances,
+    user:{id:user,name:user===lan?"Lan":"Minh"},balances,validateMoney:validMoneyExposure,
     rpc:async(op,payload)=>{
       calls.push({op,payload});
       if(op==="list")return trip?.members.some(m=>m.id===user&&!m.removed)?[structuredClone(trip)]:[];
@@ -92,4 +92,12 @@ test("frontend maps an individual edit to the REST method with optimistic versio
   assert.equal(tripMutation(next,before).method,"PATCH");
   next.name="Changed";assert.throws(()=>tripMutation(before,next),/từng mục/);
   assert.equal(tripMutation(old,old),null);
+});
+
+test("REST rejects aggregate exposure overflow before invoking save RPC",async()=>{
+  const {run,calls}=setup();
+  const first={id:e,name:"Large",date:"2026-12-28",amount:Number.MAX_SAFE_INTEGER-1,payer:lan,people:[minh]};
+  await run(lan,"POST","trips/"+id+"/expenses",first,'"0"');
+  await rejects(run(lan,"POST","trips/"+id+"/expenses",{...first,id:a,amount:2},'"1"'),400);
+  assert.equal(calls.filter(c=>c.op==="save").length,1);
 });

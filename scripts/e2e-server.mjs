@@ -34,7 +34,7 @@ await db.exec(`create role anon;create role authenticated;create schema auth;cre
   alter table storage.objects enable row level security;
   grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
 for(const account of accounts.values())await db.query("insert into auth.users values ($1)",[account.id]);
-for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql","007_pose_album.sql","008_packing_checklist.sql"])
+for(const file of ["001_travel.sql","002_legacy_payment_guard.sql","003_relational_shadow.sql","004_rest_operations.sql","005_authorization.sql","006_realtime.sql","007_pose_album.sql","008_packing_checklist.sql","009_integrity_hardening.sql"])
   await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
 
 const photoBytes=new Map();

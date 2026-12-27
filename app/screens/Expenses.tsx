@@ -33,8 +33,8 @@ export function Expenses({
         <>
           <h2>Cần thanh toán</h2>
           {!debts.length && <p>Đã cân bằng chi phí.</p>}
-          {debts.map((p) => (
-            <section className="bar" key={p.from + p.to}>
+          {debts.map((p,index) => (
+            <section className="bar" key={p.from+":"+p.to+":"+index}>
               {person(p.from)} → {person(p.to)} · {money(p.amount)}
               {(owner || p.from === user) && <button
                 className="light"

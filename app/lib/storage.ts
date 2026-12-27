@@ -1,4 +1,4 @@
-import { day, samples, Trip } from "../model";
+import { day, samples, Trip, validMoneyExposure } from "../model";
 import { configuration, db } from "./supabase/browser";
 import { tripMutation } from "./api/mutation";
 import { parseSavedTrips } from "./local-cache";
@@ -76,6 +76,7 @@ export function readDemo(): Trip[] {
 
 export async function persistTrip(trips: Trip[], data: Trip, create = false) {
   if (configuration.mode === "invalid") throw Error(configuration.message);
+  if(!validMoneyExposure(data))throw Error("Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
   if (data.end < data.start || data.end > day(365, new Date(data.start)))
     throw Error("Chọn khoảng thời gian từ 1 đến 366 ngày.");
   if (data.events.some((e) => e.date < data.start || e.date > data.end))

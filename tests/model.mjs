@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { samples, balances } from "../app/model.ts";
+import { samples, balances, validMoneyExposure } from "../app/model.ts";
 test("chia nhóm và thanh toán", () => {
   const t = samples()[0];
   const debts = balances(t);
@@ -17,5 +17,52 @@ test("chia lẻ và người trả hộ", () => {
   assert.deepEqual(
     balances(t).map((d) => d.amount),
     [6, 5],
+  );
+});
+
+test("numeric legacy member IDs preserve source order and exact amounts", () => {
+  const t = {
+    members: [
+      { id: "2", name: "Two" },
+      { id: "1", name: "One" },
+      { id: "3", name: "Three" },
+    ],
+    expenses: [
+      { amount: 1, payer: "2", people: ["3"] },
+      { amount: 1, payer: "1", people: ["3"] },
+    ],
+    payments: [],
+  };
+  assert.deepEqual(balances(t), [
+    { from: "3", to: "2", amount: 1 },
+    { from: "3", to: "1", amount: 1 },
+  ]);
+});
+
+test("safe individual values may overflow a trip sum; legacy debts stay exact in chunks", () => {
+  const max = Number.MAX_SAFE_INTEGER;
+  const t = {
+    members: [{ id: "a" }, { id: "b" }],
+    expenses: [
+      { amount: max, payer: "a", people: ["b"] },
+      { amount: max, payer: "a", people: ["b"] },
+    ],
+    payments: [],
+  };
+  assert.equal(validMoneyExposure(t), false);
+  assert.deepEqual(balances(t), [
+    { from: "b", to: "a", amount: max },
+    { from: "b", to: "a", amount: max },
+  ]);
+  assert.equal(
+    validMoneyExposure({
+      expenses: [{ amount: max - 1 }],
+      payments: [{ amount: 1 }],
+    }),
+    true,
+  );
+  assert.equal(
+    validMoneyExposure({ expenses: [{ amount: 1.5 }], payments: [] }),
+    false,
   );
 });
