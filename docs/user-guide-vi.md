@@ -233,6 +233,14 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 - Bấm biểu tượng **Lưới căn ảnh 3 × 3** để bật/tắt hai đường ngang và hai đường dọc, giống lưới căn bố cục của camera. Lưới nằm đúng trong khung ảnh, không xuất hiện trong ảnh chụp.
 - Xoay điện thoại ngang/dọc tùy thích. Camera giữ tỉ lệ ảnh gốc, không cắt mép để ép vừa màn hình. Thanh địa chỉ/hệ thống của trình duyệt có thể vẫn hiện; chế độ tập trung không yêu cầu Fullscreen API.
 
+![Chế độ tập trung dọc: nút đóng, lưới, thu gọn, chuyển camera và nút chụp/hẹn giờ](user-guide-images/22-pose-focus.webp)
+
+*Hình 22. Màn hình chế độ tập trung thử nghiệm 390 × 844px, bật lưới 3 × 3. Nền xanh là video camera giả lập; nút lưới và tập trung đang bật.*
+
+![Chế độ tập trung ngang với nút chụp và hẹn giờ bên phải](user-guide-images/23-pose-focus-landscape.webp)
+
+*Hình 23. Giao diện thử nghiệm ngang 844 × 390px, thanh chụp chuyển sang phải. Video giả lập vẫn có tỉ lệ dọc 3:4 nên khung ảnh không bị kéo giãn hoặc cắt mép.*
+
 
 ### C. Chụp ảnh sạch
 1. Chọn **Hẹn giờ**: Tắt, 3s, 5s hoặc 10s. Chọn **Định dạng ảnh**: JPEG hoặc PNG.
