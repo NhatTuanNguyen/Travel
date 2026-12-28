@@ -11,5 +11,5 @@ export default async function Page({ params }: { params: Promise<{ path?: string
   } else if (root === "invite") {
     if (!id || path.length !== 2) notFound();
   } else if (!["profile", "settings"].includes(root) || path.length !== 1) notFound();
-  return <Travel path={path} />;
+  return <Travel key={path.slice(0,2).join("/")} path={path} />;
 }

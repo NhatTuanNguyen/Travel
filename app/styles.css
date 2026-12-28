@@ -733,3 +733,6 @@ input[type="checkbox"] {
 .auth-card small { color: var(--gray); text-align: center; }
 .account-page { padding: 24px; }
 .account-page form { margin-block: 20px; }
+.sync-status { display:flex; align-items:center; gap:8px; font-size:.8rem; color:var(--gray); margin:8px 20px; }
+.sync-dot,.sync-live { display:inline-block; width:8px; height:8px; border-radius:50%; background:#e4a64e; }
+.sync-live { background:var(--teal); }

@@ -48,3 +48,7 @@ Xem [API contracts và checklist kiểm thử](docs/phase5-rest.md).
 
 Áp dụng `005_authorization.sql` sau 004 trên staging trước khi merge.
 Xem [quyền, kiểm thử bảo mật và rate limit](docs/phase6-authorization.md).
+
+## Giai đoạn 7 — Realtime
+
+Áp dụng `006_realtime.sql` sau 005 trên staging. Xem [kiến trúc, bảo mật và test hai trình duyệt](docs/phase7-realtime.md).

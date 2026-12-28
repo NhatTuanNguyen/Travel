@@ -296,6 +296,26 @@ export type Database = {
           { foreignKeyName: "trip_members_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
         ];
       };
+      "trip_sync": {
+        Row: {
+          "signal_id": string;
+          "trip_id": string;
+          "version": number;
+        };
+        Insert: {
+          "signal_id"?: string;
+          "trip_id": string;
+          "version": number;
+        };
+        Update: {
+          "signal_id"?: string;
+          "trip_id"?: string;
+          "version"?: number;
+        };
+        Relationships: [
+          { foreignKeyName: "trip_sync_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: true; referencedRelation: "trips"; referencedColumns: ["id"] },
+        ];
+      };
       "trips": {
         Row: {
           "id": string;
