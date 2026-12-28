@@ -49,7 +49,9 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
       : route.abort(),
   );
   await page.goto("/trips");
-  await page.getByLabel("Email", { exact: true }).fill("an@example.invalid");
+  // This test renames the profile. Its fixture account must not be shared
+  // with camera/album tests that create trips and preserve member history.
+  await page.getByLabel("Email", { exact: true }).fill("navigation@example.invalid");
   await page.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
   await page.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
@@ -67,7 +69,14 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     .getByRole("textbox", { name: "Tên chuyến đi" })
     .fill("Đà Lạt navigation");
   await dialog.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
+  const created = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/trips" && response.request().method() === "POST",
+  );
   await dialog.getByRole("button", { name: "Lưu", exact: true }).click();
+  const createdResponse = await created;
+  expect(createdResponse.status()).toBe(201);
+  const createdTrip = (await createdResponse.json()).data;
+  expect(createdTrip.members).toContainEqual({ id: createdTrip.owner, name: "Nhật Tuấn Nguyễn" });
   await expect(page).toHaveURL(/\/itinerary$/);
   await expect(
     page.getByRole("heading", { name: "Lịch trình", exact: true }),
@@ -136,9 +145,10 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     await request;
   });
   try {
-    await page
-      .getByRole("link", { name: "Xem chuyến đi", exact: false })
-      .click();
+    // The featured trip is not guaranteed to be the one created above.
+    // Choose the exact cached trip, regardless of other trips in the fixture.
+    await page.locator(`main a[href="${new URL(tripUrl).pathname}/today"]`).click();
+    await expect(page).toHaveURL(tripUrl + "/today");
     await expect(
       page.getByRole("heading", { name: "Hôm nay", exact: true }),
     ).toBeVisible();

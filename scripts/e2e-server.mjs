@@ -15,6 +15,7 @@ const accounts=new Map([
   ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
   ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
   ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
+  ["navigation@example.invalid",{id:"00000000-0000-4000-8000-000000000207",name:"Navigation"}],
   ["server-stall@example.invalid",{id:"00000000-0000-4000-8000-000000000205",name:"Server stall"}],
   ["server-rate@example.invalid",{id:"00000000-0000-4000-8000-000000000206",name:"Server rate"}],
   ["recover@example.invalid",{id:"00000000-0000-4000-8000-000000000204",name:"Phục hồi",password:"Fixture-Old-Password!"}],
