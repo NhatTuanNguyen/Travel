@@ -3,7 +3,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { TravelLink } from "./components/TravelLink";
-import { Plus, ListChecks, FileText } from "lucide-react";
+import {
+  Plus,
+  ListChecks,
+  FileText,
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+} from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
 import { loginPath } from "./lib/supabase/auth-flow";
@@ -11,7 +18,7 @@ import { Members } from "./screens/Members";
 import type { DialogState, Open } from "./forms/dialog";
 import { day, type Trip } from "./model";
 import { configuration, db } from "./lib/storage";
-import { date, orderTrips } from "./lib/trips";
+import { date, orderTrips, statusOf } from "./lib/trips";
 import { useTravel } from "./hooks/useTravel";
 
 // The dashboard is the common entry page; keep heavy features out of
@@ -145,7 +152,10 @@ function TravelView({
   if (!ready)
     return (
       <main className="auth auth-page" aria-busy="true">
-        <section role="status">Đang tải chuyến đi…</section>
+        <section className="panel-loading" role="status">
+          <span className="loading-indicator" aria-hidden="true" />
+          Đang tải chuyến đi…
+        </section>
       </main>
     );
 
@@ -202,7 +212,7 @@ function TravelView({
     today;
 
   const ordered = orderTrips(trips, today);
-  const focus = t || ordered[0];
+  const selectedTrip = root === "trips" && id ? t : undefined;
   const addCost = (
     <button onClick={() => open("addExpense")}>
       <Plus />
@@ -218,14 +228,15 @@ function TravelView({
 
   return (
     <>
-      <div className="shell">
+      <div className={"shell" + (selectedTrip ? " shell-trip" : "")}>
         <Sidebar
           trips={ordered}
-          trip={focus}
+          trip={selectedTrip}
           who={who}
           avatar={avatar}
           tab={tab}
           root={root}
+          syncLabel={syncLabel}
           logout={
             db
               ? () =>
@@ -248,11 +259,9 @@ function TravelView({
               </button>
             </p>
           )}
-          {syncLabel && (
+          {(syncStatus === "connecting" || syncStatus === "stale") && (
             <p className="sync-status" role="status">
-              <span
-                className={syncStatus === "live" ? "sync-live" : "sync-dot"}
-              />
+              <span className="sync-dot" />
               {syncLabel}
             </p>
           )}
@@ -277,6 +286,7 @@ function TravelView({
             <Dashboard
               user={user}
               today={today}
+              now={now}
               trips={ordered}
               who={who}
               create={() => open("create")}
@@ -295,11 +305,24 @@ function TravelView({
           ) : (
             <div className="workspace">
               <article>
-                <div className="bar">
-                  <div>
-                    <p>
-                      {t.name} · {date(t.start)} – {date(t.end)}
-                    </p>
+                <div className="trip-page-header">
+                  <TravelLink className="back-link" href="/trips">
+                    <ArrowLeft /> Tất cả chuyến đi
+                  </TravelLink>
+                  <div className="trip-context-line">
+                    <strong>{t.name}</strong>
+                    <span>
+                      <MapPin />
+                      {t.place}
+                    </span>
+                    <span>
+                      <CalendarDays />
+                      {t.start === t.end
+                        ? date(t.start)
+                        : date(t.start) + " – " + date(t.end)}
+                    </span>
+                  </div>
+                  <div className="trip-page-title">
                     <h1>
                       {tab === "checklist"
                         ? "Hành lý"
@@ -307,21 +330,17 @@ function TravelView({
                           ? "Tổng hợp"
                           : labels[tabs.indexOf(tab)]}
                     </h1>
+                    {tab === "itinerary" ||
+                    (tab === "today" && statusOf(t, today) === 0) ? (
+                      addActivity
+                    ) : tab === "expenses" ? (
+                      addCost
+                    ) : tab === "members" && owner ? (
+                      <button onClick={() => open("invite")}>
+                        <Plus /> Mời bạn
+                      </button>
+                    ) : null}
                   </div>
-                  {tab === "itinerary"
-                    ? addActivity
-                    : tab === "album" ||
-                        tab === "checklist" ||
-                        tab === "summary"
-                      ? null
-                      : tab === "members"
-                        ? owner && (
-                            <button onClick={() => open("invite")}>
-                              <Plus />
-                              Mời bạn
-                            </button>
-                          )
-                        : addCost}
                 </div>
 
                 {tab === "itinerary" && (

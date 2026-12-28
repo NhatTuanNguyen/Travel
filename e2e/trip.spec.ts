@@ -141,6 +141,7 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await expect(member.getByText(/không còn tồn tại hoặc bạn không có quyền/)).toBeVisible();
     await page.goto("/settings");
     await expect(page.getByRole("heading",{name:"Thêm ViVu vào màn hình chính"})).toBeVisible();
+    await page.getByRole("button",{name:"Tài khoản",exact:true}).click();
     await page.getByRole("button",{name:"Đăng xuất"}).click();
     await expect(page).toHaveURL(/\/login/);
   }finally{await other.close();}

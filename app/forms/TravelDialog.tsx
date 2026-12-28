@@ -43,6 +43,8 @@ export function TravelDialog({
 }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const previous =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -57,6 +59,7 @@ export function TravelDialog({
     });
     return () => {
       cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
       if (previous?.isConnected) previous.focus();
     };
   }, []);
@@ -100,7 +103,7 @@ export function TravelDialog({
   }
   return (
     <div
-      className="overlay"
+      className="overlay travel-dialog-overlay"
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
         if (e.key === "Tab") {
@@ -122,13 +125,14 @@ export function TravelDialog({
       }}
     >
       <form
+        className="travel-dialog"
         ref={formRef}
         role="dialog"
         aria-modal="true"
         aria-label={modal}
         onSubmit={submit}
       >
-        <div className="bar">
+        <div className="dialog-header">
           <h3>{modal}</h3>
           <button
             type="button"
@@ -170,17 +174,19 @@ export function TravelDialog({
             ) : (
               <TripFields trip={trip} today={today} />
             )}
-            <button disabled={busy}>Lưu</button>
-            {item && (
-              <button
-                disabled={busy}
-                type="button"
-                className="light"
-                onClick={remove}
-              >
-                Xóa
-              </button>
-            )}
+            <div className="dialog-footer">
+              <button disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>
+              {item && (
+                <button
+                  disabled={busy}
+                  type="button"
+                  className="danger-button"
+                  onClick={remove}
+                >
+                  Xóa
+                </button>
+              )}
+            </div>
           </>
         )}
         {warning}

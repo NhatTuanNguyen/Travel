@@ -8,34 +8,31 @@ async function assertMobileLayout(page: Page) {
   const metrics = await page.evaluate(() => {
     const box = (selector: string) =>
       document.querySelector(selector)!.getBoundingClientRect();
-    const name = box(".profile-name"),
-      actions = box(".profile-actions"),
-      logo = box(".logo");
-    const nav = box(".main-nav");
-    const links = [...document.querySelectorAll(".main-nav a")].map((el) =>
-      el.getBoundingClientRect(),
-    );
+    const logo = box(".logo"),
+      trigger = box(".account-trigger");
+    const nav = document.querySelector(".main-nav")?.getBoundingClientRect();
+    const anchors = [...document.querySelectorAll(".main-nav a")];
     return {
       viewport: innerWidth,
       width: document.documentElement.scrollWidth,
-      nameBelowLogo: name.left >= logo.right,
-      separated: actions.top >= name.bottom - 1,
-      actionsRight: actions.right,
-      navRight: nav.right,
-      labelsFit: [...document.querySelectorAll(".main-nav a")].every((a) => {
+      headerFits:
+        logo.right <= trigger.left &&
+        trigger.right <= innerWidth &&
+        trigger.height >= 44,
+      navRight: nav?.right ?? 0,
+      labelsFit: anchors.every((a) => {
         const r = a.getBoundingClientRect(),
           label = a.querySelector("span")!.getBoundingClientRect();
         return label.left >= r.left - 1 && label.right <= r.right + 1;
       }),
-      linksFit: links.every(
-        (r) => r.left >= 0 && r.right <= innerWidth + 1 && r.height >= 44,
-      ),
+      linksFit: anchors.every((a) => {
+        const r = a.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth + 1 && r.height >= 44;
+      }),
     };
   });
   expect(metrics.width).toBeLessThanOrEqual(metrics.viewport + 1);
-  expect(metrics.nameBelowLogo).toBeTruthy();
-  expect(metrics.separated).toBeTruthy();
-  expect(metrics.actionsRight).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.headerFits).toBeTruthy();
   expect(metrics.navRight).toBeLessThanOrEqual(metrics.viewport + 1);
   expect(metrics.linksFit).toBeTruthy();
   expect(metrics.labelsFit).toBeTruthy();
@@ -56,13 +53,14 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
   await page.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
   await page.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await page.getByRole("link", { name: "An", exact: true }).click();
+  await page.getByRole("button", { name: "Tài khoản", exact: true }).click();
+  await page.getByRole("link", { name: "Hồ sơ", exact: true }).click();
   await page.getByLabel("Tên hiển thị").fill("Nhật Tuấn Nguyễn");
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
-  await expect(
-    page.getByRole("link", { name: "Nhật Tuấn Nguyễn", exact: true }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "Tổng quan" }).click();
+  await expect(page.locator(".account-trigger-name b")).toHaveText(
+    "Nhật Tuấn Nguyễn",
+  );
+  await page.getByRole("link", { name: "Tất cả chuyến đi" }).click();
   await page.getByRole("button", { name: "Tạo chuyến đi" }).click();
   const dialog = page.getByRole("dialog");
   await dialog
@@ -75,10 +73,18 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     page.getByRole("heading", { name: "Lịch trình", exact: true }),
   ).toBeVisible();
   const tripUrl = page.url().replace(/\/itinerary$/, "");
-  await page.getByRole("link", { name: "Tổng quan", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Tất cả chuyến đi", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: /Xin chào, Nhật Tuấn Nguyễn/ }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Điều hướng chuyến đi" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Cài đặt", exact: true }),
+  ).toHaveCount(0);
   for (const width of [320, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 839 });
     await assertMobileLayout(page);
@@ -130,9 +136,11 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     await request;
   });
   try {
-    await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
+    await page
+      .getByRole("link", { name: "Xem chuyến đi", exact: false })
+      .click();
     await expect(
-      page.getByRole("heading", { name: "Lịch trình", exact: true }),
+      page.getByRole("heading", { name: "Hôm nay", exact: true }),
     ).toBeVisible();
     await expect.poll(() => hits).toBeGreaterThan(0);
     const before = hits,
@@ -188,16 +196,19 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     await Promise.all(held);
     await page.unroute(snapshotPattern);
   }
+  await page.getByRole("button", { name: "Tài khoản", exact: true }).click();
   await page.getByRole("link", { name: "Cài đặt", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Cài đặt tài khoản" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Tổng quan", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Tất cả chuyến đi", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", {
       name: "Đà Lạt navigation",
       exact: true,
-      level: 3,
+      level: 2,
     }),
   ).toBeVisible();
   await page.goto(tripUrl + "/members");
@@ -205,6 +216,7 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     page.getByRole("heading", { name: "Thành viên", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Nhật Tuấn Nguyễn (bạn)")).toBeVisible();
+  await page.getByRole("button", { name: "Tài khoản", exact: true }).click();
   await page.getByRole("button", { name: "Đăng xuất" }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByText("Đà Lạt navigation")).toHaveCount(0);

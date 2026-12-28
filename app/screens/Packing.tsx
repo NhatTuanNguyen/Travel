@@ -1,4 +1,3 @@
-import { TravelLink as Link } from "../components/TravelLink";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -108,12 +107,6 @@ export function Packing({
               : "Riêng tư · lưu trên thiết bị này"}
           </p>
         </div>
-        <Link
-          className="light button"
-          href={"/trips/" + encodeURIComponent(tripId) + "/itinerary"}
-        >
-          Lịch trình
-        </Link>
       </div>
       <div className="packing-progress">
         <div className="bar">
@@ -150,7 +143,9 @@ export function Packing({
           }
         >
           <Plus />
-          Thêm gợi ý theo điểm đến
+          {missingSuggestions.length
+            ? "Thêm gợi ý theo điểm đến"
+            : "Đã thêm gợi ý theo điểm đến"}
         </button>
         {done > 0 && (
           <button
@@ -210,7 +205,9 @@ export function Packing({
         <button disabled={loading || busy}>Thêm</button>
       </form>
       {loading ? (
-        <p role="status">Đang tải checklist…</p>
+        <p className="feature-loading" role="status" aria-busy="true">
+          Đang tải checklist…
+        </p>
       ) : (
         <>
           <div className="packing-filter">

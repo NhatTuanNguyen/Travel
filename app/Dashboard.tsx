@@ -7,16 +7,17 @@ import {
   CalendarDays,
   Clock3,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown,
   Bookmark,
+  Map,
+  Plane,
 } from "lucide-react";
-import { Trip } from "./model";
+import type { Trip } from "./model";
 import { cover, People } from "./components/TripVisuals";
 import { statusOf, date } from "./lib/trips";
 import { parseFavoriteIds } from "./lib/local-cache";
 import { matchesSearch } from "./lib/search";
+
 function range(t: Trip) {
   if (t.start === t.end) return date(t.start);
   return (
@@ -28,179 +29,258 @@ function range(t: Trip) {
   );
 }
 const states = ["Đang diễn ra", "Sắp tới", "Đã kết thúc"];
+function duration(t: Trip) {
+  return 1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000;
+}
+function nextActivity(t: Trip, today: string, now: Date) {
+  const time = new Date(+now + 7 * 3600000).toISOString().slice(11, 16);
+  return [...t.events]
+    .filter(
+      (e) =>
+        e.date > today || (e.date === today && (!e.time || e.time >= time)),
+    )
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        (a.time || "99").localeCompare(b.time || "99"),
+    )[0];
+}
 export function Dashboard({
   trips,
   today,
+  now,
   who,
   create,
   user,
 }: {
   trips: Trip[];
   today: string;
+  now: Date;
   who: string;
   create: () => void;
   user: string;
 }) {
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [slide, setSlide] = useState(0);
+  const [query, setQuery] = useState(""),
+    [filter, setFilter] = useState("all");
   const storage = "vivu-saved-" + user;
   const [saved, setSaved] = useState<string[]>(() => {
-    try{return parseFavoriteIds(localStorage.getItem(storage));}catch{return [];}
+    try {
+      return parseFavoriteIds(localStorage.getItem(storage));
+    } catch {
+      return [];
+    }
   });
-  const t = trips[slide % trips.length];
-  const route = (trip: Trip) =>
-    "/trips/" +
-    trip.id +
-    (statusOf(trip, today) === 0 ? "/today" : "/itinerary");
+  const toggleSaved = (id: string) => {
+    const list = saved.includes(id)
+      ? saved.filter((k) => k !== id)
+      : [...saved, id];
+    setSaved(list);
+    try {
+      localStorage.setItem(storage, JSON.stringify(list));
+    } catch {
+      /* The current session still works. */
+    }
+  };
+  const route = (t: Trip) =>
+    "/trips/" + t.id + (statusOf(t, today) === 0 ? "/today" : "/itinerary");
   const matches = trips.filter(
-    (x) =>
-      matchesSearch(query,x.place,x.name) &&
+    (t) =>
+      matchesSearch(query, t.place, t.name) &&
       (filter === "all" ||
         (filter === "saved"
-          ? saved.includes(x.id)
-          : filter === String(statusOf(x, today)))),
+          ? saved.includes(t.id)
+          : filter === String(statusOf(t, today)))),
+  );
+  // Feature the first active/upcoming trip only once in its group; searching or
+  // filtering returns the ordinary cards without hiding any matches.
+  const featured =
+    !query.trim() && filter === "all"
+      ? matches.find((t) => statusOf(t, today) < 2)
+      : undefined;
+  const next = featured ? nextActivity(featured, today, now) : undefined;
+  const saveButton = (t: Trip) => (
+    <button
+      className="save"
+      aria-label={(saved.includes(t.id) ? "Bỏ lưu " : "Lưu ") + t.name}
+      aria-pressed={saved.includes(t.id)}
+      onClick={() => toggleSaved(t.id)}
+    >
+      <Bookmark fill={saved.includes(t.id) ? "currentColor" : "none"} />
+    </button>
   );
   return (
-    <article>
-      <div className="top">
-        <h1>
-          Xin chào, {who} <span>👋</span>
-        </h1>
-        <div className="search">
-          <Search />
-          <input
-            type="search"
-            aria-label="Tìm chuyến đi"
-            placeholder="Tìm chuyến đi..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+    <article className="dashboard-page">
+      <header className="dashboard-heading">
+        <div>
+          <span className="eyebrow">
+            <Plane /> Sẵn sàng lên đường
+          </span>
+          <h1>
+            Xin chào, {who} <span>👋</span>
+          </h1>
+          <p>Lên kế hoạch và lưu giữ những hành trình của bạn.</p>
         </div>
         <button onClick={create}>
-          <Plus />
-          Tạo chuyến đi
+          <Plus /> Tạo chuyến đi
         </button>
-      </div>
-      {t && (
-        <div className="hero" style={{ backgroundImage: cover(t) }}>
-          <div className="heroText">
-            <span className="badge">
-              <i />
-              {states[statusOf(t, today)]}
-            </span>
-            <h2>{t.name}</h2>
-            <div className="facts">
-              <span>
-                <MapPin />
-                {t.place}
-              </span>
-              <span>
-                <CalendarDays />
-                {range(t)}
-              </span>
-              <span>
-                <Clock3 />
-                {1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000} ngày
-              </span>
-            </div>
-            <div className="cta">
-              <Link className="button" href={route(t)}>
-                Xem chuyến đi <ArrowRight />
-              </Link>
-              <People t={t} />
-            </div>
+      </header>
+      <div className="dashboard-tools">
+        <h2>
+          Chuyến đi của tôi <small>{trips.length}</small>
+        </h2>
+        <div className="dashboard-filters">
+          <div className="search">
+            <Search />
+            <input
+              type="search"
+              aria-label="Tìm chuyến đi"
+              placeholder="Tìm chuyến đi..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
           </div>
-          {trips.length > 1 && (
-            <div className="switch">
-              {[-1, 1].map((n) => (
-                <button
-                  key={n}
-                  aria-label={n < 0 ? "Chuyến trước" : "Chuyến sau"}
-                  onClick={() =>
-                    setSlide((slide + n + trips.length) % trips.length)
-                  }
-                >
-                  {n < 0 ? <ChevronLeft /> : <ChevronRight />}
-                </button>
+          <label className="filter">
+            <select
+              aria-label="Lọc chuyến đi"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">Tất cả</option>
+              {states.map((s, i) => (
+                <option key={s} value={i}>
+                  {s}
+                </option>
               ))}
-            </div>
+              <option value="saved">Đã lưu</option>
+            </select>
+            <ChevronDown />
+          </label>
+        </div>
+      </div>
+      {!matches.length && (
+        <div className="empty-state dashboard-empty">
+          <Map />
+          {trips.length ? (
+            <>
+              <h3>Không tìm thấy chuyến đi phù hợp.</h3>
+              <p>Thử đổi từ khóa hoặc bộ lọc.</p>
+              <button
+                className="light"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                }}
+              >
+                Xóa bộ lọc
+              </button>
+            </>
+          ) : (
+            <>
+              <h3>Hành trình đầu tiên đang chờ bạn</h3>
+              <p>
+                Tạo chuyến đi để bắt đầu lên lịch, chia chi phí và mời bạn bè.
+              </p>
+            </>
           )}
         </div>
       )}
-      <div className="bar listTitle">
-        <h2>Chuyến đi của tôi</h2>
-        <label className="filter">
-          <select
-            aria-label="Lọc chuyến đi"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Tất cả</option>
-            {states.map((s, i) => (
-              <option key={s} value={i}>
-                {s}
-              </option>
-            ))}
-            <option value="saved">Đã lưu</option>
-          </select>
-          <ChevronDown />
-        </label>
-      </div>
-      {!matches.length && (
-        <section>
-          {trips.length
-            ? "Không tìm thấy chuyến đi phù hợp."
-            : "Tạo chuyến đi đầu tiên để bắt đầu lên lịch."}
-        </section>
-      )}
-      <div className="cards">
-        {matches.map((x) => {
-          const marked = saved.includes(x.id);
-          const state = statusOf(x, today);
-          return (
-            <div className="card" key={x.id}>
-              <Link href={route(x)}>
-                <div className="picture" style={{ backgroundImage: cover(x) }}>
-                  <span className={"badge state" + state}>
+      {[0, 1, 2].map((state) => {
+        const group = matches.filter((t) => statusOf(t, today) === state);
+        if (!group.length) return null;
+        return (
+          <div className="trip-group" key={state}>
+            <div className="group-heading">
+              <h3>
+                <span className={"state-dot state-dot-" + state} />
+                {states[state]}
+              </h3>
+              <small>{group.length} chuyến</small>
+            </div>
+            {featured && group.some((t) => t.id === featured.id) && (
+              <div
+                className="hero featured-trip"
+                style={{ backgroundImage: cover(featured) }}
+              >
+                <div className="heroText">
+                  <span className="badge">
                     <i />
-                    {states[state]}
+                    {state === 0 ? "Đang diễn ra" : "Sắp tới"}
                   </span>
-                </div>
-                <div className="details">
-                  <h3>{x.name}</h3>
-                  <p>
-                    <MapPin />
-                    {x.place}
-                  </p>
-                  <p>
-                    <CalendarDays />
-                    {range(x)}
-                  </p>
-                  <div className="bar">
-                    <People t={x} />
-                    <ArrowRight />
+                  <h2>{featured.name}</h2>
+                  <div className="facts">
+                    <span>
+                      <MapPin />
+                      {featured.place}
+                    </span>
+                    <span>
+                      <CalendarDays />
+                      {range(featured)}
+                    </span>
+                    <span>
+                      <Clock3 />
+                      {duration(featured)} ngày
+                    </span>
+                  </div>
+                  {next && (
+                    <div className="featured-next">
+                      <Clock3 />
+                      <div>
+                        <small>Hoạt động tiếp theo</small>
+                        <b>
+                          {next.time ? next.time + " · " : ""}
+                          {next.name}
+                        </b>
+                      </div>
+                    </div>
+                  )}
+                  <div className="cta">
+                    <Link className="button" href={route(featured)}>
+                      Xem chuyến đi <ArrowRight />
+                    </Link>
+                    <People t={featured} />
                   </div>
                 </div>
-              </Link>
-              <button
-                className="save"
-                aria-label={(marked ? "Bỏ lưu " : "Lưu ") + x.name}
-                aria-pressed={marked}
-                onClick={() => {
-                  const list = marked
-                    ? saved.filter((k) => k !== x.id)
-                    : [...saved, x.id];
-                  setSaved(list);
-                  try{localStorage.setItem(storage, JSON.stringify(list));}catch{/* Keep this session usable. */}
-                }}
-              >
-                <Bookmark fill={marked ? "currentColor" : "none"} />
-              </button>
+                {saveButton(featured)}
+              </div>
+            )}
+            <div className="cards">
+              {group
+                .filter((t) => t.id !== featured?.id)
+                .map((t) => (
+                  <div className="card trip-card" key={t.id}>
+                    <Link href={route(t)}>
+                      <div
+                        className="picture"
+                        style={{ backgroundImage: cover(t) }}
+                      >
+                        <span className={"badge state" + state}>
+                          <i />
+                          {states[state]}
+                        </span>
+                      </div>
+                      <div className="details">
+                        <h3>{t.name}</h3>
+                        <p>
+                          <MapPin />
+                          {t.place}
+                        </p>
+                        <p>
+                          <CalendarDays />
+                          {range(t)}
+                        </p>
+                        <div className="bar">
+                          <People t={t} />
+                          <ArrowRight />
+                        </div>
+                      </div>
+                    </Link>
+                    {saveButton(t)}
+                  </div>
+                ))}
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </article>
   );
 }

@@ -87,18 +87,15 @@ function PhotoCard({
           </span>
         )}
       </button>
-      <small>
-        {photo.createdAt
-          ? new Date(photo.createdAt).toLocaleDateString("vi-VN")
-          : "Ảnh chuyến đi"}
-      </small>
-      <div className="album-card-actions">
-        <button className="light" onClick={open}>
-          Xem ảnh
-        </button>
+      <div className="album-card-footer">
+        <small>
+          {photo.createdAt
+            ? new Date(photo.createdAt).toLocaleDateString("vi-VN")
+            : "Ảnh chuyến đi"}
+        </small>
         {canDelete && (
           <button
-            className="light"
+            className="light album-delete"
             disabled={busy}
             aria-label="Xóa ảnh"
             onClick={() => {
@@ -311,17 +308,25 @@ export function Album({
             ? "Album riêng của chuyến đi. Chỉ thành viên đang tham gia mới xem được ảnh."
             : "Album demo lưu trên thiết bị này."}
         </p>
-        <Link
-          className="button"
-          href={"/trips/" + encodeURIComponent(tripId) + "/pose"}
-        >
-          <Camera />
-          Mở camera Pose Overlay
-        </Link>
-        <button className="light" disabled={loading} onClick={reload}>
-          <RefreshCw />
-          Làm mới album
-        </button>
+        <div className="album-toolbar">
+          <Link
+            className="button"
+            href={"/trips/" + encodeURIComponent(tripId) + "/pose"}
+          >
+            <Camera />
+            Mở camera Pose Overlay
+          </Link>
+          <button
+            className="light album-refresh"
+            aria-label="Làm mới album"
+            title="Làm mới album"
+            disabled={loading}
+            onClick={reload}
+          >
+            <RefreshCw />
+            <span>Làm mới album</span>
+          </button>
+        </div>
       </div>
       {error && (
         <div role="alert">
@@ -332,7 +337,9 @@ export function Album({
         </div>
       )}
       {loading && !photos.length ? (
-        <p role="status">Đang tải album…</p>
+        <p className="feature-loading" role="status" aria-busy="true">
+          Đang tải album…
+        </p>
       ) : !photos.length && !error ? (
         <div className="album-empty">
           <ImageIcon size={40} />
