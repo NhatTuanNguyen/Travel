@@ -141,8 +141,9 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
       rscBefore = rscHits;
     const contents: Record<string, string> = {
       "Thành viên": "Nhật Tuấn Nguyễn (bạn)",
-      "Chi phí": "Tổng đã chi",
+      "Chi phí": "Chưa có khoản chi. Ghi khoản chi đầu tiên để bắt đầu.",
       "Hôm nay": "Chưa có hoạt động trong ngày.",
+      Album: "Chưa có ảnh",
       "Lịch trình": "Chưa có hoạt động trong ngày.",
     };
     for (const name of [
