@@ -2,6 +2,7 @@ import { db } from "../supabase/browser";
 
 export const ALBUM_BUCKET = "vivu-trip-photos";
 export const PHOTO_LIMIT = 25 * 1024 * 1024;
+const PHOTO_READ_TIMEOUT_MS = 30_000;
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const uuidOnly = new RegExp("^" + uuid + "$", "i");
 const filePattern = new RegExp(
@@ -204,12 +205,27 @@ export async function loadTripPhoto(
   signal?: AbortSignal,
 ): Promise<Blob> {
   if (db) {
-    const { data, error } = await db.storage
-      .from(ALBUM_BUCKET)
-      .download(photo.path, {}, { cache: "no-store", signal });
-    if (error || !data)
-      throw Error("Không thể tải ảnh hoặc quyền truy cập đã thay đổi.");
-    return data;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, PHOTO_READ_TIMEOUT_MS);
+    try {
+      const { data, error } = await db.storage
+        .from(ALBUM_BUCKET)
+        .download(photo.path, {}, { cache: "no-store", signal: controller.signal });
+      if (error || !data)
+        throw Error("Không thể tải ảnh hoặc quyền truy cập đã thay đổi.");
+      return data;
+    } catch (error) {
+      if (signal?.aborted) throw new DOMException("Canceled", "AbortError");
+      if (controller.signal.aborted)
+        throw Error("Tải ảnh quá lâu. Hãy thử lại.");
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+    }
   }
   return (await localPhoto(photo.id, photo.tripId)).blob;
 }

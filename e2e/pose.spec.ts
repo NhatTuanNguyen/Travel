@@ -320,6 +320,40 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await expect(
       page.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
     ).toBeVisible();
+    // A single hung thumbnail must not stall the serial decode queue forever.
+    // Save another clean frame, then deliberately hold the first listed GET.
+    await page.getByRole("link", { name: "Mở camera Pose Overlay" }).click();
+    await page.getByRole("button", { name: "Bật camera" }).click();
+    await expect.poll(() =>
+      page.locator("video").evaluate((v) => (v as HTMLVideoElement).videoWidth),
+    ).toBeGreaterThan(0);
+    await page.getByLabel("Hẹn giờ").selectOption("0");
+    await page.getByRole("button", { name: "Chụp ảnh" }).click();
+    await expect(page.getByTestId("clean-preview")).toBeVisible();
+    await page.getByRole("button", { name: "Lưu album" }).click();
+    await expect(page.getByRole("button", { name: "Đã lưu" })).toBeDisabled();
+    expect(uploads).toBe(2);
+    let releaseThumbnail: (() => void) | undefined;
+    let thumbnailRequests = 0;
+    await page.route(storagePattern, async (route) => {
+      if (route.request().method() === "GET" && ++thumbnailRequests === 1) {
+        await new Promise<void>((resolve) => { releaseThumbnail = resolve; });
+        return route.abort().catch(() => {});
+      }
+      return route.continue();
+    });
+    try {
+      await page.getByRole("link", { name: "Xem album chuyến đi" }).click();
+      await expect(page.locator(".album-card")).toHaveCount(2);
+      await expect(page.getByText("Tải ảnh quá lâu. Hãy thử lại.")).toBeVisible({ timeout: 35_000 });
+      await expect(page.getByRole("img", { name: "Ảnh trong album chuyến đi" })).toHaveCount(1);
+      expect(thumbnailRequests).toBe(2);
+    } finally {
+      releaseThumbnail?.();
+      await page.unroute(storagePattern);
+    }
+    await page.getByRole("button", { name: "Làm mới album" }).click();
+    await expect(page.getByRole("img", { name: "Ảnh trong album chuyến đi" })).toHaveCount(2);
     // A second real browser session may read the private original while
     // active, but it cannot delete another member's photo or read it after
     // membership has been revoked (even using the previously valid URL).
@@ -355,7 +389,7 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
       await member.getByRole("link", { name: "Album", exact: true }).click();
       await expect(
         member.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
-      ).toBeVisible();
+      ).toHaveCount(2);
       await expect(
         member.getByRole("button", { name: "Xóa ảnh", exact: true }),
       ).toHaveCount(0);
@@ -389,8 +423,13 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await page.getByRole("button", { name: "Xóa chuyến đi" }).click();
     await expect(page.getByText(/Album còn ảnh/)).toBeVisible();
     await page.goto(tripUrl + "/album");
-    page.once("dialog", (d) => d.accept());
-    await page.getByRole("button", { name: "Xóa ảnh" }).click();
+    const deletePhotos = page.getByRole("button", { name: "Xóa ảnh" });
+    for (const remaining of [2, 1]) {
+      await expect(deletePhotos).toHaveCount(remaining);
+      page.once("dialog", (d) => d.accept());
+      await deletePhotos.first().click();
+      await expect(deletePhotos).toHaveCount(remaining - 1);
+    }
     await expect(page.getByText("Chưa có ảnh")).toBeVisible();
   } finally {
     await context.close();
