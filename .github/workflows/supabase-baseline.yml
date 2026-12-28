@@ -1,0 +1,102 @@
+name: Supabase baseline 001-009
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/supabase-baseline.yml'
+      - 'supabase/learning/ci-baseline-audit.sql'
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+    inputs:
+      confirm_baseline:
+        description: 'I verified schema 001-009 and understand this writes migration history only, not application SQL'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate baseline tools (no database access)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - name: Verify baseline files and CLI commands
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          expected = [
+              "001_travel.sql", "002_legacy_payment_guard.sql",
+              "003_relational_shadow.sql", "004_rest_operations.sql",
+              "005_authorization.sql", "006_realtime.sql",
+              "007_pose_album.sql", "008_packing_checklist.sql",
+              "009_integrity_hardening.sql",
+          ]
+          actual = sorted(p.name for p in Path("supabase/migrations").glob("*.sql"))
+          if actual != expected:
+              raise SystemExit("Baseline must be recorded before adding any migrations.")
+          print("All nine expected migration files found.")
+          PY
+          supabase --version
+          supabase init --yes
+          supabase migration repair --help
+          supabase db query --help
+
+  record-baseline:
+    name: Record existing migration history only
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: vivu-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - name: Verify schema, then repair the tracking table
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${SUPABASE_ACCESS_TOKEN:?Missing production SUPABASE_ACCESS_TOKEN}"
+          : "${SUPABASE_PROJECT_ID:?Missing production SUPABASE_PROJECT_ID}"
+          : "${SUPABASE_DB_PASSWORD:?Missing production SUPABASE_DB_PASSWORD}"
+          latest="$(git ls-remote origin refs/heads/main | cut -f1)"
+          test "$latest" = "$GITHUB_SHA"
+          supabase init --yes
+          supabase link "$SUPABASE_PROJECT_ID"
+          supabase db query --remote --read-only --agent=no --output csv --file supabase/learning/ci-baseline-audit.sql > "$RUNNER_TEMP/baseline-audit.csv"
+          python3 - "$RUNNER_TEMP/baseline-audit.csv" <<'PY'
+          import csv, sys
+          expected = {"Tables with RLS":13, "Function bodies match Git":17,
+                      "Enabled triggers":9, "RLS policies":20,
+                      "Private album bucket":1, "Realtime publication":1,
+                      "Migration history table absent":1}
+          with open(sys.argv[1], newline="") as f:
+              rows = list(csv.DictReader(f))
+          actual = {row["check_name"]:int(row["actual"]) for row in rows}
+          if len(rows) != len(expected) or actual != expected:
+              raise SystemExit(f"Schema/history preflight failed; no repair performed. {actual}")
+          print("All seven preflight checks passed.")
+          PY
+          # Only add records to the migration tracking table. No application SQL runs.
+          supabase migration repair 001 002 003 004 005 006 007 008 009 --status applied --remote --yes
+          supabase migration list --remote
+          supabase db push --remote --dry-run
