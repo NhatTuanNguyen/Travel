@@ -3,6 +3,7 @@ import "@fontsource/be-vietnam-pro/500.css";
 import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "./styles.css";
+import "./ui.css";
 import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   title: "ViVu · Chuyến đi của tôi",

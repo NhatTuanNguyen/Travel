@@ -1,6 +1,6 @@
-import { Navigation, Plus } from "lucide-react";
+import { Navigation, CalendarDays, Clock3 } from "lucide-react";
 import { Weather } from "../components/Weather";
-import {MapPreview} from "../components/MapPreview";
+import { MapPreview } from "../components/MapPreview";
 import { cover } from "../components/TripVisuals";
 import { statusOf, date } from "../lib/trips";
 import { day, Trip, Activity } from "../model";
@@ -37,12 +37,7 @@ export function Schedule({
     (e) => e.time >= new Date(+now + 25200000).toISOString().slice(11, 16),
   );
   const status = statusOf(t, today);
-  const addActivity = (
-    <button onClick={() => open("addActivity")}>
-      <Plus />
-      Thêm hoạt động
-    </button>
-  );
+
   const direction = (e: Activity) =>
     e.place && (
       <a
@@ -64,7 +59,7 @@ export function Schedule({
   return (
     <>
       {tab === "itinerary" && (
-        <div className="days">
+        <div className="days" aria-label="Chọn ngày lịch trình">
           {Array.from(
             {
               length: 1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000,
@@ -74,7 +69,8 @@ export function Schedule({
               return (
                 <button
                   key={d}
-                  className={d === current ? "" : "light"}
+                  className={"day-chip" + (d === current ? " selected" : "")}
+                  aria-pressed={d === current}
                   onClick={() => pick(d)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(event) => {
@@ -93,7 +89,8 @@ export function Schedule({
                     });
                   }}
                 >
-                  Ngày {i + 1} · {date(d).slice(0, 5)}
+                  <small>Ngày {i + 1}</small>
+                  <strong>{date(d).slice(0, 5)}</strong>
                 </button>
               );
             },
@@ -102,8 +99,10 @@ export function Schedule({
       )}
       {tab === "today" && (
         <>
-          <div className="bar">
-            <p>{date(today)}</p>
+          <div className="today-date">
+            <span>
+              <CalendarDays /> {date(today)}
+            </span>
             <Weather key={t.place} place={t.place} />
           </div>
           {next ? (
@@ -118,21 +117,28 @@ export function Schedule({
               </p>
               {direction(next)}
             </section>
-          ) : (
-            <p>
-              {status === 1
-                ? "Chuyến đi chưa bắt đầu"
-                : status === 2
-                  ? "Chuyến đi đã kết thúc"
-                  : "Đã hết lịch có giờ hôm nay"}
-            </p>
-          )}
-          {status === 0 && addActivity}
+          ) : events.length || status !== 0 ? (
+            <div className="empty-state today-empty">
+              <Clock3 />{" "}
+              <p>
+                {status === 1
+                  ? "Chuyến đi chưa bắt đầu"
+                  : status === 2
+                    ? "Chuyến đi đã kết thúc"
+                    : "Đã hết lịch có giờ hôm nay"}
+              </p>
+            </div>
+          ) : null}
         </>
       )}
       <div className="plan">
         <div className="timeline">
-          {!events.length && <p>Chưa có hoạt động trong ngày.</p>}
+          {!events.length && (
+            <div className="empty-state timeline-empty">
+              <CalendarDays />
+              <p>Chưa có hoạt động trong ngày.</p>
+            </div>
+          )}
           {events.map((e) => (
             <section
               key={e.id}
@@ -158,7 +164,7 @@ export function Schedule({
             </section>
           ))}
         </div>
-        <MapPreview key={t.place} place={t.place}/>
+        <MapPreview key={t.place} place={t.place} />
       </div>
     </>
   );

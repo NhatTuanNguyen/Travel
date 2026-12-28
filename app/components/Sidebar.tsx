@@ -7,11 +7,12 @@ import {
   Send,
   LayoutGrid,
   Camera,
-  Settings,
-  LogOut,
+  MapPin,
 } from "lucide-react";
-import { cover, Face } from "./TripVisuals";
+import { cover } from "./TripVisuals";
+import { AccountMenu } from "./AccountMenu";
 import type { Trip } from "../model";
+
 export const tabs = ["today", "itinerary", "expenses", "members", "album"];
 export const labels = [
   "Hôm nay",
@@ -30,6 +31,7 @@ export function Sidebar({
   who,
   avatar,
   logout,
+  syncLabel,
 }: {
   trip?: Trip;
   tab?: string;
@@ -38,91 +40,78 @@ export function Sidebar({
   who: string;
   avatar?: string;
   logout?: () => void;
+  syncLabel: string;
 }) {
   const overview = root === "trips" && !tab;
   return (
-    <aside className="sidebar">
+    <aside className={"sidebar" + (trip ? " has-trip-nav" : "")}>
       <Link href="/trips" className="logo" aria-label="ViVu, trang chủ">
-        <Send />
-        ViVu
+        <Send /> ViVu
       </Link>
-      <nav aria-label="Điều hướng chính" className="main-nav">
+      <div className="sidebar-scroll">
         <Link
           href="/trips"
-          className={overview ? "active" : ""}
+          className={"overview-link" + (overview ? " active" : "")}
           aria-current={overview ? "page" : undefined}
         >
-          <LayoutGrid />
-          <span>Tổng quan</span>
+          <LayoutGrid /> Tổng quan
         </Link>
-        {trip &&
-          tabs.map((v, i) => {
-            const Icon = icons[i];
-            const active =
-              tab === v ||
-              ((tab === "checklist" || tab === "summary") && v === "itinerary");
-            return (
-              <Link
-                key={v}
-                href={"/trips/" + trip.id + "/" + v}
-                className={active ? "active" : ""}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon />
-                <span>{labels[i]}</span>
-              </Link>
-            );
-          })}
-      </nav>
-      {trips.length > 0 && (
-        <div className="quick">
-          <small>Chuyến đi của tôi</small>
-          {trips.slice(0, 5).map((t) => (
-            <Link key={t.id} href={"/trips/" + t.id + "/itinerary"}>
-              <i style={{ backgroundImage: cover(t) }} />
-              {t.place}
-            </Link>
-          ))}
-        </div>
-      )}
-      <div className="profile">
-        {avatar ? (
-          <span className="face" aria-label="Avatar">
-            {avatar}
-          </span>
-        ) : (
-          <Face member={{ id: who, name: who }} />
-        )}
-        <div className="profile-details">
-          {logout ? (
-            <Link href="/profile" className="profile-name" title={who}>
-              <b>{who}</b>
-            </Link>
-          ) : (
-            <b className="profile-name" title={who}>
-              {who}
-            </b>
-          )}
-          <div className="profile-actions">
-            <Link
-              href="/settings"
-              aria-label="Cài đặt"
-              aria-current={root === "settings" ? "page" : undefined}
+        {trip && (
+          <>
+            <div className="sidebar-trip-context">
+              <MapPin size={14} />
+              <span title={trip.name}>{trip.name}</span>
+            </div>
+            <nav
+              aria-label="Điều hướng chuyến đi"
+              className="main-nav trip-nav"
             >
-              <Settings />
-              <span>Cài đặt</span>
-            </Link>
-            {logout ? (
-              <button type="button" onClick={logout} aria-label="Đăng xuất">
-                <LogOut />
-                <span>Đăng xuất</span>
-              </button>
-            ) : (
-              <small>Lưu trên thiết bị</small>
-            )}
+              {tabs.map((v, i) => {
+                const Icon = icons[i];
+                const active =
+                  tab === v ||
+                  ((tab === "checklist" || tab === "summary") &&
+                    v === "itinerary");
+                return (
+                  <Link
+                    key={v}
+                    href={"/trips/" + trip.id + "/" + v}
+                    className={active ? "active" : ""}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <Icon />
+                    <span>{labels[i]}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </>
+        )}
+        {trips.length > 0 && (
+          <div className="quick">
+            <small>Chuyến đi của tôi</small>
+            {trips.slice(0, 5).map((t) => (
+              <Link
+                key={t.id}
+                className={trip?.id === t.id ? "quick-active" : ""}
+                href={"/trips/" + t.id + "/itinerary"}
+                title={t.name}
+              >
+                <i style={{ backgroundImage: cover(t) }} />
+                <span>{t.name}</span>
+              </Link>
+            ))}
           </div>
-        </div>
+        )}
       </div>
+      <AccountMenu
+        key={root + ":" + (tab ?? "")}
+        name={who}
+        avatar={avatar}
+        root={root}
+        logout={logout}
+        syncLabel={syncLabel}
+      />
     </aside>
   );
 }

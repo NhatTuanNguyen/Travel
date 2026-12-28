@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { api, db } from "../lib/storage";
 import type { Run } from "../hooks/useTravel";
@@ -14,7 +15,11 @@ export function Invitation({
 }) {
   const router = useRouter();
   return (
-    <section>
+    <section className="invite-card">
+      <span className="invite-icon">
+        <Users />
+      </span>
+      <small>Lời mời tham gia chuyến đi</small>
       <h1>{preview?.name || "Lời mời"}</h1>
       {preview && (
         <>

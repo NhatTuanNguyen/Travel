@@ -1,50 +1,74 @@
 import type { Trip } from "../model";
 import { PieChart, Pie, Cell } from "recharts";
+import { Wallet, Target } from "lucide-react";
 import { expenseCategories, spendingTotals } from "../lib/spending";
-export const categories=expenseCategories;
+import { money } from "../lib/trips";
+export const categories = expenseCategories;
 const palette = ["#129589", "#ff845f", "#6578bf", "#efbc58", "#a4b6b3"];
 export function Spending({ trip }: { trip: Trip }) {
-  const {totals,total}=spendingTotals(trip.expenses);
-  const data=categories.map((name,i)=>({name,color:palette[i],value:totals[name]})).filter(x=>x.value);
-  const fmt = (n: number) => n.toLocaleString("vi-VN") + " ₫";
+  const { totals, total } = spendingTotals(trip.expenses);
+  const data = categories
+    .map((name, i) => ({ name, color: palette[i], value: totals[name] }))
+    .filter((x) => x.value);
   return (
-    <section className="summary">
-      <div>
-        Tổng đã chi<h2>{fmt(total)}</h2>
-        {!!trip.budget && (
+    <section className="spending-overview">
+      <div className="spending-total">
+        <span className="metric-label">
+          <Wallet /> Tổng đã chi
+        </span>
+        <h2>{money(total)}</h2>
+        <small>{trip.expenses.length} khoản chi</small>
+      </div>
+      <div className="spending-budget">
+        <span className="metric-label">
+          <Target /> Ngân sách
+        </span>
+        {trip.budget ? (
           <>
-            <progress value={total} max={trip.budget} />
-            <p>Ngân sách {fmt(trip.budget)}</p>
-            <p className={total>trip.budget?"budget-over":"budget-left"}>
-              {total>trip.budget?"Vượt ngân sách ":"Còn lại "}{fmt(Math.abs(trip.budget-total))}
+            <h3>{money(trip.budget)}</h3>
+            <progress
+              aria-label="Tiến độ sử dụng ngân sách"
+              value={Math.min(total, trip.budget)}
+              max={trip.budget}
+            />
+            <p className={total > trip.budget ? "budget-over" : "budget-left"}>
+              {total > trip.budget ? "Vượt ngân sách " : "Còn lại "}
+              {money(Math.abs(trip.budget - total))}
             </p>
           </>
+        ) : (
+          <p>Chưa đặt ngân sách.</p>
         )}
       </div>
       {total > 0 && (
-        <>
-          <PieChart width={144} height={144}>
-            <Pie
-              data={data}
-              dataKey="value"
-              innerRadius={47}
-              outerRadius={66}
-              paddingAngle={2}
-            >
+        <div className="spending-breakdown">
+          <h3>Chi theo danh mục</h3>
+          <div className="spending-chart">
+            <PieChart width={136} height={136}>
+              <Pie
+                data={data}
+                dataKey="value"
+                innerRadius={42}
+                outerRadius={61}
+                paddingAngle={2}
+                isAnimationActive={false}
+              >
+                {data.map((d) => (
+                  <Cell key={d.name} fill={d.color} />
+                ))}
+              </Pie>
+            </PieChart>
+            <div className="spending-legend">
               {data.map((d) => (
-                <Cell key={d.name} fill={d.color} />
+                <div key={d.name}>
+                  <i style={{ background: d.color }} />
+                  <span>{d.name}</span>
+                  <b>{money(d.value)}</b>
+                </div>
               ))}
-            </Pie>
-          </PieChart>
-          <div>
-            {data.map((d) => (
-              <p key={d.name}>
-                <i style={{ background: d.color }} />
-                {d.name} · {fmt(d.value)}
-              </p>
-            ))}
+            </div>
           </div>
-        </>
+        </div>
       )}
     </section>
   );
