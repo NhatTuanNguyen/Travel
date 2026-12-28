@@ -6,7 +6,6 @@ on:
     paths:
       - '.github/workflows/supabase-baseline.yml'
       - 'supabase/learning/ci-baseline-audit.sql'
-      - 'supabase/migrations/**'
       - 'scripts/supabase-pooler-url.mjs'
       - 'tests/supabase-pooler-url.test.mjs'
   workflow_dispatch:
