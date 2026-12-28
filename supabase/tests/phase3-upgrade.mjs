@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
+import { listMigrationFiles } from "../../scripts/migration-files.mjs";
 
 // Exercise an existing Phase 3 database, not just a fresh full install.
 // All data, users, invite links and storage are synthetic, in-memory.
@@ -12,17 +13,7 @@ const outsider = "00000000-0000-4000-8000-000000000204";
 const trip = "00000000-0000-4000-8000-000000000101";
 const other = "00000000-0000-4000-8000-000000000102";
 const bucket = "vivu-trip-photos";
-const migrations = [
-  "001_travel.sql",
-  "002_legacy_payment_guard.sql",
-  "003_relational_shadow.sql",
-  "004_rest_operations.sql",
-  "005_authorization.sql",
-  "006_realtime.sql",
-  "007_pose_album.sql",
-  "008_packing_checklist.sql",
-  "009_integrity_hardening.sql",
-];
+const migrations = await listMigrationFiles();
 const migrate = async (file) =>
   db.exec(
     await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"),
