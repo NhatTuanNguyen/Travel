@@ -725,3 +725,11 @@ input[type="checkbox"] {
 [role="alert"] {
   color: #a32c12;
 }
+
+.auth-page { min-height: 100dvh; padding: 16px; }
+.auth-card { background: white; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 12px 45px #192b3810; }
+.auth-card h1 { color: var(--teal); font-size: 2rem; }
+.auth-card p { margin: 0; }
+.auth-card small { color: var(--gray); text-align: center; }
+.account-page { padding: 24px; }
+.account-page form { margin-block: 20px; }

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
-import { Login } from "./screens/Login";
+import { Profile } from "./screens/Profile";
+import { loginPath } from "./lib/supabase/auth-flow";
 import { Invitation } from "./screens/Invitation";
 import { Schedule } from "./screens/Schedule";
 import { Expenses } from "./screens/Expenses";
@@ -22,6 +23,8 @@ export default function Travel({ path }: { path: string[] }) {
     trips,
     user,
     who,
+    avatar,
+    email,
     ready,
     error,
     loadFailed,
@@ -51,7 +54,7 @@ export default function Travel({ path }: { path: string[] }) {
     return <main className="auth"><section><h1>ViVu</h1>{warning}
       <button onClick={() => location.reload()}>Thử lại</button>
     </section></main>;
-  if (!user) return <Login run={run} busy={busy} warning={warning} />;
+  if (!user) return <main className="auth auth-page"><section><h1>ViVu</h1>{warning}<Link className="button" href={loginPath("/" + path.join("/"))}>Đăng nhập</Link></section></main>;
   const t = trips.find((x) => x.id === id);
   const owner = t?.owner === user;
   const today = day(0, now);
@@ -82,19 +85,21 @@ export default function Travel({ path }: { path: string[] }) {
           trips={ordered}
           trip={focus}
           who={who}
+          avatar={avatar}
           tab={tab}
           logout={
-            db
-              ? async () => {
-                  await db.auth.signOut();
-                  location.reload();
-                }
-              : undefined
+            db ? () => void run(async () => {
+              const { error } = await db.auth.signOut({ scope: "local" });
+              if (error) throw Error("Không thể đăng xuất. Vui lòng thử lại.");
+              location.replace("/login");
+            }) : undefined
           }
         />
         <main>
           {!dialog && warning}
-          {root === "invite" ? (
+          {root === "profile" || root === "settings" ? (
+            <Profile name={who} email={email} avatar={avatar} run={run} busy={busy} settings={root === "settings"} />
+          ) : root === "invite" ? (
             <Invitation preview={preview} run={run} id={id} who={who} />
           ) : !id ? (
             <Dashboard

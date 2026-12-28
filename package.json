@@ -7,10 +7,11 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node --experimental-strip-types --test tests/*.mjs",
-    "lint": "eslint app",
+    "lint": "eslint app proxy.ts",
     "predev": "node --experimental-strip-types scripts/check-public-env.mjs development",
     "prebuild": "node --experimental-strip-types scripts/check-public-env.mjs production",
     "test:supabase:http": "node scripts/test-supabase-http.mjs",
+    "test:auth:http": "node scripts/test-auth-http.mjs",
     "check:supabase": "node --experimental-strip-types scripts/check-supabase-staging.mjs",
     "types:db": "node supabase/learning/generate-local-types.mjs"
   },
