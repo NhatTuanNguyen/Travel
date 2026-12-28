@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleRest, ApiError } from "../app/lib/api/rest.ts";
 import { tripMutation } from "../app/lib/api/mutation.ts";
+import { withActivity } from "../app/lib/editTrip.ts";
 import { balances, validMoneyExposure } from "../app/model.ts";
 
 const id="00000000-0000-4000-8000-000000000101", lan="00000000-0000-4000-8000-000000000201", minh="00000000-0000-4000-8000-000000000202", outsider="00000000-0000-4000-8000-000000000203", a="00000000-0000-4000-8000-000000000301", e="00000000-0000-4000-8000-000000000302", token="00000000-0000-4000-8000-000000000401";
@@ -100,4 +101,62 @@ test("REST rejects aggregate exposure overflow before invoking save RPC",async()
   await run(lan,"POST","trips/"+id+"/expenses",first,'"0"');
   await rejects(run(lan,"POST","trips/"+id+"/expenses",{...first,id:a,amount:2},'"1"'),400);
   assert.equal(calls.filter(c=>c.op==="save").length,1);
+});
+
+// The REST mutation response uses JS field insertion order. A full-list refresh
+// from PostgreSQL JSONB can return the same version with reordered object keys
+// while a form still holds the earlier snapshot.
+function jsonbObject(value) {
+  if (Array.isArray(value)) return value.map(jsonbObject);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort((a,b) => a.length - b.length || a.localeCompare(b))
+        .map(key => [key,jsonbObject(value[key])])
+    );
+  }
+  return value;
+}
+const existingActivity = {id:a,name:"Cafe",date:template.start,time:"09:00",place:"Quán thử nghiệm",note:"Ghi chú"};
+const existingExpense = {id:e,name:"Lunch",date:template.start,payer:lan,category:"Ăn uống",amount:101,people:[lan,minh],author:lan};
+const priorPayment = {from:minh,to:lan,amount:50};
+
+test("adding an activity after same-version JSONB refresh sends only one POST",()=>{
+  const dialogSnapshot={...structuredClone(template),version:4,events:[existingActivity]};
+  const current=jsonbObject(dialogSnapshot);
+  assert.notEqual(JSON.stringify(current.events[0]),JSON.stringify(existingActivity));
+  const form = new FormData();
+  for (const [key,value] of Object.entries({name:"Cafe sáng",date:template.start,time:"10:00",place:"Quán thử nghiệm",note:"Ghi chú mới"})) form.set(key,value);
+  const next=withActivity(dialogSnapshot,form);
+  const newActivity=next.events.at(-1);
+  assert.deepEqual(tripMutation(current,next),{method:"POST",path:"/api/trips/"+id+"/activities",body:newActivity,version:4});
+});
+
+test("same-version reordered JSONB is a no-op and permits metadata, expense and activity edits",()=>{
+  const dialogSnapshot={...structuredClone(template),version:4,events:[existingActivity],expenses:[existingExpense],payments:[priorPayment]};
+  const current=jsonbObject(dialogSnapshot);
+  assert.equal(tripMutation(current,dialogSnapshot),null);
+  const settings={...dialogSnapshot,budget:3000000};
+  assert.equal(tripMutation(current,settings).path,"/api/trips/"+id);
+  const newExpense={...existingExpense,id:"new-expense",name:"Taxi",amount:10000};
+  const addExpense=tripMutation(current,{...dialogSnapshot,expenses:[...dialogSnapshot.expenses,newExpense]});
+  assert.deepEqual(addExpense,{method:"POST",path:"/api/trips/"+id+"/expenses",body:newExpense,version:4});
+  const editedActivity={...existingActivity,time:"10:30"};
+  const edit=tripMutation(current,{...dialogSnapshot,events:[editedActivity]});
+  assert.equal(edit.method,"PATCH");assert.equal(edit.body.time,"10:30");
+  const deleted=tripMutation(current,{...dialogSnapshot,events:[]});
+  assert.equal(deleted.method,"DELETE");
+  const payment={from:minh,to:lan,amount:10};
+  assert.deepEqual(tripMutation(current,{...dialogSnapshot,payments:[priorPayment,payment]}),{method:"POST",path:"/api/trips/"+id+"/settlements",body:payment,version:4});
+});
+
+test("semantic equality still rejects stale, real multi-item edits, reordered share membership and altered historical payments",()=>{
+  const before={...structuredClone(template),version:5,events:[existingActivity],expenses:[existingExpense],payments:[priorPayment]};
+  const current=jsonbObject(before);
+  assert.throws(()=>tripMutation({...current,version:6},before),/Dữ liệu đã thay đổi/);
+  assert.throws(()=>tripMutation(current,{...before,name:"Changed",events:[{...existingActivity,name:"Changed"}]}),/từng mục/);
+  assert.throws(()=>tripMutation(current,{...before,members:[...before.members].reverse()}),/Thành viên/);
+  assert.throws(()=>tripMutation(current,{...before,payments:[{...priorPayment,amount:51}]}),/thanh toán/);
+  const reordered={...existingExpense,people:[...existingExpense.people].reverse()};
+  assert.equal(tripMutation(current,{...before,expenses:[reordered]}).method,"PATCH");
 });
