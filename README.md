@@ -1,5 +1,10 @@
 # ViVu
 
+## Dành cho người dùng và nhóm kiểm thử
+
+- [Hướng dẫn sử dụng ViVu bằng tiếng Việt (tất cả tính năng)](docs/user-guide-vi.md)
+- [Bộ 67 test case UAT thủ công và kết quả mong đợi](docs/uat-test-cases-vi.md)
+
 Ảnh bìa minh họa được lưu trong `public`. Nguồn ảnh gồm [đồi thông Đà Lạt](https://bna.1cdn.vn/2023/06/22/uploaded-hienluongbna-2023_06_22-_316412159-2079350315590528-5805605077484543079-n-1692.jpg), [Hội An](https://www.cestee.fr/images/99/99/179999-1200.jpg) và các ảnh Unsplash [bãi biển](https://images.unsplash.com/photo-1519046904884-53103b34b206), [vịnh](https://images.unsplash.com/photo-1528127269322-539801943592), [hồ](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [biển](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [mây](https://images.unsplash.com/photo-1640407388440-5f5ed318829f).
 
 Webapp quản lý chuyến đi. Node 22.24+, npm. Cài gói bằng npm ci, chạy npm run dev và mở http://localhost:3000/trips. Chạy npm test, npm run lint, npm run build để kiểm tra.
