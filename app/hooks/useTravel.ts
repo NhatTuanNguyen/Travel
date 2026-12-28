@@ -1,43 +1,120 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Trip } from "../model";
-import { loginPath, profileName, profileAvatar } from "../lib/supabase/auth-flow";
-import { api, configuration, db, persistTrip, readDemo } from "../lib/storage";
+import type { Trip } from "../model";
+import {
+  loginPath,
+  profileName,
+  profileAvatar,
+} from "../lib/supabase/auth-flow";
+import {
+  api,
+  configuration,
+  db,
+  persistTrip,
+  readDemo,
+  getTripSnapshot,
+  ApiRequestError,
+} from "../lib/storage";
+import { createRefreshCoordinator } from "../lib/api/refresh";
+import { mergeTripSnapshot, needFullList } from "../lib/api/snapshot";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
 export type Save = (trip: Trip, create?: boolean) => Promise<void>;
+type SyncStatus = "demo" | "connecting" | "live" | "polling" | "stale";
+type AccountData = {
+  user: string;
+  name: string;
+  avatar: string;
+  email: string;
+  trips: Trip[];
+  preview?: { name: string; host: string };
+  fullStamp?: number;
+};
+const tripIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function useTravel(root: string, id: string) {
   const router = useRouter();
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [user, setUser] = useState("");
-  const [who, setWho] = useState("Lan");
-  const [avatar, setAvatar] = useState("");
-  const [email, setEmail] = useState("");
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState("");
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [trips, setTrips] = useState<Trip[]>([]),
+    tripCache = useRef<Trip[]>([]);
+  const [user, setUser] = useState(""),
+    [who, setWho] = useState("Lan"),
+    [avatar, setAvatar] = useState(""),
+    [email, setEmail] = useState("");
+  const [ready, setReady] = useState(false),
+    [error, setError] = useState(""),
+    [loadFailed, setLoadFailed] = useState(false);
   const [preview, setPreview] = useState<{ name: string; host: string }>();
-  const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(new Date());
-
+  const [busy, setBusy] = useState(false),
+    [now, setNow] = useState(new Date());
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(
+    db ? "connecting" : "demo",
+  );
   const pending = useRef(false);
+  const refresher = useRef<ReturnType<
+    typeof createRefreshCoordinator<AccountData | undefined>
+  > | null>(null);
+
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
+    let cancelled = false,
+      loaded = false,
+      failedInitial = false,
+      loadedUser = "";
+    let connection: SyncStatus = db ? "polling" : "demo";
+    let debounce: ReturnType<typeof setTimeout> | undefined;
+    let channel: ReturnType<NonNullable<typeof db>["channel"]> | null = null;
+    let fullRequested = 1,
+      fullCompleted = 0,
+      lastFullAt = 0;
+    const currentTrip = root === "trips" && tripIdPattern.test(id ?? "");
+    async function load(): Promise<AccountData | undefined> {
       if (configuration.mode === "invalid") throw Error(configuration.message);
       if (!db)
         return {
           user: "Lan",
           name: "Lan",
-          avatar: "", email: "",
+          avatar: "",
+          email: "",
           trips: readDemo(),
-          preview: undefined,
         };
+      // User verification happens before every read; the REST endpoint also
+      // verifies its bearer, including conditional GETs.
       const { data, error } = await db.auth.getUser();
-      if (error && (error.status === 0 || error.status >= 500)) throw Error("Không thể kết nối dịch vụ đăng nhập.");
+      if (
+        error &&
+        (error.status === 0 || error.status >= 500 || error.status === 429)
+      )
+        throw Error("Không thể kết nối dịch vụ đăng nhập.");
       const account = data.user;
       if (!account) return;
-      const trips = root === "profile" || root === "settings" ? [] : await api("list");
+      let incoming: Trip[] = [],
+        fullStamp: number | undefined;
+      if (root !== "profile" && root !== "settings") {
+        const full =
+          !currentTrip ||
+          needFullList({
+            root,
+            id,
+            user: account.id,
+            loadedUser,
+            loaded,
+            requested: fullRequested,
+            completed: fullCompleted,
+            lastFullAt,
+            now: Date.now(),
+          });
+        if (full) {
+          fullStamp = fullRequested;
+          incoming = await api("list");
+        } else {
+          const base = tripCache.current;
+          const snapshot = await getTripSnapshot(
+            id,
+            base.find((trip) => trip.id === id),
+          );
+          incoming = mergeTripSnapshot(base, id, snapshot);
+        }
+      }
       const preview =
         root === "invite" ? await api("preview", { token: id }) : undefined;
       return {
@@ -45,62 +122,157 @@ export function useTravel(root: string, id: string) {
         name: profileName(account.user_metadata, account.email),
         avatar: profileAvatar(account.user_metadata),
         email: account.email ?? "",
-        trips,
+        trips: incoming,
         preview,
+        fullStamp,
       };
     }
-    load()
-      .then((data) => {
-        if (cancelled) return;
+    const stopChannel = () => {
+      const old = channel;
+      channel = null;
+      if (old && db) void db.removeChannel(old).catch(() => {});
+      connection = db ? "polling" : "demo";
+    };
+    const clearAccount = () => {
+      loadedUser = "";
+      tripCache.current = [];
+      setUser("");
+      setAvatar("");
+      setEmail("");
+      setTrips([]);
+      setPreview(undefined);
+      stopChannel();
+    };
+    const controller = createRefreshCoordinator(
+      load,
+      (data) => {
+        if (failedInitial) {
+          setError("");
+          failedInitial = false;
+        }
+        loaded = true;
+        setReady(true);
         setLoadFailed(false);
         if (!data) {
-          setUser("");
-          setAvatar("");
-          setEmail("");
-          setTrips([]);
-          setPreview(undefined);
+          clearAccount();
+          setSyncStatus(connection);
           return;
         }
+        if (data.fullStamp !== undefined) {
+          fullCompleted = Math.max(fullCompleted, data.fullStamp);
+          lastFullAt = Date.now();
+        }
+        loadedUser = data.user;
         setUser(data.user);
         setWho(data.name);
         setAvatar(data.avatar);
         setEmail(data.email);
+        tripCache.current = data.trips;
         setTrips(data.trips);
         setPreview(data.preview);
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setLoadFailed(true);
-          setError(e instanceof Error ? e.message : "Không thể tải chuyến đi.");
-          setUser("");
-          setAvatar("");
-          setEmail("");
-          setTrips([]);
-          setPreview(undefined);
+        // Subscribe only while we are still an active member of this trip.
+        if (currentTrip && data.trips.some((t) => t.id === id)) startChannel();
+        else if (channel) stopChannel();
+        setSyncStatus(connection);
+      },
+      (e) => {
+        setReady(true);
+        setSyncStatus("stale");
+        if (e instanceof ApiRequestError && e.status === 401) {
+          failedInitial = true;
+          clearAccount();
+          setLoadFailed(false);
+          setError(e.message);
+          return;
         }
-      })
-      .finally(() => {
-        if (!cancelled) setReady(true);
+        if (loaded) return;
+        failedInitial = true;
+        setLoadFailed(true);
+        setError(e instanceof Error ? e.message : "Không thể tải chuyến đi.");
+        clearAccount();
+      },
+    );
+    refresher.current = controller;
+    if (pending.current) controller.beginMutation();
+    const requestRefresh = (forceFull = false) => {
+      if (cancelled || document.visibilityState === "hidden") return;
+      if (forceFull) fullRequested++;
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(() => void controller.refresh(), 180);
+    };
+    const refreshOnFocus = () => requestRefresh(true);
+    function startChannel() {
+      if (!db || channel || !currentTrip || cancelled) return;
+      const next = db.channel("trip-sync:" + id + ":" + crypto.randomUUID()).on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "vivu",
+          table: "trip_sync",
+          filter: "trip_id=eq." + id,
+        },
+        () => requestRefresh(),
+      );
+      channel = next;
+      next.subscribe((status) => {
+        if (cancelled || channel !== next) return;
+        connection = status === "SUBSCRIBED" ? "live" : "polling";
+        setSyncStatus(connection);
+        if (status === "SUBSCRIBED") requestRefresh();
       });
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    const subscription = db?.auth.onAuthStateChange((event) => {
-      // Avoid calling Supabase methods from its auth callback.
-      if (event === "SIGNED_OUT" && !cancelled) {
-        setUser("");
-        setTrips([]);
-        setPreview(undefined);
+    }
+    void controller.refresh();
+    const clock = setInterval(() => setNow(new Date()), 30000);
+    const polling =
+      db && root === "trips"
+        ? setInterval(() => requestRefresh(), 30000)
+        : undefined;
+    if (db) {
+      window.addEventListener("focus", refreshOnFocus);
+      window.addEventListener("online", refreshOnFocus);
+      document.addEventListener("visibilitychange", refreshOnFocus);
+    }
+    const subscription = db?.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
+      // Never call Supabase methods in the callback. Clear cached business data
+      // before any cross-tab sign-in/account change can reuse the old view.
+      if (event === "SIGNED_OUT") {
+        controller.dispose();
+        clearAccount();
         location.replace(loginPath(location.pathname));
+        return;
       }
+      if (
+        event === "SIGNED_IN" &&
+        loadedUser &&
+        session?.user.id !== loadedUser
+      ) {
+        controller.dispose();
+        clearAccount();
+        location.reload();
+        return;
+      }
+      if (event === "TOKEN_REFRESHED" || (event === "SIGNED_IN" && !loadedUser))
+        requestRefresh(true);
     }).data.subscription;
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      controller.dispose();
+      if (refresher.current === controller) refresher.current = null;
+      clearInterval(clock);
+      if (polling) clearInterval(polling);
+      if (debounce) clearTimeout(debounce);
+      window.removeEventListener("focus", refreshOnFocus);
+      window.removeEventListener("online", refreshOnFocus);
+      document.removeEventListener("visibilitychange", refreshOnFocus);
       subscription?.unsubscribe();
+      stopChannel();
     };
   }, [root, id]);
   async function run(work: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
+    refresher.current?.beginMutation();
     setBusy(true);
     setError("");
     try {
@@ -110,11 +282,13 @@ export function useTravel(root: string, id: string) {
     } finally {
       pending.current = false;
       setBusy(false);
+      refresher.current?.endMutation();
     }
   }
-
   async function save(data: Trip, create = false) {
-    setTrips(await persistTrip(trips, data, create));
+    const updated = await persistTrip(tripCache.current, data, create);
+    tripCache.current = updated;
+    setTrips(updated);
     if (create) router.push("/trips/" + data.id + "/itinerary");
   }
   return {
@@ -132,5 +306,6 @@ export function useTravel(root: string, id: string) {
     busy,
     run,
     save,
+    syncStatus,
   };
 }

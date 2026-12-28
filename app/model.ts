@@ -38,32 +38,67 @@ export function day(offset = 0, base = new Date()) {
     .toISOString()
     .slice(0, 10);
 }
+// Integer VND is exact across JS and PostgreSQL only inside this bound.
+export function validMoneyExposure(t: Pick<Trip, "expenses" | "payments">) {
+  let sum = BigInt(0);
+  for (const item of [...t.expenses, ...t.payments]) {
+    if (!Number.isSafeInteger(item.amount) || item.amount < 1) return false;
+    sum += BigInt(item.amount);
+    if (sum > BigInt(Number.MAX_SAFE_INTEGER)) return false;
+  }
+  return true;
+}
 export function balances(t: Trip) {
-  const net: Record<string, number> = Object.fromEntries(
-    t.members.map((m) => [m.id, 0]),
-  );
+  // Map preserves member source order even for historical numeric string IDs.
+  // BigInt guards against intermediate arithmetic overflow on legacy data.
+  const net = new Map(t.members.map((m) => [m.id, BigInt(0)]));
+  const add = (id: string, value: bigint) =>
+    net.set(id, (net.get(id) ?? BigInt(0)) + value);
   for (const e of t.expenses) {
-    net[e.payer] += e.amount;
-    e.people.forEach(
-      (id, i) =>
-        (net[id] -=
-          Math.floor(e.amount / e.people.length) +
-          Number(i < e.amount % e.people.length)),
+    const amount = BigInt(e.amount),
+      count = BigInt(e.people.length);
+    if (count === BigInt(0)) continue;
+    add(e.payer, amount);
+    const share = amount / count,
+      remainder = amount % count;
+    e.people.forEach((id, i) =>
+      add(id, -(share + (BigInt(i) < remainder ? BigInt(1) : BigInt(0)))),
     );
   }
   for (const p of t.payments) {
-    net[p.from] += p.amount;
-    net[p.to] -= p.amount;
+    add(p.from, BigInt(p.amount));
+    add(p.to, -BigInt(p.amount));
   }
   const debts: Payment[] = [];
-  for (const from of Object.keys(net)) {
-    for (const to of Object.keys(net)) {
-      if (net[from] >= 0 || net[to] <= 0) continue;
-      const amount = Math.min(-net[from], net[to]);
-      debts.push({ from, to, amount });
-      net[from] += amount;
-      net[to] -= amount;
+  const limit = BigInt(Number.MAX_SAFE_INTEGER);
+  const debtors = [...net]
+    .filter(([, amount]) => amount < BigInt(0))
+    .map(([id, amount]) => ({ id, remaining: -amount }));
+  const creditors = [...net]
+    .filter(([, amount]) => amount > BigInt(0))
+    .map(([id, amount]) => ({ id, remaining: amount }));
+  // Greedy allocation matches member order in SQL, but walks each nonzero
+  // debtor/creditor once rather than scanning N² member pairs.
+  let i = 0,
+    j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const debtor = debtors[i],
+      creditor = creditors[j];
+    const amount =
+      debtor.remaining < creditor.remaining
+        ? debtor.remaining
+        : creditor.remaining;
+    let remaining = amount;
+    // Legacy totals above the new guard can be displayed in safe chunks.
+    while (remaining > BigInt(0)) {
+      const chunk = remaining > limit ? limit : remaining;
+      debts.push({ from: debtor.id, to: creditor.id, amount: Number(chunk) });
+      remaining -= chunk;
     }
+    debtor.remaining -= amount;
+    creditor.remaining -= amount;
+    if (debtor.remaining === BigInt(0)) i++;
+    if (creditor.remaining === BigInt(0)) j++;
   }
   return debts;
 }

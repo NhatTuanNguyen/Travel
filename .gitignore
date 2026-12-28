@@ -1,7 +1,10 @@
 node_modules
 .next
+.next-e2e
 .tools
 .env*
 !.env.example
 *.tsbuildinfo
 next-env.d.ts
+playwright-report
+test-results

@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode } from "react";
+import { FormEvent, ReactNode, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import type { Run, Save } from "../hooks/useTravel";
 import { Trip } from "../model";
@@ -6,7 +6,11 @@ import { titles, DialogState } from "./dialog";
 import { TripFields } from "./TripFields";
 import { ActivityFields } from "./ActivityFields";
 import { ExpenseFields } from "./ExpenseFields";
-import { InviteFields } from "./InviteFields";
+import dynamic from "next/dynamic";
+const InviteFields = dynamic(
+  () => import("./InviteFields").then((m) => m.InviteFields),
+  { ssr: false, loading: () => <p role="status">Đang mở chức năng mời…</p> },
+);
 import { tripFromForm, withActivity, withExpense } from "../lib/editTrip";
 
 type Props = {
@@ -37,6 +41,25 @@ export function TravelDialog({
   busy,
   warning,
 }: Props) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    const frame = requestAnimationFrame(() => {
+      const form = formRef.current;
+      form
+        ?.querySelector<HTMLElement>(
+          'input:not([type="hidden"]):not([disabled]),textarea,button:not([disabled])',
+        )
+        ?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, []);
   const { kind, item } = dialog;
   const modal = titles[kind];
   const isActivity = kind === "editActivity" || kind === "addActivity";
@@ -80,9 +103,31 @@ export function TravelDialog({
       className="overlay"
       onKeyDown={(e) => {
         if (e.key === "Escape") close();
+        if (e.key === "Tab") {
+          const items = [
+            ...(formRef.current?.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]',
+            ) ?? []),
+          ].filter((el) => el.getClientRects().length > 0);
+          const first = items[0],
+            last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last?.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first?.focus();
+          }
+        }
       }}
     >
-      <form role="dialog" aria-label={modal} onSubmit={submit}>
+      <form
+        ref={formRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={modal}
+        onSubmit={submit}
+      >
         <div className="bar">
           <h3>{modal}</h3>
           <button

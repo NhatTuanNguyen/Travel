@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
-const testRoot = process.env.VIVU_PG_TEST_ROOT || ".tools/phase2";
+const testRoot = process.env.VIVU_PG_TEST_ROOT || ".";
 const require = createRequire(resolve(testRoot, "package.json"));
 const { PGlite } = require("@electric-sql/pglite");
 const db = new PGlite();
@@ -25,10 +25,16 @@ try {
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth;
+    -- The hosted Storage schema is managed by Supabase; a local shim allows
+    -- replay of album policies and guards without simulating the file service.
+    create schema storage;
+    create table storage.buckets(id text primary key,name text not null,public boolean default false,file_size_limit bigint,allowed_mime_types text[]);
+    create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+    alter table storage.objects enable row level security;
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   `);
-  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql"]) {
+  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql", "008_packing_checklist.sql", "009_integrity_hardening.sql"]) {
     await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
   }
   const { rows: columns } = await db.query(`
@@ -62,7 +68,7 @@ try {
             from unnest(p.proargtypes::oid[]) with ordinality a(x,i) order by i) as arg_types,
       format_type(p.prorettype,null) as return_type
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where (n.nspname='public' and p.proname='travel')
+    where (n.nspname='public' and p.proname in ('travel','packing'))
       or (n.nspname='vivu' and p.proname in ('is_active_member','is_owner'))
     order by n.nspname,p.proname
   `);

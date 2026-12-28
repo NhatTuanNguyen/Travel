@@ -6,12 +6,13 @@ import {
   Users,
   Send,
   LayoutGrid,
+  Camera,
 } from "lucide-react";
 import { cover, Face } from "./TripVisuals";
 import type { Trip } from "../model";
-export const tabs = ["today", "itinerary", "expenses", "members"];
-export const labels = ["Hôm nay", "Lịch trình", "Chi phí", "Thành viên"];
-const icons = [Sun, CalendarDays, Wallet, Users];
+export const tabs = ["today", "itinerary", "expenses", "members", "album"];
+export const labels = ["Hôm nay", "Lịch trình", "Chi phí", "Thành viên", "Album"];
+const icons = [Sun, CalendarDays, Wallet, Users, Camera];
 
 export function Sidebar({
   trip,
@@ -46,7 +47,8 @@ export function Sidebar({
               <Link
                 key={v}
                 href={"/trips/" + trip.id + "/" + v}
-                className={tab === v ? "active" : ""}
+                className={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "active" : ""}
+                aria-current={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "page" : undefined}
               >
                 <Icon />
                 {labels[i]}
@@ -72,7 +74,7 @@ export function Sidebar({
           {logout ? (
             <><Link href="/settings">Cài đặt</Link><button onClick={logout}>Đăng xuất</button></>
           ) : (
-            <small>Lưu trên thiết bị</small>
+            <><small>Lưu trên thiết bị</small><Link href="/settings">Cài đặt</Link></>
           )}
         </div>
       </div>

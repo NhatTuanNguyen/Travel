@@ -30,6 +30,7 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
       travel: { Args: { op: string; payload: Json }; Returns: Json };
     };
     Enums: Record<never, never>;
@@ -180,6 +181,38 @@ export type Database = {
           { foreignKeyName: "favorite_trips_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["user_id"] },
         ];
       };
+      "packing_items": {
+        Row: {
+          "trip_id": string;
+          "user_id": string;
+          "id": string;
+          "label": string;
+          "category": string;
+          "done": boolean;
+          "created_at": string;
+        };
+        Insert: {
+          "trip_id": string;
+          "user_id": string;
+          "id": string;
+          "label": string;
+          "category": string;
+          "done"?: boolean;
+          "created_at"?: string;
+        };
+        Update: {
+          "trip_id"?: string;
+          "user_id"?: string;
+          "id"?: string;
+          "label"?: string;
+          "category"?: string;
+          "done"?: boolean;
+          "created_at"?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "packing_items_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
+        ];
+      };
       "profiles": {
         Row: {
           "user_id": string;
@@ -294,6 +327,26 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "trip_members_profile_id_fkey"; columns: ["profile_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["user_id"] },
           { foreignKeyName: "trip_members_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
+        ];
+      };
+      "trip_sync": {
+        Row: {
+          "signal_id": string;
+          "trip_id": string;
+          "version": number;
+        };
+        Insert: {
+          "signal_id"?: string;
+          "trip_id": string;
+          "version": number;
+        };
+        Update: {
+          "signal_id"?: string;
+          "trip_id"?: string;
+          "version"?: number;
+        };
+        Relationships: [
+          { foreignKeyName: "trip_sync_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: true; referencedRelation: "trips"; referencedColumns: ["id"] },
         ];
       };
       "trips": {

@@ -1,5 +1,6 @@
 import { Navigation, Plus } from "lucide-react";
 import { Weather } from "../components/Weather";
+import {MapPreview} from "../components/MapPreview";
 import { cover } from "../components/TripVisuals";
 import { statusOf, date } from "../lib/trips";
 import { day, Trip, Activity } from "../model";
@@ -157,17 +158,7 @@ export function Schedule({
             </section>
           ))}
         </div>
-        <div className="map">
-          <h3>{t.place}</h3>
-          <iframe
-            title="Bản đồ điểm đến"
-            loading="lazy"
-            src={
-              "https://maps.google.com/maps?output=embed&q=" +
-              encodeURIComponent(t.place)
-            }
-          />
-        </div>
+        <MapPreview key={t.place} place={t.place}/>
       </div>
     </>
   );

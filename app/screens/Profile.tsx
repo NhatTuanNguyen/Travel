@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {InstallHint} from "../components/InstallHint";
 import { db } from "../lib/storage";
 import { avatars } from "../lib/supabase/auth-flow";
 import type { Run } from "../hooks/useTravel";
@@ -6,13 +7,13 @@ import type { Run } from "../hooks/useTravel";
 export function Profile({ name, email, avatar, run, busy, settings }: {
   name: string; email: string; avatar: string; run: Run; busy: boolean; settings?: boolean;
 }) {
-  if (!db) return <section><h1>Chế độ demo</h1><p>Hồ sơ chỉ có khi kết nối Supabase.</p><Link href="/trips">Quay lại</Link></section>;
+  if (!db) return <section className="account-page"><h1>Chế độ demo</h1><p>Hồ sơ chỉ có khi kết nối Supabase.</p>{settings&&<InstallHint/>}<Link href="/trips">Quay lại</Link></section>;
   return <section className="account-page">
     <h1>{settings ? "Cài đặt tài khoản" : "Hồ sơ của bạn"}</h1>
     <p>{email}</p>
     {settings ? <>
       <p>ViVu dùng phiên đăng nhập riêng trên mỗi thiết bị. Bạn có thể đăng xuất ở thanh bên.</p>
-      <Link href="/profile" className="button">Chỉnh sửa hồ sơ</Link>
+      <Link href="/profile" className="button">Chỉnh sửa hồ sơ</Link><InstallHint/>
     </> :
       <form className="auth-card" onSubmit={e => {
         e.preventDefault();
