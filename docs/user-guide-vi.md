@@ -152,6 +152,10 @@ Nếu số tiền không chia hết, chế độ chia đều phân bổ phần l
 
 *Hình 10. Chọn người trả, người chia và kiểu chia tiền trước khi lưu. Giao diện phiên bản cũ trong ảnh có thể khác đôi chút.*
 
+![Phần chia riêng trên màn hình mobile: nhập 100₫ của Lan, 900₫ của Minh; tổng đã khớp 1.000₫](user-guide-images/10b-expense-custom.webp)
+
+*Hình 10b. Minh họa phần dưới biểu mẫu khi chọn **Nhập từng người**. Ảnh trên Chromium với dữ liệu thử, tổng 1.000₫ đã khớp.*
+
 
 ### Theo dõi và sửa tiền
 - Khu vực **Tổng đã chi**, **Ngân sách**, **Còn lại/Vượt ngân sách** và **Chi theo danh mục** giúp biết nhóm đã chi bao nhiêu.

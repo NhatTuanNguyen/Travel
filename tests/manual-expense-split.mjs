@@ -146,3 +146,75 @@ test("manual splits survive demo persistence and export exact integer shares", (
   assert.equal(parseSavedTrips(JSON.stringify([t])), null);
   assert.equal(validMoneyExposure(t), false);
 });
+
+test("seeded valid mixed splits always settle to zero with no more transfers than source order", () => {
+  let seed = 0x012cafe;
+  const random = (max) =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) % max;
+  for (let trial = 0; trial < 120; trial++) {
+    const members = Array.from({ length: 2 + random(11) }, (_, i) => ({
+      id: "m" + i,
+    }));
+    const t = { members, expenses: [], payments: [] };
+    const expected = new Map(members.map(({ id }) => [id, 0]));
+    for (let i = 0, count = 1 + random(12); i < count; i++) {
+      const amount = 1 + random(1000),
+        payer = members[random(members.length)].id;
+      const people = members.filter(() => random(3) !== 0).map((m) => m.id);
+      if (!people.length) people.push(payer);
+      let remaining = amount;
+      const manual = random(2) === 0;
+      const shares = manual
+        ? people.map((_, index) => {
+            const value =
+              index === people.length - 1 ? remaining : random(remaining + 1);
+            remaining -= value;
+            return value;
+          })
+        : people.map(
+            (_, index) =>
+              Math.floor(amount / people.length) +
+              (index < amount % people.length ? 1 : 0),
+          );
+      t.expenses.push({ amount, payer, people, ...(manual ? { shares } : {}) });
+      expected.set(payer, expected.get(payer) + amount);
+      people.forEach((id, index) =>
+        expected.set(id, expected.get(id) - shares[index]),
+      );
+    }
+    // An independent source-order greedy counter on the reference net.
+    const legacy = [...expected.values()];
+    let legacyCount = 0;
+    for (let i = 0; i < legacy.length; i++)
+      for (let j = 0; j < legacy.length; j++) {
+        if (legacy[i] >= 0 || legacy[j] <= 0) continue;
+        const value = Math.min(-legacy[i], legacy[j]);
+        legacy[i] += value;
+        legacy[j] -= value;
+        legacyCount++;
+      }
+    assert.ok(
+      legacy.every((n) => n === 0),
+      "reference plan balances",
+    );
+    const plan = balances(t);
+    assert.ok(
+      plan.length <= legacyCount,
+      "optimized count never exceeds source order",
+    );
+    for (const { from, to, amount } of plan) {
+      assert.ok(Number.isSafeInteger(amount) && amount > 0);
+      assert.ok(expected.get(from) < 0 && expected.get(to) > 0);
+      assert.ok(amount <= -expected.get(from) && amount <= expected.get(to));
+      expected.set(from, expected.get(from) + amount);
+      expected.set(to, expected.get(to) - amount);
+    }
+    assert.ok(
+      [...expected.values()].every((n) => n === 0),
+      "every reference net is exactly zero",
+    );
+    t.payments.push(...plan);
+    assert.deepEqual(balances(t), []);
+    assert.ok(memberFinances(t).every((m) => m.net === 0n));
+  }
+});
