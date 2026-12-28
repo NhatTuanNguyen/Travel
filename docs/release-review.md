@@ -20,8 +20,17 @@ This guide assumes current main contains Phase 3 PR #2 and the staging project h
 | [#14](https://github.com/NhatTuanNguyen/Travel/pull/14) | Lazy screen/dialog loading and measured initial JS reduction | None |
 | [#15](https://github.com/NhatTuanNguyen/Travel/pull/15) | Album refresh, account isolation and preview focus | None |
 | [#16](https://github.com/NhatTuanNguyen/Travel/pull/16) | Production-mode browser tests, album access revocation | None |
+| [#17](https://github.com/NhatTuanNguyen/Travel/pull/17) | Upgrade regression with existing Phase 3 data and staging safeguards | None |
 
 Each new PR is based on the preceding feature branch, not main, so it shows its own changes. Merge #3 to main first, then retarget #4 to main (GitHub PR Edit base) and verify its diff; repeat in order. Use merge commits to preserve stack ancestry and keep dependent branches until reviewed, rather than squash each parent into an unrelated commit. Review SQL migrations and apply only the ones not yet applied, in numerical order, to `vivu-dev` before the corresponding app version is deployed. Existing Vercel Git integration may deploy after a merge; no new CI/CD configuration was added.
+
+## Upgrade from an existing Phase 3 project
+
+1. Back up the staging database using the project’s available backup/export method, and confirm a restore into a disposable database is possible. Do not experiment with production data.
+2. If 001–003 are already applied, **do not run them again**. Review and run only the not-yet-applied files 004–009, in numerical order, in SQL Editor. Each migration is transactional, but the six migrations are separate transactions.
+3. Optional read-only check before 009: run [phase3_upgrade_preflight.sql](../supabase/learning/phase3_upgrade_preflight.sql) on staging. Zero reported trips means the financial-exposure preflight passes; non-zero means review the identified staging records before 009. Never change historical amounts to bypass the constraint.
+4. If a migration fails, stop, record exactly which file and error failed, and verify the database state. Earlier successfully committed migrations remain applied. Fix the cause on a disposable copy; do not rerun the whole chain, use destructive resets, or run `phase2_rollback.sql` after 004+. That historical script is for learning the Phase 2 rollback only; it drops the relational schema and is not an upgrade rollback.
+5. Run the acceptance checks below using staging test accounts. The local `npm run test:db` now seeds real Phase 3 RPC data before applying 004–009, checks exact preservation of old documents/projection/membership/payment history after each migration, verifies old invite access and removal privacy, then verifies a new versioned edit and personal checklist.
 
 ## Environment
 
