@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_baseline:
-        description: 'I verified schema 001-009, backed up the database and want to record history only'
+        description: 'I verified schema 001-009 and understand this writes migration history only, not application SQL'
         type: boolean
         required: true
         default: false
