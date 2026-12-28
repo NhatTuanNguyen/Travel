@@ -15,6 +15,7 @@ import {
 import { Trip } from "./model";
 import { cover, People } from "./components/TripVisuals";
 import { statusOf, date } from "./lib/trips";
+import { parseFavoriteIds } from "./lib/local-cache";
 function range(t: Trip) {
   if (t.start === t.end) return date(t.start);
   return (
@@ -43,9 +44,9 @@ export function Dashboard({
   const [filter, setFilter] = useState("all");
   const [slide, setSlide] = useState(0);
   const storage = "vivu-saved-" + user;
-  const [saved, setSaved] = useState<string[]>(() =>
-    JSON.parse(localStorage.getItem(storage) || "[]"),
-  );
+  const [saved, setSaved] = useState<string[]>(() => {
+    try{return parseFavoriteIds(localStorage.getItem(storage));}catch{return [];}
+  });
   const t = trips[slide % trips.length];
   const route = (trip: Trip) =>
     "/trips/" +
@@ -192,7 +193,7 @@ export function Dashboard({
                     ? saved.filter((k) => k !== x.id)
                     : [...saved, x.id];
                   setSaved(list);
-                  localStorage.setItem(storage, JSON.stringify(list));
+                  try{localStorage.setItem(storage, JSON.stringify(list));}catch{/* Keep this session usable. */}
                 }}
               >
                 <Bookmark fill={marked ? "currentColor" : "none"} />

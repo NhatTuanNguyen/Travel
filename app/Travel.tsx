@@ -52,7 +52,7 @@ export default function Travel({ path }: { path: string[] }) {
     }
   };
   const warning = error && <p role="alert">{error}</p>;
-  if (!ready) return <main>Đang tải chuyến đi…</main>;
+  if (!ready) return <main className="auth auth-page" aria-busy="true"><section role="status">Đang tải chuyến đi…</section></main>;
 
   if (configuration.mode === "invalid" || loadFailed)
     return <main className="auth"><section><h1>ViVu</h1>{warning}

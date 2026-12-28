@@ -1,24 +1,11 @@
 import type { Trip } from "../model";
 import { PieChart, Pie, Cell } from "recharts";
-export const categories = [
-  "Ăn uống",
-  "Di chuyển",
-  "Lưu trú",
-  "Vui chơi",
-  "Khác",
-];
+import { expenseCategories, spendingTotals } from "../lib/spending";
+export const categories=expenseCategories;
 const palette = ["#129589", "#ff845f", "#6578bf", "#efbc58", "#a4b6b3"];
 export function Spending({ trip }: { trip: Trip }) {
-  const data = categories
-    .map((name, i) => ({
-      name,
-      color: palette[i],
-      value: trip.expenses
-        .filter((e) => (e.category || "Khác") === name)
-        .reduce((sum, e) => sum + e.amount, 0),
-    }))
-    .filter((x) => x.value);
-  const total = data.reduce((sum, x) => sum + x.value, 0);
+  const {totals,total}=spendingTotals(trip.expenses);
+  const data=categories.map((name,i)=>({name,color:palette[i],value:totals[name]})).filter(x=>x.value);
   const fmt = (n: number) => n.toLocaleString("vi-VN") + " ₫";
   return (
     <section className="summary">
@@ -28,6 +15,9 @@ export function Spending({ trip }: { trip: Trip }) {
           <>
             <progress value={total} max={trip.budget} />
             <p>Ngân sách {fmt(trip.budget)}</p>
+            <p className={total>trip.budget?"budget-over":"budget-left"}>
+              {total>trip.budget?"Vượt ngân sách ":"Còn lại "}{fmt(Math.abs(trip.budget-total))}
+            </p>
           </>
         )}
       </div>
