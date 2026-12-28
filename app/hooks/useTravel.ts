@@ -37,6 +37,12 @@ export function useTravel(root: string, id: string) {
   const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]),
     tripCache = useRef<Trip[]>([]);
+  const accountId = useRef("");
+  const lastFullList = useRef(0);
+  const [listReady, setListReady] = useState(false);
+  const [settledPath, setSettledPath] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const routeKey = root + ":" + (id ?? "");
   const [user, setUser] = useState(""),
     [who, setWho] = useState("Lan"),
     [avatar, setAvatar] = useState(""),
@@ -57,15 +63,15 @@ export function useTravel(root: string, id: string) {
 
   useEffect(() => {
     let cancelled = false,
-      loaded = false,
+      loaded = Boolean(accountId.current),
       failedInitial = false,
-      loadedUser = "";
+      loadedUser = accountId.current;
     let connection: SyncStatus = db ? "polling" : "demo";
     let debounce: ReturnType<typeof setTimeout> | undefined;
     let channel: ReturnType<NonNullable<typeof db>["channel"]> | null = null;
-    let fullRequested = 1,
+    let fullRequested = 0,
       fullCompleted = 0,
-      lastFullAt = 0;
+      lastFullAt = lastFullList.current;
     const currentTrip = root === "trips" && tripIdPattern.test(id ?? "");
     async function load(): Promise<AccountData | undefined> {
       if (configuration.mode === "invalid") throw Error(configuration.message);
@@ -86,8 +92,14 @@ export function useTravel(root: string, id: string) {
       )
         throw Error("Không thể kết nối dịch vụ đăng nhập.");
       const account = data.user;
-      if (!account) return;
-      let incoming: Trip[] = [],
+      if (cancelled || !account) return;
+      if (loadedUser && loadedUser !== account.id) {
+        // Never retain an earlier account's cache after identity changes.
+        clearAccount();
+        loaded = false;
+        setReady(false);
+      }
+      let incoming: Trip[] = tripCache.current,
         fullStamp: number | undefined;
       if (root !== "profile" && root !== "settings") {
         const full =
@@ -135,7 +147,14 @@ export function useTravel(root: string, id: string) {
     };
     const clearAccount = () => {
       loadedUser = "";
+      accountId.current = "";
+      lastFullList.current = 0;
+      lastFullAt = 0;
       tripCache.current = [];
+      setListReady(false);
+      setSettledPath("");
+      setRefreshError("");
+      loaded = false;
       setUser("");
       setAvatar("");
       setEmail("");
@@ -151,6 +170,7 @@ export function useTravel(root: string, id: string) {
           failedInitial = false;
         }
         loaded = true;
+        setRefreshError("");
         setReady(true);
         setLoadFailed(false);
         if (!data) {
@@ -161,8 +181,12 @@ export function useTravel(root: string, id: string) {
         if (data.fullStamp !== undefined) {
           fullCompleted = Math.max(fullCompleted, data.fullStamp);
           lastFullAt = Date.now();
+          lastFullList.current = lastFullAt;
         }
         loadedUser = data.user;
+        accountId.current = data.user;
+        setSettledPath(routeKey);
+        if (data.fullStamp !== undefined || !db) setListReady(true);
         setUser(data.user);
         setWho(data.name);
         setAvatar(data.avatar);
@@ -185,7 +209,14 @@ export function useTravel(root: string, id: string) {
           setError(e.message);
           return;
         }
-        if (loaded) return;
+        if (loaded) {
+          // Keep the verified view usable on a temporary network error,
+          // but do not misreport an uncached destination as missing.
+          setRefreshError(
+            e instanceof Error ? e.message : "Không thể tải chuyến đi.",
+          );
+          return;
+        }
         failedInitial = true;
         setLoadFailed(true);
         setError(e instanceof Error ? e.message : "Không thể tải chuyến đi.");
@@ -268,7 +299,7 @@ export function useTravel(root: string, id: string) {
       subscription?.unsubscribe();
       stopChannel();
     };
-  }, [root, id]);
+  }, [root, id, routeKey]);
   async function run(work: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
@@ -285,6 +316,11 @@ export function useTravel(root: string, id: string) {
       refresher.current?.endMutation();
     }
   }
+  function forgetTrip(id: string) {
+    const updated = tripCache.current.filter((trip) => trip.id !== id);
+    tripCache.current = updated;
+    setTrips(updated);
+  }
   async function save(data: Trip, create = false) {
     const updated = await persistTrip(tripCache.current, data, create);
     tripCache.current = updated;
@@ -298,6 +334,11 @@ export function useTravel(root: string, id: string) {
     avatar,
     email,
     ready,
+    routeReady: settledPath === routeKey,
+    listReady,
+    refreshError,
+    retry: () => void refresher.current?.refresh(),
+    forgetTrip,
     error,
     loadFailed,
     setError,

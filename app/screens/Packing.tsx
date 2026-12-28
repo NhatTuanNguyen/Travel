@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TravelLink as Link } from "../components/TravelLink";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,

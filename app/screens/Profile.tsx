@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TravelLink as Link } from "../components/TravelLink";
 import {InstallHint} from "../components/InstallHint";
 import { db } from "../lib/storage";
 import { avatars } from "../lib/supabase/auth-flow";
@@ -25,7 +25,7 @@ export function Profile({ name, email, avatar, run, busy, settings }: {
           if (selected && !avatars.some(a => a === selected)) throw Error("Avatar không hợp lệ.");
           const { error } = await db!.auth.updateUser({ data: { display_name: displayName, vivu_avatar: selected } });
           if (error) throw Error("Không thể cập nhật hồ sơ.");
-          location.reload();
+          // run() already revalidates the authenticated profile in the background.
         });
       }}>
         <label>Tên hiển thị<input name="name" defaultValue={name} required maxLength={80} /></label>

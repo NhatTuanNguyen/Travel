@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Link from "next/link";
+import { TravelLink as Link } from "./components/TravelLink";
 import {
   Search,
   Plus,
