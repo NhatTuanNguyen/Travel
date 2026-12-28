@@ -2,6 +2,7 @@
 // Requires the same isolated test dependency as supabase/tests/phase2.mjs.
 // On a real Supabase project, regenerate with the official CLI (see docs).
 import { readFile, writeFile } from "node:fs/promises";
+import { listMigrationFiles } from "../../scripts/migration-files.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -34,7 +35,7 @@ try {
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
   `);
-  for (const file of ["001_travel.sql", "002_legacy_payment_guard.sql", "003_relational_shadow.sql", "004_rest_operations.sql", "005_authorization.sql", "006_realtime.sql", "007_pose_album.sql", "008_packing_checklist.sql", "009_integrity_hardening.sql"]) {
+  for (const file of await listMigrationFiles()) {
     await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
   }
   const { rows: columns } = await db.query(`
