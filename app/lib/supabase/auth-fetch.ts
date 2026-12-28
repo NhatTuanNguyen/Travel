@@ -69,6 +69,10 @@ export function createAuthDeadlineFetch(
         : init?.signal;
     return fetcher(input, {
       ...init,
+      // Auth data is identity-sensitive and can change independently of the
+      // access token (e.g. profile names or account revocation). Never read
+      // cached user responses in the browser or Next.js server fetch cache.
+      cache: "no-store",
       signal: requestSignal(timeoutMs, inherited),
     });
   };

@@ -67,7 +67,14 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     .getByRole("textbox", { name: "Tên chuyến đi" })
     .fill("Đà Lạt navigation");
   await dialog.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
+  const created = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/trips" && response.request().method() === "POST",
+  );
   await dialog.getByRole("button", { name: "Lưu", exact: true }).click();
+  const createdResponse = await created;
+  expect(createdResponse.status()).toBe(201);
+  const createdTrip = (await createdResponse.json()).data;
+  expect(createdTrip.members).toContainEqual({ id: createdTrip.owner, name: "Nhật Tuấn Nguyễn" });
   await expect(page).toHaveURL(/\/itinerary$/);
   await expect(
     page.getByRole("heading", { name: "Lịch trình", exact: true }),
