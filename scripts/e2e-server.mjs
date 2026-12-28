@@ -46,7 +46,7 @@ const asUser=(email,work)=>db.transaction(async tx=>{
   return work(tx);
 });
 const mock=createServer(async(req,res)=>{
-  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin"};
+  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin","x-supabase-api-version":"2024-01-01","access-control-expose-headers":"x-supabase-api-version"};
   const send=(status,body)=>{res.writeHead(status,headers);res.end(JSON.stringify(body));};
   if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
   try{
