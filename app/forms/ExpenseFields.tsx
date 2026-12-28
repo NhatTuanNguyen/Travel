@@ -56,7 +56,7 @@ export function ExpenseFields({
           type="number"
           required
           min="1"
-          max="999999999999"
+          max={Number.MAX_SAFE_INTEGER}
           defaultValue={cost?.amount}
           onChange={(e) => setAmount(Number(e.target.value))}
         />

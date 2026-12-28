@@ -95,7 +95,10 @@ export function useTravel(root: string, id: string) {
       });
       if (
         error &&
-        (error.status === 0 || error.status >= 500 || error.status === 429)
+        (error.status === undefined ||
+          error.status === 0 ||
+          error.status >= 500 ||
+          error.status === 429)
       )
         throw Error("Không thể kết nối dịch vụ đăng nhập.");
       const account = data.user;

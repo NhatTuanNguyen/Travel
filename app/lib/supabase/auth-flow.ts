@@ -16,6 +16,8 @@ export function loginPath(next?: string | null, error?: string) {
 export function authErrorMessage(error: { code?: string; status?: number; message?: string }) {
   if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit" || error.status === 429)
     return "Bạn đã đạt giới hạn gửi mã. Nếu dùng email mặc định của Supabase, hãy đợi khoảng 1 giờ hoặc đăng nhập Google.";
+  if (error.status === 0 || (error.status !== undefined && error.status >= 500))
+    return "Kết nối bị gián đoạn. Chưa thể xác nhận kết quả yêu cầu. Hãy kiểm tra kết nối và email trước khi thử lại.";
   if (error.code === "otp_expired" || error.code === "invalid_token")
     return "Mã không hợp lệ hoặc đã hết hạn. Hãy kiểm tra mã hoặc yêu cầu mã mới.";
   if (error.code === "email_address_not_authorized")
@@ -51,8 +53,12 @@ export function passwordAuthErrorMessage(
     return authErrorMessage(error);
   if (error.code === "over_request_rate_limit" || error.status === 429)
     return "Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng thử lại sau.";
-  if (error.status === 0 || (error.status !== undefined && error.status >= 500))
-    return "Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.";
+  if (error.status === 0 || (error.status !== undefined && error.status >= 500)) {
+    if (action === "reset")
+      return "Kết nối bị gián đoạn. Chưa thể xác nhận mật khẩu đã đổi. Hãy thử đăng nhập bằng mật khẩu mới hoặc yêu cầu mã đặt lại mới.";
+    if (action === "signup") return authErrorMessage(error);
+    return "Kết nối đăng nhập bị gián đoạn. Chưa thể xác nhận kết quả, vui lòng thử lại.";
+  }
   if (action === "signin")
     return "Email hoặc mật khẩu không đúng, hoặc tài khoản chưa được xác nhận.";
   if (error.code === "weak_password" || error.code === "validation_failed")

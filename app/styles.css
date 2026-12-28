@@ -1,8 +1,8 @@
 @import "tailwindcss";
 :root {
-  --teal: #087f74;
+  --teal: #07776d;
   --line: #e7ebef;
-  --gray: #677585;
+  --gray: #5f6d7d;
   --ink: #192b38;
 }
 body {
@@ -857,7 +857,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   body:has(.export-document) main{padding:0;margin:0;max-width:none;}
   body:has(.export-document) .trip-export-panel{display:block;border:0;padding:0;}
   .export-document{border:0;border-radius:0;padding:0;color:#000;print-color-adjust:exact;}
-  .export-document header{border-color:#087f74;}
+  .export-document header{border-color:#07776d;}
   .export-document h1{font-size:24pt;}
   .export-day,.export-finance{break-inside:auto;}
   .export-day h2,.export-finance h2{break-after:avoid;}

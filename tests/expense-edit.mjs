@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expensePeopleOrder, withExpense } from "../app/lib/editTrip.ts";
+import { expensePeopleOrder, tripFromForm, withExpense } from "../app/lib/editTrip.ts";
 import {
   expenseCategories,
   expenseCategoryOptions,
@@ -47,4 +47,20 @@ test("expense category options preserve noncanonical historical values", () => {
     "Phí tham quan",
   ]);
   assert.deepEqual(expenseCategoryOptions(""), [...expenseCategories, ""]);
+});
+
+
+test("trip budget accepts safe whole VND and rejects invalid local input", () => {
+  const trip = samples()[0];
+  const form = new FormData();
+  for (const field of ["name", "place", "start", "end", "cover"])
+    form.set(field, trip[field] ?? "");
+  form.set("budget", String(Number.MAX_SAFE_INTEGER));
+  assert.equal(tripFromForm(form, "Lan", "Lan", trip).budget, Number.MAX_SAFE_INTEGER);
+  form.set("budget", "");
+  assert.equal(tripFromForm(form, "Lan", "Lan").budget, 0);
+  for (const amount of ["-1", "1.5", "9007199254740992", "Infinity", "abc"]) {
+    form.set("budget", amount);
+    assert.throws(() => tripFromForm(form, "Lan", "Lan"), /Ngân sách/);
+  }
 });

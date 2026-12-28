@@ -127,9 +127,9 @@ test("Today defaults to today and title edits preserve historical split and cate
     .click();
   const form = page.getByRole("dialog");
   await expect(form.getByRole("checkbox").first()).toHaveAccessibleName("Minh");
-  await expect(form.getByLabel("Danh mục", { exact: true })).toHaveValue(
-    "Phí tham quan",
-  );
+  await expect(
+    form.getByRole("combobox", { name: "Danh mục", exact: true }),
+  ).toHaveValue("Phí tham quan");
   await expect(
     form.getByText("50 ₫ mỗi người · 1 người đầu thêm 1 ₫"),
   ).toBeVisible();

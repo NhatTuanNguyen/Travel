@@ -41,3 +41,12 @@ test("password validation and auth errors do not reveal existing accounts", () =
   assert.match(passwordAuthErrorMessage({ status: 429 }, "signin"), /quá nhiều/);
   assert.doesNotMatch(passwordAuthErrorMessage({ message: "sensitive internal error" }, "reset"), /sensitive/);
 });
+
+test("uncertain auth transport failures never imply an account or password change was committed", () => {
+  const network = { status: 0, message: "private provider error" };
+  assert.match(authErrorMessage(network), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "signin"), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "signup"), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "reset"), /Chưa thể xác nhận mật khẩu đã đổi/);
+  assert.doesNotMatch(authErrorMessage(network), /private provider/);
+});

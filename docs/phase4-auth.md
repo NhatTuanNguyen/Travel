@@ -9,6 +9,7 @@
 - The invitation destination survives password, signup/confirmation, recovery, OTP and Google. An allowlist rejects external redirects. Email-link/Google return paths are kept in a short-lived same-origin cookie, not a provider URL.
 - Profile display name and a preset emoji avatar are stored in the user's Supabase Auth metadata, not in the read-only relational projection. This changes the label for future trips/joins, not historical trip member names. Do not use editable user metadata for permissions. The existing relational profile remains a projection; a durable profile-table write API can be considered when cutting over the database.
 - Local-only logout, expired/invalid session redirects and no-store auth responses. Demo mode remains available without Supabase.
+- Browser Auth HTTP calls have a 30-second per-request deadline, including the response body; the native fetch is cancelled so a late provider response cannot create local session state. A timeout means the remote result is unknown, not a definite rollback. ViVu does not replay auth writes automatically; Supabase SDK refresh behavior remains intact. Non-auth storage, PostgREST, Realtime and server-side callback/proxy behavior are unchanged.
 
 ## Configure hosted project
 
@@ -54,3 +55,5 @@ Staging manual checklist:
 - Check Google only after step 4 above; custom SMTP and Google Cloud credentials are not created by this phase.
 
 No hosted migrations or new Vercel secrets are required for native email/password. The Supabase Email provider, confirmation/recovery templates, redirect allowlist and mail delivery settings are hosted configuration; they cannot be validated by the local mock tests.
+
+Server Auth HTTP request cũng có deadline 15 giây ở proxy, REST và callback; lỗi transport hoặc 429 khi kiểm tra phiên ở proxy/API không bị coi là phiên đăng nhập đã hết hạn. Đây là deadline từng request, không phải thời hạn tổng của toàn bộ chuỗi refresh SDK.

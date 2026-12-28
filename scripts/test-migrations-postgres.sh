@@ -53,6 +53,34 @@ psql "$db_url" -At -v ON_ERROR_STOP=1 -c "SELECT doc FROM public.trips;" > "$tmp
 node "$repo/scripts/migration-files.mjs" "$tmp/before.csv" > "$tmp/pending.txt"
 echo "Pending migration files on disposable fixture:"
 cat "$tmp/pending.txt"
+# Active writers must not be held indefinitely waiting for a migration lock.
+# Hold a conflicting fixture-only lock in a second connection, prove the
+# migration aborts after its local lock timeout, and release the fixture lock.
+PGAPPNAME=vivu_ci_lock_holder psql "$db_url" -v ON_ERROR_STOP=1 -c "BEGIN; LOCK TABLE public.trips IN ROW EXCLUSIVE MODE; SELECT pg_sleep(60); ROLLBACK;" > "$tmp/lock-holder.log" 2>&1 &
+lock_pid=$!
+release_fixture_lock() {
+  psql "$db_url" -At -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname=current_database() AND application_name='vivu_ci_lock_holder' AND pid<>pg_backend_pid();" >/dev/null
+  wait "$lock_pid" || true
+}
+locked=false
+for _ in {1..30}; do
+  if [ "$(psql "$db_url" -At -v ON_ERROR_STOP=1 -c "SELECT EXISTS(SELECT FROM pg_locks WHERE relation='public.trips'::regclass AND mode='RowExclusiveLock' AND granted AND pid<>pg_backend_pid());")" = "t" ]; then
+    locked=true; break
+  fi
+  sleep 0.2
+done
+if [ "$locked" != true ]; then release_fixture_lock; echo "Fixture lock not acquired"; exit 1; fi
+if (cd "$tmp/full" && supabase db push --remote="$db_url" --yes --skip-vault) > "$tmp/lock-timeout.log" 2>&1; then
+  release_fixture_lock
+  cat "$tmp/lock-timeout.log"
+  echo "Expected 010 to time out on a conflicting lock"; exit 1
+fi
+release_fixture_lock
+cat "$tmp/lock-timeout.log"
+grep -Eqi "lock timeout|55P03" "$tmp/lock-timeout.log" || { echo "Expected PostgreSQL lock-timeout error"; exit 1; }
+if [ "$(psql "$db_url" -At -v ON_ERROR_STOP=1 -c "SELECT NOT EXISTS(SELECT FROM information_schema.columns WHERE table_schema='vivu' AND table_name='activities' AND column_name='place_name') AND NOT EXISTS(SELECT FROM supabase_migrations.schema_migrations WHERE version='010');")" != "t" ]; then
+  echo "010 left schema/history after lock timeout"; exit 1
+fi
 # Simulate the history INSERT failing after otherwise valid SQL. The CLI must
 # roll back each NEW migration with its history record (no manual COMMIT).
 psql "$db_url" -v ON_ERROR_STOP=1 -c "ALTER TABLE supabase_migrations.schema_migrations ADD CONSTRAINT fixture_block_010 CHECK (version <> '010');"

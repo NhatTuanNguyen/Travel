@@ -8,15 +8,16 @@
 | --- | --- | --- |
 | P0 | Dữ liệu JSON chưa được kiểm tra đầy đủ khi gọi RPC trực tiếp | Guard ở PostgreSQL kiểm tra kiểu, kích thước, ID trùng; không thay đổi nội dung tài liệu cũ. Tăng bảo vệ cả khi bỏ qua REST. |
 | P0 | Migration SQL có transaction riêng có thể ghi schema trước history | Migration 010–011 dùng transaction của Supabase CLI; CI chạy thử PostgreSQL 17 thật và làm lỗi ghi history để kiểm tra rollback. |
-| P0 | Khi sửa khoản chi lẻ, thứ tự thành viên đổi có thể phân bổ sai 1₫ | Giữ thứ tự người chia cũ; người mới thêm sau; bảo toàn danh mục cũ không nằm trong danh sách preset. |
-| P1 | Đăng nhập không cần username riêng | Email/mật khẩu là lựa chọn chính; đăng ký, xác nhận email, khôi phục mật khẩu; Google và mã OTP ở bên dưới. Không tự tạo bảng hoặc hash password; sử dụng Supabase Auth và phiên hiện tại. |
+| P0 | Khi sửa khoản chi lẻ, thứ tự thành viên đổi có thể phân bổ sai 1₫ | Giữ thứ tự người chia cũ; người mới thêm sau; bảo toàn danh mục cũ không nằm trong danh sách preset. Đồng bộ giới hạn VND chính xác giữa form và backend. |
+| P1 | Đăng nhập không cần username riêng | Email/mật khẩu là lựa chọn chính; đăng ký, xác nhận email, khôi phục mật khẩu; Google và mã OTP ở bên dưới. Không tự tạo bảng hoặc hash password; sử dụng Supabase Auth và phiên hiện tại. Mỗi browser Auth HTTP request có deadline 30 giây kể cả body; server Auth HTTP request 15 giây (proxy/API/callback); timeout và rate-limit ở kiểm tra phiên proxy/API được phân biệt với hết phiên. Không báo login thành công khi timeout, không tự gửi lại password/OTP. |
 | P1 | Hoạt động cần tên địa điểm riêng | `placeName` tùy chọn, địa chỉ/link bản đồ giữ độc lập; dữ liệu cũ vẫn hiển thị đúng, hỗ trợ sửa, export và tìm địa điểm. |
 | P1 | Tạo hoạt động từ tab Hôm nay có thể giữ ngày đã chọn trước đó | Mặc định ngày hôm nay nếu nằm trong chuyến đi; vẫn giới hạn khoảng ngày hợp lệ. |
-| P1 | Mạng chậm hoặc mất phản hồi ghi khiến UI chờ hoặc người dùng ghi lặp | Giới hạn thời gian đọc/ghi API; giữ dữ liệu đã xác nhận; hiển thị lỗi, kiểm tra lại server khi không chắc ghi đã thành công; không tự retry ghi. |
+| P1 | Mạng chậm hoặc mất phản hồi ghi khiến UI chờ hoặc người dùng ghi lặp | Giới hạn thời gian đọc/ghi API; giữ dữ liệu đã xác nhận; hiển thị lỗi, kiểm tra lại server khi không chắc ghi đã thành công (timeout, gateway 5xx, phản hồi sai schema/version); không tự retry ghi. |
 | P1 | Checklist tải lỗi nhưng trông giống danh sách trống | Phân biệt đang tải / lỗi / rỗng; retry đọc; giữ danh sách cũ khi refresh lỗi; khóa chỉnh sửa nếu lần ghi trước chưa xác nhận. |
 | P1 | Camera/album mất ảnh chưa lưu, lỗi thumbnail làm chậm danh sách | Cảnh báo ảnh chưa lưu, chặn điều hướng lúc upload; preview có retry, giới hạn concurrency/thời gian tải thumbnail, phân trang IndexedDB bảo toàn ảnh cũ. |
 | P1 | Gợi ý hành lý/ thời tiết suy đoán không đúng | Phân biệt Điện Biên/Biên Hòa với biển; thời tiết chỉ cho địa điểm được hỗ trợ, kiểm tra response/đơn vị/giờ dữ liệu và không hiển thị giá trị bịa khi lỗi. |
 | P1 | HTTP header còn thiếu bảo vệ | Chặn nhúng trang, hạn chế base/object, no-referrer tại callback Auth, nosniff, chính sách quyền camera/mic; không tuyên bố đã có CSP nghiêm ngặt đầy đủ. |
+| P2 | Chữ phụ và nút teal nhạt có tỷ lệ tương phản dưới 4,5:1 | Điều chỉnh hai color token, giữ thiết kế hiện tại; kiểm tra lại các trang và dialog ở viewport mobile. |
 | P2 | Ảnh hero lớn, truy vấn danh sách chuyến còn tốn chi phí | Nén 2 ảnh JPEG khoảng 417 KB tổng; truy vấn qua index thành viên đang hoạt động, giữ kiểm tra quyền; cache thời tiết 10 phút và gom request trùng. |
 | P2 | Tài liệu chưa có ảnh màn hình mới | Cập nhật ảnh thật giao diện mobile của login, signup, recovery, OTP, form hoạt động; cập nhật hướng dẫn tiếng Việt và UAT. |
 
@@ -28,11 +29,14 @@ Nếu thêm AI sau này, người dùng cần duyệt phạm vi và chi phí tr�
 
 ## 3. Kiểm thử và đo lường
 
-- PR CI: lint, unit, kiểm thử DB PGlite (migrations từ baseline, permissions/RLS, duplicate IDs, dữ liệu cũ, generated types), production build, demo camera/album và production Playwright với fixture Auth/DB/Storage tại localhost. Các test mới mô phỏng mất response sau khi đã commit, API timeout, quyền bị thu hồi, thời tiết lỗi, password signup/recovery, thao tác ngày hôm nay và chi phí lẻ.
+- PR CI: lint, unit, kiểm thử DB PGlite (migrations từ baseline, permissions/RLS, duplicate IDs, dữ liệu cũ, generated types), production build, demo camera/album và production Playwright với fixture Auth/DB/Storage tại localhost. Các test mới mô phỏng mất response sau khi đã commit, API timeout, quyền bị thu hồi, thời tiết lỗi, password signup/recovery, Auth body/headers bị kẹt, thao tác ngày hôm nay và chi phí lẻ.
 - Job PostgreSQL 17 + Supabase CLI 3.8.0 dùng database dùng một lần: áp dụng 001–009, xác nhận rollback schema và history khi cố ý lỗi ở migration 010 và 011, retry thành công, giữ nguyên JSON mẫu và kiểm tra history/dry-run. Không cần secrets production.
 - Benchmark PGlite tổng hợp (2.500 chuyến, 10.000 membership, 12 hoạt động/chuyến): median truy vấn danh sách mẫu 52,654 ms → 20,620 ms (~2,55 lần). Không suy rộng thành latency production; cần đo trên staging với dữ liệu đại diện.
+- Đo bundle dashboard demo trên Chromium mobile 390×844 bằng `npm run measure:bundle` (cold session, chờ tải trước màn lịch trình): baseline 229.318 → bản tích hợp 231.821 bytes JS nén (+2.503 bytes, +1,09%); 10 scripts ở cả hai. Đây là chi phí nhỏ của các kiểm tra mới, không phải giảm JS ban đầu.
 - Hai ảnh `dalat.jpg` và `clouds.jpg`: tổng 773.107 → 356.289 bytes (giảm khoảng 54%). Không đồng nghĩa toàn bộ trang tải nhanh hơn 54%.
 - `npm audit` không báo advisory đã biết trong lockfile khi kiểm tra. Đây không thay thế review quyền, secret, cấu hình dịch vụ và kiểm thử thực tế.
+- Kiểm tra responsive demo 10 route (dashboard, 5 tab, checklist, summary, profile/settings) × 4 viewport 320, 390, 768 và 1280 px: 40 màn hình không có horizontal overflow toàn trang hoặc JavaScript page error. Xem ảnh màn hình login và hoạt động riêng trong user guide.
+- Kiểm tra tự động axe-core theo các tag WCAG 2.0/2.1 A/AA trên 10 route demo + 3 dialog (13 trạng thái): trước sửa có 58 node báo tương phản thấp; sau điều chỉnh token không còn violation tự động phát hiện ở 13 trạng thái. Vẫn có một số mục cần review thủ công; không khẳng định compliance WCAG đầy đủ.
 - Browser fixture/chromium không xác minh Safari iOS thật, Chrome Android thật, email/Google/Storage/Realtime hosted, hoặc tốc độ mạng của người dùng production.
 
 ## 4. Trước khi release
@@ -49,6 +53,8 @@ Nếu thêm AI sau này, người dùng cần duyệt phạm vi và chi phí tr�
 
 **P1 — QA thực tế:** đo LCP/INP và latency trên mạng di động, Realtime giữa hai thiết bị, camera permissions/pinch/rotate/Share trên iOS/Android, lỗi mạng kéo dài và session expiry. Chú ý request ghi mà mất kết nối vẫn có thể đã chạy phía server; hộp thoại phải yêu cầu kiểm tra lại dữ liệu thay vì nhấn lưu liên tục. Không thể bảo đảm bắt mọi thao tác Back của trình duyệt khi ảnh chưa lưu.
 
+**P1 — Chi phí/hiệu năng album:** thumbnail hiện được tạo tại thiết bị từ blob ảnh gốc, tải theo viewport và tuần tự để giảm RAM nhưng vẫn tốn bandwidth đọc ảnh gốc. Đánh giá trên staging việc tạo thumbnail 480px khi capture và lưu object riêng tư (hoặc image transform được hỗ trợ), ước lượng storage/egress và policy xóa/thu hồi quyền trước khi đổi cấu trúc. Không thay đổi bucket hiện tại trong đợt này. Đo tần suất polling/Realtime, Auth/API latency thực tế trước khi giảm fallback refresh hoặc đổi cách xác thực; tránh đổi trade-off độ tin cậy/bảo mật chỉ để giảm request.
+
 **P1 — Bộ lịch offline:** đầu tiên xuất HTML di động hoặc TXT/PDF sạch, sau đó cân nhắc PWA opt-in lưu lịch trình, địa chỉ và ghi chú có chọn lọc. Không tự cache hóa đơn, thành viên và ảnh riêng tư; có xóa offline khi đăng xuất và thông báo thời điểm đồng bộ. Đề xuất ưu tiên hơn chức năng AI vì có ích ngay với khách đi du lịch, không phát sinh phí inference.
 
 **P1 — Trợ lý lịch trình có kiểm chứng:** lập bản nháp tối ưu thứ tự/thời gian từ các hoạt động đã có, đánh dấu giả định, xác nhận trước khi ghi. Chưa chọn provider/hạn mức chi phí.
@@ -57,4 +63,4 @@ Nếu thêm AI sau này, người dùng cần duyệt phạm vi và chi phí tr�
 
 **P2 — OCR hóa đơn:** ảnh → bản nháp số tiền/ngày/danh mục; xác nhận và kiểm tra trùng trước khi lưu. Cần quy định lưu/xóa ảnh và kiểm soát quyền trước khi thực hiện.
 
-Các tính năng mới, thay đổi kiến trúc hoặc giao diện lớn ở mục 5 phải được người dùng duyệt plan/mockup trước. Các bản phác thảo offline + trợ lý lịch trình được gửi riêng để review.
+Xem [plan triển khai và acceptance chi tiết](product-roadmap-proposals-vi.md). Các tính năng mới, thay đổi kiến trúc hoặc giao diện lớn ở mục 5 phải được người dùng duyệt plan/mockup trước. Các bản phác thảo offline + trợ lý lịch trình được gửi riêng để review.

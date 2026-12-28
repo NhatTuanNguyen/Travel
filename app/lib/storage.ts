@@ -30,6 +30,8 @@ export class ApiRequestError extends Error {
     this.status = status;
   }
 }
+const UNCERTAIN_MUTATION =
+  "Chưa xác nhận được kết quả lưu. Thao tác có thể đã thành công. Vui lòng kiểm tra dữ liệu trước khi thử lại.";
 async function requestApi<T>(
   path: string,
   method = "GET",
@@ -51,7 +53,10 @@ async function requestApi<T>(
   });
   if (
     error &&
-    (error.status === 0 || error.status >= 500 || error.status === 429)
+    (error.status === undefined ||
+      error.status === 0 ||
+      error.status >= 500 ||
+      error.status === 429)
   )
     throw new ApiRequestError(503, "Không thể kết nối dịch vụ đăng nhập.");
   if (error || !session?.access_token)
@@ -79,15 +84,15 @@ async function requestApi<T>(
     },
     reading ? READ_DEADLINE_MS : WRITE_DEADLINE_MS,
   ).catch((error) => {
-    if (!reading)
-      throw Error(
-        "Chưa xác nhận được kết quả lưu. Thao tác có thể đã thành công. Vui lòng kiểm tra dữ liệu trước khi thử lại.",
-      );
+    if (!reading) throw Error(UNCERTAIN_MUTATION);
     if (error instanceof RequestDeadlineError)
       throw Error("Máy chủ phản hồi quá lâu. Vui lòng thử lại.");
     throw Error("Không thể kết nối máy chủ. Vui lòng thử lại.");
   });
   if (res.status === 304 && cached) return cached.value;
+  // A gateway/server failure may happen after the database has committed.
+  // Do not give an ordinary retry message for a write with an unknown outcome.
+  if (!reading && res.status >= 500) throw Error(UNCERTAIN_MUTATION);
   if (!res.ok)
     throw new ApiRequestError(
       res.status,
@@ -101,7 +106,9 @@ async function requestApi<T>(
     Array.isArray(result) ||
     !Object.hasOwn(result, "data")
   )
-    throw Error("Phản hồi máy chủ không hợp lệ.");
+    throw Error(
+      reading ? "Phản hồi máy chủ không hợp lệ." : UNCERTAIN_MUTATION,
+    );
   return result.data as T;
 }
 export async function api<Op extends TravelOperation>(
@@ -204,6 +211,16 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false) {
       mutation.body,
       mutation.version,
     );
+    if (
+      !updated ||
+      updated.id !== data.id ||
+      updated.version !== (create ? 0 : data.version + 1) ||
+      !Array.isArray(updated.members) ||
+      !Array.isArray(updated.events) ||
+      !Array.isArray(updated.expenses) ||
+      !Array.isArray(updated.payments)
+    )
+      throw Error(UNCERTAIN_MUTATION);
   } else updated = { ...data, version: data.version + Number(!create) };
   const list = db ? trips : readDemo();
   if (

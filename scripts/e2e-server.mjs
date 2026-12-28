@@ -15,6 +15,8 @@ const accounts=new Map([
   ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
   ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
   ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
+  ["server-stall@example.invalid",{id:"00000000-0000-4000-8000-000000000205",name:"Server stall"}],
+  ["server-rate@example.invalid",{id:"00000000-0000-4000-8000-000000000206",name:"Server rate"}],
   ["recover@example.invalid",{id:"00000000-0000-4000-8000-000000000204",name:"Phục hồi",password:"Fixture-Old-Password!"}],
 ]);
 const userFor=(email,a)=>({id:a.id,email,aud:"authenticated",role:"authenticated",app_metadata:{provider:"email"},user_metadata:{display_name:a.name},created_at:"2026-01-01T00:00:00Z",email_confirmed_at:a.confirmed===false?null:"2026-01-01T00:00:00Z"});
@@ -101,6 +103,13 @@ const mock=createServer(async(req,res)=>{
     }
     if(!email)return send(401,{code:"bad_jwt",message:"Missing fixture session"});
     if(url.pathname==="/auth/v1/user"){
+      // Only synthetic identities simulate Auth server failures. A partial
+      // response body tests server-side abort, not just delayed headers.
+      if(req.method==="GET" && email==="server-stall@example.invalid"){
+        res.writeHead(200,headers);res.write("{");return;
+      }
+      if(req.method==="GET" && email==="server-rate@example.invalid")
+        return send(429,{code:"over_request_rate_limit",message:"Fixture rate limit"});
       const account=accounts.get(email);
       if(req.method==="PUT"){
         if(body.data?.display_name)account.name=body.data.display_name;

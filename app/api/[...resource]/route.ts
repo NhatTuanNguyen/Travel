@@ -29,7 +29,7 @@ async function route(request: Request, { params }: Ctx) {
   try {
     const db = createBearerClient(config, token);
     const { data, error } = await db.auth.getUser(token);
-    if (error && (error.status === 0 || error.status >= 500))
+    if (error && (error.status === undefined || error.status === 0 || error.status >= 500))
       return json({ error: "Không thể kết nối Supabase Auth." }, 503);
     if (error?.status === 429)
       return json({ error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." }, 429);

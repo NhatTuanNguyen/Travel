@@ -14,13 +14,16 @@ export function tripFromForm(
   who: string,
   trip?: Trip,
 ): Trip {
+  const budget = Number(form.get("budget"));
+  if (!Number.isSafeInteger(budget) || budget < 0)
+    throw Error("Ngân sách phải là số nguyên không âm trong giới hạn an toàn.");
   const values = {
     name: requiredName(form),
     place: field(form, "place"),
     start: field(form, "start"),
     end: field(form, "end"),
     cover: field(form, "cover"),
-    budget: Number(form.get("budget")),
+    budget,
   };
   if (trip) return { ...trip, ...values };
   return {

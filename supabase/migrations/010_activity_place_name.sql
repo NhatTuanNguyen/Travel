@@ -1,6 +1,8 @@
 -- Optional venue name. Existing place strings may be either names, addresses
 -- or map links: preserve them and do not guess/backfill a venue from them.
 -- Supabase CLI runs statements and records the migration in one implicit transaction.
+-- Fail safely if active traffic holds a conflicting lock; retry in a quiet window.
+set local lock_timeout = '5s';
 do $$ begin lock table public.trips in share row exclusive mode; end $$;
 alter table vivu.activities add column place_name text
   check (place_name is null or char_length(btrim(place_name)) between 1 and 120);

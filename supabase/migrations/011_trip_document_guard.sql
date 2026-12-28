@@ -4,6 +4,8 @@
 -- Do not rewrite existing documents. Leave unchanged historical fields alone
 -- so legitimate edits/removals can repair them incrementally.
 -- Supabase CLI runs statements and records the migration in one implicit transaction.
+-- Fail safely if active traffic holds a conflicting lock; retry in a quiet window.
+set local lock_timeout = '5s';
 
 create function vivu.assert_changed_trip_field(
   p_next jsonb, p_prev jsonb, p_key text, p_kind text,

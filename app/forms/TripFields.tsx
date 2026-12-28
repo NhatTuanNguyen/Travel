@@ -15,6 +15,7 @@ export function TripFields({ trip: t, today }: { trip?: Trip; today: string }) {
           name="budget"
           type="number"
           min="0"
+          max={Number.MAX_SAFE_INTEGER}
           defaultValue={t?.budget || ""}
         />
       </label>
