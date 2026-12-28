@@ -7,7 +7,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { db } from "../lib/supabase/browser";
-import { getPacking, savePacking } from "../lib/packing/client";
+import {
+  getPacking,
+  PackingWriteUncertainError,
+  savePacking,
+} from "../lib/packing/client";
 import {
   packingCategories,
   packingSuggestions,
@@ -29,10 +33,12 @@ export function Packing({
     [loading, setLoading] = useState(true),
     [loaded, setLoaded] = useState(false),
     [loadError, setLoadError] = useState(""),
+    [needsReload, setNeedsReload] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [filter, setFilter] = useState<"all" | "todo">("all");
   const pending = useRef(false),
+    uncertainWrite = useRef(false),
     mounted = useRef(true),
     requestEpoch = useRef(0),
     retryLoad = useRef<(() => void) | null>(null);
@@ -50,6 +56,11 @@ export function Packing({
           setLoaded(true);
           setItems(result);
           setLoadError("");
+          if (uncertainWrite.current) {
+            uncertainWrite.current = false;
+            setNeedsReload(false);
+            setError("");
+          }
         }
       } catch (e) {
         if (!cancelled && epoch === requestEpoch.current)
@@ -62,7 +73,7 @@ export function Packing({
     }
     const retry = () => {
       if (pending.current) return;
-      if (!loadedOnce) setLoading(true);
+      if (!loadedOnce || uncertainWrite.current) setLoading(true);
       setLoadError("");
       void refresh();
     };
@@ -78,7 +89,7 @@ export function Packing({
     };
   }, [tripId, userId]);
   async function change(action: PackingAction) {
-    if (!loaded || pending.current) return false;
+    if (!loaded || pending.current || uncertainWrite.current) return false;
     pending.current = true;
     requestEpoch.current++;
     setBusy(true);
@@ -91,8 +102,13 @@ export function Packing({
       }
       return true;
     } catch (e) {
-      if (mounted.current)
+      if (mounted.current) {
+        if (e instanceof PackingWriteUncertainError) {
+          uncertainWrite.current = true;
+          setNeedsReload(true);
+        }
         setError(e instanceof Error ? e.message : "Không thể lưu.");
+      }
       return false;
     } finally {
       pending.current = false;
@@ -168,10 +184,24 @@ export function Packing({
               </p>
             )}
           </div>
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <div role="alert">
+              <p>{error}</p>
+              {needsReload && !loadError && (
+                <button
+                  type="button"
+                  className="light"
+                  disabled={loading || busy}
+                  onClick={() => retryLoad.current?.()}
+                >
+                  Thử tải lại
+                </button>
+              )}
+            </div>
+          )}
           <div className="packing-actions">
             <button
-              disabled={loading || busy || !missingSuggestions.length}
+              disabled={loading || busy || needsReload || !missingSuggestions.length}
               onClick={() =>
                 void change({
                   op: "add",
@@ -190,7 +220,7 @@ export function Packing({
             {done > 0 && (
               <button
                 className="light"
-                disabled={busy}
+                disabled={busy || needsReload}
                 onClick={() => {
                   if (confirm("Bỏ đánh dấu tất cả mục?"))
                     void change({ op: "reset" });
@@ -242,7 +272,7 @@ export function Packing({
                 ))}
               </select>
             </label>
-            <button disabled={loading || busy}>Thêm</button>
+            <button disabled={loading || busy || needsReload}>Thêm</button>
           </form>
           <div className="packing-filter">
             <button
@@ -282,7 +312,7 @@ export function Packing({
                         <input
                           type="checkbox"
                           checked={item.done}
-                          disabled={busy}
+                          disabled={busy || needsReload}
                           onChange={(e) =>
                             void change({
                               op: "toggle",
@@ -296,7 +326,7 @@ export function Packing({
                       <button
                         className="light"
                         aria-label={"Xóa " + item.label}
-                        disabled={busy}
+                        disabled={busy || needsReload}
                         onClick={() =>
                           void change({ op: "remove", id: item.id })
                         }

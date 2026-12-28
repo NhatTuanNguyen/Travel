@@ -27,17 +27,40 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   await expect(page).toHaveURL(/\/itinerary$/);
 
   let failList = true;
+  let hangList = false;
+  let malformedList = false;
+  let loseWriteResponse = false;
+  let releaseList: (() => void) | undefined;
   let writes = 0;
-  await page.route(mockOrigin + "/rest/v1/rpc/packing*", (route) => {
+  await page.route(mockOrigin + "/rest/v1/rpc/packing*", async (route) => {
     const body = route.request().postDataJSON();
     if (body?.p_op === "list" && failList) {
       return route.fulfill({
         status: 400,
+        headers: { "access-control-allow-origin": appOrigin },
         contentType: "application/json",
         body: JSON.stringify({ code: "fixture_error", message: "Fixture unavailable" }),
       });
     }
-    if (body?.p_op && body.p_op !== "list") writes++;
+    if (body?.p_op === "list" && hangList) {
+      await new Promise<void>((resolve) => { releaseList = resolve; });
+      return route.abort().catch(() => {});
+    }
+    if (body?.p_op === "list" && malformedList)
+      return route.fulfill({ headers: { "access-control-allow-origin": appOrigin }, json: { unexpected: true } });
+    if (body?.p_op && body.p_op !== "list") {
+      writes++;
+      if (loseWriteResponse) {
+        // Commit the mutation to the synthetic DB, but simulate losing the response.
+        const committed = await route.fetch();
+        expect(committed.ok()).toBe(true);
+        return route.fulfill({
+          status: 504,
+          headers: { "access-control-allow-origin": appOrigin },
+          json: { code: "fixture_timeout", message: "Fixture lost response" },
+        });
+      }
+    }
     return route.continue();
   });
 
@@ -52,6 +75,17 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   expect(writes).toBe(0);
 
   failList = false;
+  hangList = true;
+  await retry.click();
+  await expect(packing.getByRole("alert")).toContainText("Tải checklist quá lâu.", { timeout: 20_000 });
+  expect(releaseList).toBeDefined();
+  releaseList?.();
+  hangList = false;
+  malformedList = true;
+  await retry.click();
+  await expect(packing.getByRole("alert")).toContainText("Dữ liệu checklist không hợp lệ.");
+  await expect(packing.getByRole("progressbar")).toHaveCount(0);
+  malformedList = false;
   await retry.click();
   await expect(packing.getByText("Thêm mẫu gợi ý hoặc tạo danh sách của riêng bạn.")).toBeVisible();
   await packing.getByLabel("Tên món đồ").fill("Kính râm riêng");
@@ -72,4 +106,20 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   await retry.click();
   await expect(packing.getByRole("alert")).toHaveCount(0);
   await expect(item).toBeChecked();
+
+  // A response lost after commit must not trigger a second write.
+  loseWriteResponse = true;
+  const writesBefore = writes;
+  await packing.getByLabel("Tên món đồ").fill("Áo khoác đã lưu");
+  await packing.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(packing.getByRole("alert")).toContainText("Checklist có thể đã được lưu.");
+  await expect(packing.getByRole("button", { name: "Thêm", exact: true })).toBeDisabled();
+  await expect(item).toBeDisabled();
+  expect(writes).toBe(writesBefore + 1);
+  loseWriteResponse = false;
+  await retry.click();
+  await expect(packing.getByRole("checkbox", { name: "Áo khoác đã lưu" })).toBeVisible();
+  await expect(packing.getByRole("button", { name: "Thêm", exact: true })).toBeEnabled();
+  await expect(packing.getByRole("alert")).toHaveCount(0);
+  expect(writes).toBe(writesBefore + 1);
 });
