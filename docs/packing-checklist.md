@@ -4,6 +4,7 @@ Trong Lịch trình của mỗi chuyến → **Chuẩn bị hành lý**. Checkli
 
 - **Live:** mỗi người có checklist riêng trong chuyến và đồng bộ giữa thiết bị. Chủ chuyến cũng không đọc được checklist của thành viên khác. Không gắn checklist vào JSONB trip hoặc version của nhóm.
 - **Demo:** lưu riêng theo tài khoản demo và chuyến trong localStorage, không tự chuyển vào Supabase.
+- Gợi ý sử dụng từ khóa/địa danh được lập sẵn trên thiết bị, không dùng AI hay gọi API. Chuyến đi có nhiều điểm đến có thể nhận cả gợi ý biển và núi; hãy tự kiểm tra theo thời tiết, hoạt động thực tế.
 - Nút thêm gợi ý chỉ bổ sung mục chưa có, không tạo trùng hay reset những mục đã chuẩn bị. Tối đa 200 mục/người/chuyến.
 
 ## Database
