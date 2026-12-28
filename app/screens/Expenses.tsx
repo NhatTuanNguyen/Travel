@@ -29,7 +29,7 @@ export function Expenses({
           {debts.map((p) => (
             <section className="bar" key={p.from + p.to}>
               {person(p.from)} → {person(p.to)} · {money(p.amount)}
-              <button
+              {(owner || p.from === user) && <button
                 className="light"
                 onClick={() =>
                   confirm("Xác nhận đã chuyển " + money(p.amount) + "?") &&
@@ -37,7 +37,7 @@ export function Expenses({
                 }
               >
                 Đã chuyển
-              </button>
+              </button>}
             </section>
           ))}
         </>

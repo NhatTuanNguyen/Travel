@@ -38,3 +38,8 @@ frontend sang REST CRUD hay hoàn thiện SSR authentication (giai đoạn 4+).
 
 Xem [Email OTP, Google OAuth, session, profile và hướng dẫn kiểm thử](docs/phase4-auth.md).
 Google chỉ hiện khi provider đã cấu hình và `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.
+
+## Giai đoạn 5 — RESTful API
+
+**Migration staging trước khi merge:** `004_rest_operations.sql` (sau 001–003).
+Xem [API contracts và checklist kiểm thử](docs/phase5-rest.md).

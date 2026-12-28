@@ -1,0 +1,93 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { handleRest, ApiError } from "../app/lib/api/rest.ts";
+import { tripMutation } from "../app/lib/api/mutation.ts";
+import { balances } from "../app/model.ts";
+
+const id="00000000-0000-4000-8000-000000000101", lan="00000000-0000-4000-8000-000000000201", minh="00000000-0000-4000-8000-000000000202", outsider="00000000-0000-4000-8000-000000000203", a="00000000-0000-4000-8000-000000000301", e="00000000-0000-4000-8000-000000000302", token="00000000-0000-4000-8000-000000000401";
+const template={id,name:"Hội An",place:"Hội An",start:"2026-12-28",end:"2026-12-30",budget:1000000,cover:"",owner:lan,members:[{id:lan,name:"Lan"},{id:minh,name:"Minh"}],events:[],expenses:[],payments:[],version:0};
+function setup(){
+  let trip=structuredClone(template), calls=[];
+  const run=(user,method,path,body,ifMatch,query={})=>handleRest({
+    user:{id:user,name:user===lan?"Lan":"Minh"},balances,
+    rpc:async(op,payload)=>{
+      calls.push({op,payload});
+      if(op==="list")return trip?.members.some(m=>m.id===user&&!m.removed)?[structuredClone(trip)]:[];
+      if(op==="get")return trip?.id===payload.id&&trip.members.some(m=>m.id===user&&!m.removed)?structuredClone(trip):null;
+      if(op==="save"){assert.equal(payload.version,trip.version);trip={...payload,version:trip.version+1};return id;}
+      if(op==="create"){trip=structuredClone(payload);return payload.id;}
+      if(op==="delete"){trip=null;return id;}
+      if(op==="invite")return token;
+      if(op==="revoke"||op==="remove")return null;
+      if(op==="preview")return {name:trip.name,host:"Lan"};
+      if(op==="join")return id;
+      throw Error("unexpected op "+op);
+    }
+  },{method,path:path.split("/"),query:new URLSearchParams(query),body,ifMatch});
+  return {run,calls,get trip(){return trip;}};
+}
+const rejects = (promise,status)=>assert.rejects(promise,e=>e instanceof ApiError&&e.status===status);
+test("REST list and targeted reads respect membership",async()=>{
+  const {run}=setup();
+  assert.equal((await run(lan,"GET","trips")).data.length,1);
+  assert.equal((await run(outsider,"GET","trips")).data.length,0);
+  await rejects(run(outsider,"GET","trips/"+id),404);
+  assert.equal((await run(minh,"GET","trips/"+id)).version,0);
+  await rejects(run(lan,"GET","trips/not-a-uuid"),400);
+});
+test("server builds new trip identity and validates dates and budget",async()=>{
+  const {run}=setup();
+  await rejects(run(lan,"POST","trips",{name:"bad",start:"2026-02-30",end:"2026-03-01"}),400);
+  const r=await run(minh,"POST","trips",{...template,owner:lan,members:template.members});
+  assert.equal(r.status,201);assert.equal(r.data.owner,minh);assert.equal(r.data.members.length,1);
+});
+test("owner metadata changes are versioned",async()=>{
+  const {run}=setup();
+  await rejects(run(minh,"PATCH","trips/"+id,{name:"No"},'"0"'),403);
+  await rejects(run(lan,"PATCH","trips/"+id,{name:"No"}),428);
+  const r=await run(lan,"PATCH","trips/"+id,{name:"Mới",owner:minh},'"0"');
+  assert.equal(r.data.owner,lan);assert.equal(r.data.name,"Mới");assert.equal(r.version,1);
+  await rejects(run(lan,"PATCH","trips/"+id,{name:"Stale"},'"0"'),409);
+});
+test("member activity CRUD requires valid dates and version",async()=>{
+  const {run}=setup();
+  await rejects(run(minh,"POST","trips/"+id+"/activities",{id:a,name:"Cafe",date:"2027-01-01"},'"0"'),400);
+  const r=await run(minh,"POST","trips/"+id+"/activities",{id:a,name:"Cafe",date:"2026-12-29",time:"13:30"},'"0"');
+  assert.equal(r.status,201);assert.equal(r.data.events.length,1);
+  await rejects(run(minh,"POST","trips/"+id+"/activities",{id:a,name:"Cafe",date:"2026-12-29"},'"1"'),409);
+  const edit=await run(minh,"PATCH","activities/"+a,{time:"14:30"},'"1"',{tripId:id});assert.equal(edit.data.events[0].time,"14:30");
+  const del=await run(minh,"DELETE","activities/"+a,undefined,'"2"',{tripId:id});assert.equal(del.data.events.length,0);
+});
+test("expense validation, immutable author, owner/member access, and settlement",async()=>{
+  const {run}=setup();
+  const cost={id:e,name:"Dinner",date:"2026-12-29",amount:101,payer:minh,people:[lan,minh],author:lan};
+  await rejects(run(minh,"POST","trips/"+id+"/expenses",{...cost,people:[lan,lan]},'"0"'),400);
+  const r=await run(minh,"POST","trips/"+id+"/expenses",cost,'"0"');
+  assert.equal(r.data.expenses[0].author,minh);
+  const p=await run(lan,"PATCH","expenses/"+e,{amount:103,author:lan},'"1"',{tripId:id});assert.equal(p.data.expenses[0].author,minh);
+  await rejects(run(outsider,"DELETE","expenses/"+e,undefined,'"2"',{tripId:id}),404);
+  await rejects(run(minh,"POST","trips/"+id+"/settlements",{from:lan,to:minh,amount:52},'"2"'),403);
+  await rejects(run(lan,"POST","trips/"+id+"/settlements",{from:lan,to:minh,amount:53},'"2"'),400);
+  const s=await run(lan,"POST","trips/"+id+"/settlements",{from:lan,to:minh,amount:52},'"2"');assert.equal(s.data.payments.length,1);assert.deepEqual(balances(s.data),[]);
+});
+test("invite/member/delete endpoints require owner and target",async()=>{
+  const {run,calls}=setup();
+  await rejects(run(minh,"POST","trips/"+id+"/invites",{}),403);
+  assert.equal((await run(lan,"POST","trips/"+id+"/invites",{})).data,token);
+  await run(lan,"DELETE","trips/"+id+"/invites/"+token);assert.equal(calls.at(-1).payload.token,token);
+  await rejects(run(lan,"DELETE","trips/"+id+"/members/"+lan),400);
+  await run(lan,"DELETE","trips/"+id+"/members/"+minh);
+  await rejects(run(minh,"DELETE","trips/"+id,undefined,'"0"'),403);
+  await rejects(run(lan,"DELETE","trips/"+id,undefined,'"1"'),409);
+  await run(lan,"DELETE","trips/"+id,undefined,'"0"');await rejects(run(lan,"GET","trips/"+id),404);
+});
+test("frontend maps an individual edit to the REST method with optimistic version",()=>{
+  const old=structuredClone(template);const next=structuredClone(old);
+  next.events.push({id:a,name:"Cafe",date:old.start,time:"",place:"",note:""});
+  const add=tripMutation(old,next);assert.equal(add.method,"POST");assert.equal(add.path,"/api/trips/"+id+"/activities");assert.equal(add.version,0);
+  const before=structuredClone(next);next.events[0].name="Lunch";
+  assert.equal(tripMutation(before,next).path,"/api/activities/"+a+"?tripId="+id);
+  assert.equal(tripMutation(next,before).method,"PATCH");
+  next.name="Changed";assert.throws(()=>tripMutation(before,next),/từng mục/);
+  assert.equal(tripMutation(old,old),null);
+});

@@ -1,7 +1,8 @@
 import { Settings } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Face } from "../components/TripVisuals";
 import { active } from "../lib/trips";
-import { api, db } from "../lib/storage";
+import { api, db, deleteTrip } from "../lib/storage";
 import type { Run, Save } from "../hooks/useTravel";
 import type { Open } from "../forms/dialog";
 import type { Trip } from "../model";
@@ -18,6 +19,7 @@ export function Members({
   run: Run;
   save: Save;
 }) {
+  const router = useRouter();
   const owner = t.owner === user;
   return (
     <>
@@ -54,10 +56,16 @@ export function Members({
         </section>
       ))}
       {owner && (
-        <button className="light" onClick={() => open("settings")}>
-          <Settings />
-          Cài đặt chuyến
-        </button>
+        <>
+          <button className="light" onClick={() => open("settings")}>
+            <Settings />
+            Cài đặt chuyến
+          </button>
+          {db && <button className="light" onClick={() => {
+            if(!confirm("Xóa vĩnh viễn chuyến đi, lịch và chi phí của tất cả thành viên?"))return;
+            void run(async()=>{await deleteTrip(t);router.replace("/trips");router.refresh();});
+          }}>Xóa chuyến đi</button>}
+        </>
       )}
     </>
   );
