@@ -236,12 +236,48 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
         ),
       )
       .toBe("ended");
+    // Both exits and retaking must confirm before discarding an unsaved frame.
+    for (const control of [
+      page.getByRole("link", { name: "Xem album chuyến đi" }),
+      page.getByRole("link", { name: "Đóng camera" }),
+      page.getByRole("button", { name: "Chụp lại" }),
+    ]) {
+      let warned = false;
+      page.once("dialog", async (d) => {
+        warned = true;
+        await d.dismiss();
+      });
+      await control.click();
+      expect(warned).toBe(true);
+      await expect(page).toHaveURL(/\/pose$/);
+      await expect(preview).toBeVisible();
+    }
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Tải ảnh", exact: true }).click();
     expect((await download).suggestedFilename()).toMatch(/\.png$/);
     expect(uploads).toBe(0);
-    await page.getByRole("button", { name: "Lưu album" }).click();
+    // Simulate a slow network upload. The gallery shortcut must not bypass
+    // the saving guard while the write is still in flight.
+    const storagePattern = mockOrigin + "/storage/v1/object/vivu-trip-photos/**";
+    let finishUpload!: () => void;
+    const uploadGate = new Promise<void>((resolve) => { finishUpload = resolve; });
+    await page.route(storagePattern, async (route) => {
+      if (route.request().method() === "POST") await uploadGate;
+      await route.continue();
+    });
+    try {
+      await page.getByRole("button", { name: "Lưu album" }).click();
+      await expect(page.getByRole("button", { name: "Đang lưu…" })).toBeDisabled();
+      const shortcut = page.getByRole("link", { name: "Xem album chuyến đi" });
+      await expect(shortcut).toHaveAttribute("aria-disabled", "true");
+      // Invoke the actual click handler even though accessible state is disabled.
+      await shortcut.click({ force: true });
+      await expect(page).toHaveURL(/\/pose$/);
+    } finally {
+      finishUpload();
+    }
     await expect(page.getByRole("button", { name: "Đã lưu" })).toBeDisabled();
+    await page.unroute(storagePattern);
     expect(uploads).toBe(1);
     await page.getByRole("link", { name: "Xem album chuyến đi" }).click();
     await expect(page).toHaveURL(/\/album$/);
@@ -251,11 +287,22 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     const openPhoto = page
       .getByRole("button", { name: "Xem ảnh", exact: true })
       .first();
+    // A failed original download should finish loading and offer retry.
+    await page.route(storagePattern, (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"Fixture unavailable"}' })
+        : route.continue(),
+    );
     await openPhoto.click();
     const photoDialog = page.getByRole("dialog", { name: "Ảnh chuyến đi" });
     const closePhoto = photoDialog.getByRole("button", {
       name: "Đóng xem ảnh",
     });
+    await expect(photoDialog.getByRole("alert")).toHaveText(/Không thể tải ảnh/);
+    await expect(photoDialog.getByText("Đang tải ảnh gốc…")).toHaveCount(0);
+    await expect(photoDialog.getByRole("button", { name: "Tải ảnh gốc" })).toBeDisabled();
+    await page.unroute(storagePattern);
+    await photoDialog.getByRole("button", { name: "Thử lại" }).click();
     await expect(
       photoDialog.getByRole("img", { name: "Ảnh gốc chuyến đi" }),
     ).toBeVisible();

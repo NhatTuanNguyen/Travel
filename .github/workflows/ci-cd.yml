@@ -58,6 +58,8 @@ jobs:
         run: npm run build
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Production demo camera and album browser tests
+        run: npm run test:pose:demo
       - name: Production-mode browser tests
         run: npm run test:e2e:production
 
