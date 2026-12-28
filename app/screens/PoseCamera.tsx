@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { TravelLink as Link } from "../components/TravelLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,

@@ -12,12 +12,14 @@ export function Members({
   open,
   run,
   save,
+  forgetTrip,
 }: {
   trip: Trip;
   user: string;
   open: Open;
   run: Run;
   save: Save;
+  forgetTrip: (id: string) => void;
 }) {
   const router = useRouter();
   const owner = t.owner === user;
@@ -39,7 +41,7 @@ export function Members({
                 run(async () => {
                   if (db) {
                     await api("remove", { id: t.id, member: m.id });
-                    location.reload();
+                    // run() refreshes the confirmed membership without remounting the page.
                   } else
                     await save({
                       ...t,
@@ -57,7 +59,7 @@ export function Members({
       ))}
       {!owner && db && <button className="light" onClick={() => {
         if(!confirm("Rời chuyến đi? Lịch sử chi phí của bạn vẫn được giữ lại."))return;
-        void run(async()=>{await leaveTrip(t);router.replace("/trips");router.refresh();});
+        void run(async()=>{await leaveTrip(t);forgetTrip(t.id);router.replace("/trips");router.refresh();});
       }}>Rời chuyến đi</button>}
       {owner && (
         <>
@@ -67,7 +69,7 @@ export function Members({
           </button>
           {db && <button className="light" onClick={() => {
             if(!confirm("Xóa vĩnh viễn chuyến đi, lịch và chi phí của tất cả thành viên?"))return;
-            void run(async()=>{await deleteTrip(t);router.replace("/trips");router.refresh();});
+            void run(async()=>{await deleteTrip(t);forgetTrip(t.id);router.replace("/trips");router.refresh();});
           }}>Xóa chuyến đi</button>}
         </>
       )}

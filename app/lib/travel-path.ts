@@ -1,0 +1,28 @@
+// Keep server route validation and the persistent client shell in agreement.
+const tabs = [
+  "today",
+  "itinerary",
+  "expenses",
+  "members",
+  "album",
+  "pose",
+  "checklist",
+  "summary",
+];
+export function validTravelPath(path: string[]) {
+  const [root, id, tab] = path;
+  if (root === "trips")
+    return (
+      path.length === 1 ||
+      (path.length === 3 && Boolean(id) && tabs.includes(tab))
+    );
+  if (root === "invite") return path.length === 2 && Boolean(id);
+  return path.length === 1 && (root === "profile" || root === "settings");
+}
+export function travelPath(pathname: string) {
+  try {
+    return pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  } catch {
+    return [];
+  }
+}

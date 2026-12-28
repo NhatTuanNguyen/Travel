@@ -1,0 +1,210 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const appOrigin = "http://127.0.0.1:" + (process.env.VIVU_E2E_APP_PORT ?? 3041);
+const mockOrigin =
+  "http://127.0.0.1:" + (process.env.VIVU_E2E_SUPABASE_PORT ?? 55431);
+
+async function assertMobileLayout(page: Page) {
+  const metrics = await page.evaluate(() => {
+    const box = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect();
+    const name = box(".profile-name"),
+      actions = box(".profile-actions"),
+      logo = box(".logo");
+    const nav = box(".main-nav");
+    const links = [...document.querySelectorAll(".main-nav a")].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    return {
+      viewport: innerWidth,
+      width: document.documentElement.scrollWidth,
+      nameBelowLogo: name.left >= logo.right,
+      separated: actions.top >= name.bottom - 1,
+      actionsRight: actions.right,
+      navRight: nav.right,
+      labelsFit: [...document.querySelectorAll(".main-nav a")].every((a) => {
+        const r = a.getBoundingClientRect(),
+          label = a.querySelector("span")!.getBoundingClientRect();
+        return label.left >= r.left - 1 && label.right <= r.right + 1;
+      }),
+      linksFit: links.every(
+        (r) => r.left >= 0 && r.right <= innerWidth + 1 && r.height >= 44,
+      ),
+    };
+  });
+  expect(metrics.width).toBeLessThanOrEqual(metrics.viewport + 1);
+  expect(metrics.nameBelowLogo).toBeTruthy();
+  expect(metrics.separated).toBeTruthy();
+  expect(metrics.actionsRight).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.navRight).toBeLessThanOrEqual(metrics.viewport + 1);
+  expect(metrics.linksFit).toBeTruthy();
+  expect(metrics.labelsFit).toBeTruthy();
+}
+
+test("mobile account header and instant trip tabs keep cached data on a slow network", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 375, height: 839 });
+  await context.route("**/*", (route) =>
+    [appOrigin, mockOrigin].includes(new URL(route.request().url()).origin)
+      ? route.continue()
+      : route.abort(),
+  );
+  await page.goto("/trips");
+  await page.getByLabel("Email", { exact: true }).fill("an@example.invalid");
+  await page.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
+  await page.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await page.getByRole("link", { name: "An", exact: true }).click();
+  await page.getByLabel("Tên hiển thị").fill("Nhật Tuấn Nguyễn");
+  await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
+  await expect(
+    page.getByRole("link", { name: "Nhật Tuấn Nguyễn", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Tổng quan" }).click();
+  await page.getByRole("button", { name: "Tạo chuyến đi" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: "Tên chuyến đi" })
+    .fill("Đà Lạt navigation");
+  await dialog.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
+  await dialog.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page).toHaveURL(/\/itinerary$/);
+  await expect(
+    page.getByRole("heading", { name: "Lịch trình", exact: true }),
+  ).toBeVisible();
+  const tripUrl = page.url().replace(/\/itinerary$/, "");
+  await page.getByRole("link", { name: "Tổng quan", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /Xin chào, Nhật Tuấn Nguyễn/ }),
+  ).toBeVisible();
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 839 });
+    await assertMobileLayout(page);
+  }
+  await page.setViewportSize({ width: 375, height: 839 });
+  await page.screenshot({
+    path: "test-results/mobile-dashboard-fixed.png",
+    fullPage: false,
+  });
+  // Hold the background data request. Known trip content should render
+  // without waiting for a second auth/list round trip.
+  let release!: () => void;
+  let hits = 0;
+  let listHits = 0;
+  let authHits = 0;
+  let rscHits = 0;
+  const held: Promise<void>[] = [];
+  await page.evaluate(() => {
+    (
+      window as Window & { vivuNavigationMarker?: boolean }
+    ).vivuNavigationMarker = true;
+  });
+  page.on("request", (r) => {
+    if (r.method() === "GET" && new URL(r.url()).pathname === "/api/trips")
+      listHits++;
+    if (new URL(r.url()).pathname === "/auth/v1/user") authHits++;
+    if (new URL(r.url()).searchParams.has("_rsc")) rscHits++;
+  });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const snapshotPattern = "**/api/trips/**";
+  await page.route(snapshotPattern, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    hits++;
+    const request = gate.then(async () => {
+      try {
+        await route.continue();
+      } catch (error) {
+        // Chromium may cancel an in-flight request during history traversal.
+        if (
+          !(error instanceof Error) ||
+          !/already handled|closed|aborted/i.test(error.message)
+        )
+          throw error;
+      }
+    });
+    held.push(request);
+    await request;
+  });
+  try {
+    await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Lịch trình", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => hits).toBeGreaterThan(0);
+    const before = hits,
+      listsBefore = listHits,
+      authBefore = authHits,
+      rscBefore = rscHits;
+    const contents: Record<string, string> = {
+      "Thành viên": "Nhật Tuấn Nguyễn (bạn)",
+      "Chi phí": "Tổng đã chi",
+      "Hôm nay": "Chưa có hoạt động trong ngày.",
+      "Lịch trình": "Chưa có hoạt động trong ngày.",
+    };
+    for (const name of [
+      "Thành viên",
+      "Chi phí",
+      "Hôm nay",
+      "Album",
+      "Lịch trình",
+    ]) {
+      await page.getByRole("link", { name, exact: true }).click();
+      await expect(
+        page.getByRole("heading", { name, exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("Đang tải chuyến đi…")).toHaveCount(0);
+      if (contents[name])
+        await expect(
+          page.getByText(contents[name], { exact: true }),
+        ).toBeVisible();
+      expect(
+        await page.evaluate(
+          () =>
+            (window as Window & { vivuNavigationMarker?: boolean })
+              .vivuNavigationMarker,
+        ),
+      ).toBe(true);
+      await assertMobileLayout(page);
+    }
+    expect(hits).toBe(before);
+    expect(listHits).toBe(listsBefore);
+    expect(authHits).toBe(authBefore);
+    expect(rscHits).toBe(rscBefore);
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { name: "Album", exact: true }),
+    ).toBeVisible();
+    await page.goForward();
+    await expect(
+      page.getByRole("heading", { name: "Lịch trình", exact: true }),
+    ).toBeVisible();
+  } finally {
+    release();
+    await Promise.all(held);
+    await page.unroute(snapshotPattern);
+  }
+  await page.getByRole("link", { name: "Cài đặt", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cài đặt tài khoản" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Tổng quan", exact: true }).click();
+  await expect(
+    page.getByRole("heading", {
+      name: "Đà Lạt navigation",
+      exact: true,
+      level: 3,
+    }),
+  ).toBeVisible();
+  await page.goto(tripUrl + "/members");
+  await expect(
+    page.getByRole("heading", { name: "Thành viên", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Nhật Tuấn Nguyễn (bạn)")).toBeVisible();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText("Đà Lạt navigation")).toHaveCount(0);
+});

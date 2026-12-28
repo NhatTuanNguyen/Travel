@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { TravelLink } from "./components/TravelLink";
 import { Plus, ListChecks, FileText } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
@@ -16,7 +17,8 @@ import { useTravel } from "./hooks/useTravel";
 // The dashboard is the common entry page; keep heavy features out of
 // its initial bundle until the corresponding screen/dialog is opened.
 const PanelLoading = () => (
-  <section role="status" aria-busy="true">
+  <section className="panel-loading" role="status" aria-busy="true">
+    <span className="loading-indicator" aria-hidden="true" />
     Đang tải…
   </section>
 );
@@ -70,6 +72,18 @@ const TravelDialog = dynamic(
 );
 
 export default function Travel({ path }: { path: string[] }) {
+  const [root, id] = path;
+  const data = useTravel(root, id);
+  return <TravelView key={root + ":" + (id ?? "")} path={path} data={data} />;
+}
+
+function TravelView({
+  path,
+  data,
+}: {
+  path: string[];
+  data: ReturnType<typeof useTravel>;
+}) {
   const [root, id, tab] = path;
   const {
     trips,
@@ -87,10 +101,31 @@ export default function Travel({ path }: { path: string[] }) {
     run,
     save,
     syncStatus,
-  } = useTravel(root, id);
+    routeReady,
+    listReady,
+    refreshError,
+    retry,
+    forgetTrip,
+  } = data;
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [dialogSnapshot, setDialogSnapshot] = useState<Trip>();
   const [selected, pick] = useState("");
+  // Warm frequently-used screen code only after the first usable render.
+  // The camera, album data, and export code stay on demand.
+  useEffect(() => {
+    if (!ready || !user || root !== "trips") return;
+    const network = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string };
+      }
+    ).connection;
+    if (network?.saveData || network?.effectiveType?.includes("2g")) return;
+    const timer = window.setTimeout(() => {
+      void import("./screens/Schedule").catch(() => {});
+      if (id) void import("./screens/Expenses").catch(() => {});
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [ready, user, root, id]);
   const open: Open = (kind, item) => {
     setError("");
     setDialog({ kind, item });
@@ -106,6 +141,7 @@ export default function Travel({ path }: { path: string[] }) {
     }
   };
   const warning = error && <p role="alert">{error}</p>;
+  const pendingPanel = refreshError ? null : <PanelLoading />;
   if (!ready)
     return (
       <main className="auth auth-page" aria-busy="true">
@@ -189,6 +225,7 @@ export default function Travel({ path }: { path: string[] }) {
           who={who}
           avatar={avatar}
           tab={tab}
+          root={root}
           logout={
             db
               ? () =>
@@ -203,6 +240,14 @@ export default function Travel({ path }: { path: string[] }) {
         />
         <main>
           {!activeDialog && warning}
+          {refreshError && (
+            <p className="refresh-warning" role="status">
+              {refreshError}{" "}
+              <button type="button" className="light" onClick={retry}>
+                Thử lại
+              </button>
+            </p>
+          )}
           {syncLabel && (
             <p className="sync-status" role="status">
               <span
@@ -221,7 +266,13 @@ export default function Travel({ path }: { path: string[] }) {
               settings={root === "settings"}
             />
           ) : root === "invite" ? (
-            <Invitation preview={preview} run={run} id={id} who={who} />
+            routeReady ? (
+              <Invitation preview={preview} run={run} id={id} who={who} />
+            ) : (
+              pendingPanel
+            )
+          ) : !id && !listReady ? (
+            pendingPanel
           ) : !id ? (
             <Dashboard
               user={user}
@@ -230,12 +281,16 @@ export default function Travel({ path }: { path: string[] }) {
               who={who}
               create={() => open("create")}
             />
+          ) : !t && !routeReady ? (
+            pendingPanel
           ) : !t ? (
             <section>
               <p>
                 Chuyến đi không còn tồn tại hoặc bạn không có quyền truy cập.
               </p>
-              <Link href="/trips">Quay lại danh sách chuyến đi</Link>
+              <TravelLink href="/trips">
+                Quay lại danh sách chuyến đi
+              </TravelLink>
             </section>
           ) : (
             <div className="workspace">
@@ -271,20 +326,20 @@ export default function Travel({ path }: { path: string[] }) {
 
                 {tab === "itinerary" && (
                   <div className="trip-tool-row">
-                    <Link
+                    <TravelLink
                       className="button light"
                       href={"/trips/" + t.id + "/checklist"}
                     >
                       <ListChecks />
                       Chuẩn bị hành lý
-                    </Link>
-                    <Link
+                    </TravelLink>
+                    <TravelLink
                       className="button light"
                       href={"/trips/" + t.id + "/summary"}
                     >
                       <FileText />
                       Tổng hợp & xuất
-                    </Link>
+                    </TravelLink>
                   </div>
                 )}
                 {tab === "checklist" && (
@@ -333,6 +388,7 @@ export default function Travel({ path }: { path: string[] }) {
                     open={open}
                     run={run}
                     save={save}
+                    forgetTrip={forgetTrip}
                   />
                 )}
               </article>

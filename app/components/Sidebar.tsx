@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TravelLink as Link } from "./TravelLink";
 import {
   Sun,
   CalendarDays,
@@ -7,16 +7,25 @@ import {
   Send,
   LayoutGrid,
   Camera,
+  Settings,
+  LogOut,
 } from "lucide-react";
 import { cover, Face } from "./TripVisuals";
 import type { Trip } from "../model";
 export const tabs = ["today", "itinerary", "expenses", "members", "album"];
-export const labels = ["Hôm nay", "Lịch trình", "Chi phí", "Thành viên", "Album"];
+export const labels = [
+  "Hôm nay",
+  "Lịch trình",
+  "Chi phí",
+  "Thành viên",
+  "Album",
+];
 const icons = [Sun, CalendarDays, Wallet, Users, Camera];
 
 export function Sidebar({
   trip,
   tab,
+  root,
   trips,
   who,
   avatar,
@@ -24,34 +33,43 @@ export function Sidebar({
 }: {
   trip?: Trip;
   tab?: string;
+  root: string;
   trips: Trip[];
   who: string;
   avatar?: string;
   logout?: () => void;
 }) {
+  const overview = root === "trips" && !tab;
   return (
-    <aside>
-      <Link href="/trips" className="logo">
+    <aside className="sidebar">
+      <Link href="/trips" className="logo" aria-label="ViVu, trang chủ">
         <Send />
         ViVu
       </Link>
-      <nav>
-        <Link href="/trips" className={!tab ? "active" : ""}>
+      <nav aria-label="Điều hướng chính" className="main-nav">
+        <Link
+          href="/trips"
+          className={overview ? "active" : ""}
+          aria-current={overview ? "page" : undefined}
+        >
           <LayoutGrid />
-          Tổng quan
+          <span>Tổng quan</span>
         </Link>
         {trip &&
           tabs.map((v, i) => {
             const Icon = icons[i];
+            const active =
+              tab === v ||
+              ((tab === "checklist" || tab === "summary") && v === "itinerary");
             return (
               <Link
                 key={v}
                 href={"/trips/" + trip.id + "/" + v}
-                className={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "active" : ""}
-                aria-current={tab === v || ((tab==="checklist"||tab==="summary")&&v==="itinerary") ? "page" : undefined}
+                className={active ? "active" : ""}
+                aria-current={active ? "page" : undefined}
               >
                 <Icon />
-                {labels[i]}
+                <span>{labels[i]}</span>
               </Link>
             );
           })}
@@ -68,14 +86,41 @@ export function Sidebar({
         </div>
       )}
       <div className="profile">
-        {avatar ? <span className="face" aria-label="Avatar">{avatar}</span> : <Face member={{ id: who, name: who }} />}
-        <div>
-          {logout ? <Link href="/profile"><b>{who}</b></Link> : <b>{who}</b>}
+        {avatar ? (
+          <span className="face" aria-label="Avatar">
+            {avatar}
+          </span>
+        ) : (
+          <Face member={{ id: who, name: who }} />
+        )}
+        <div className="profile-details">
           {logout ? (
-            <><Link href="/settings">Cài đặt</Link><button onClick={logout}>Đăng xuất</button></>
+            <Link href="/profile" className="profile-name" title={who}>
+              <b>{who}</b>
+            </Link>
           ) : (
-            <><small>Lưu trên thiết bị</small><Link href="/settings">Cài đặt</Link></>
+            <b className="profile-name" title={who}>
+              {who}
+            </b>
           )}
+          <div className="profile-actions">
+            <Link
+              href="/settings"
+              aria-label="Cài đặt"
+              aria-current={root === "settings" ? "page" : undefined}
+            >
+              <Settings />
+              <span>Cài đặt</span>
+            </Link>
+            {logout ? (
+              <button type="button" onClick={logout} aria-label="Đăng xuất">
+                <LogOut />
+                <span>Đăng xuất</span>
+              </button>
+            ) : (
+              <small>Lưu trên thiết bị</small>
+            )}
+          </div>
         </div>
       </div>
     </aside>
