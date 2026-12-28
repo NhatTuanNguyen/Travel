@@ -1,8 +1,22 @@
-import { Settings, Trash2, LogOut, UserMinus, Users } from "lucide-react";
+import { useState } from "react";
+import {
+  Settings,
+  Trash2,
+  LogOut,
+  UserMinus,
+  Users,
+  UserPlus,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Face } from "../components/TripVisuals";
 import { active } from "../lib/trips";
-import { api, db, deleteTrip, leaveTrip } from "../lib/storage";
+import {
+  api,
+  db,
+  deleteTrip,
+  leaveTrip,
+  addGuestMembers,
+} from "../lib/storage";
 import type { Run, Save } from "../hooks/useTravel";
 import type { Open } from "../forms/dialog";
 import type { Trip } from "../model";
@@ -13,6 +27,7 @@ export function Members({
   run,
   save,
   forgetTrip,
+  busy,
 }: {
   trip: Trip;
   user: string;
@@ -20,16 +35,58 @@ export function Members({
   run: Run;
   save: Save;
   forgetTrip: (id: string) => void;
+  busy: boolean;
 }) {
   const router = useRouter(),
     owner = t.owner === user,
     members = active(t);
+  const [guestName, setGuestName] = useState("");
   return (
     <div className="members-page">
       <div className="screen-group">
         <h2>
           <Users /> {members.length} thành viên
         </h2>
+        {owner && (
+          <form
+            className="guest-members-fields"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const name = guestName.trim();
+              if (!name) return;
+              void run(async () => {
+                if (db) await addGuestMembers(t, [name]);
+                else
+                  await save({
+                    ...t,
+                    members: [
+                      ...t.members,
+                      { id: "guest_" + crypto.randomUUID(), name },
+                    ],
+                  });
+                setGuestName("");
+              });
+            }}
+          >
+            <label>
+              Thêm thành viên chưa có tài khoản
+              <input
+                value={guestName}
+                maxLength={60}
+                required
+                disabled={busy || t.members.length >= 200}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="Tên người tham gia"
+              />
+            </label>
+            <button
+              disabled={busy || !guestName.trim() || t.members.length >= 200}
+            >
+              <UserPlus /> Thêm thành viên
+            </button>
+            <small>Người này có thể được liên kết sau qua lời mời.</small>
+          </form>
+        )}
         <div className="member-list">
           {members.map((m) => (
             <section className="member-row" key={m.id}>
@@ -44,7 +101,11 @@ export function Members({
                     "role-pill" + (m.id === t.owner ? " role-owner" : "")
                   }
                 >
-                  {m.id === t.owner ? "Chủ chuyến" : "Thành viên"}
+                  {m.id === t.owner
+                    ? "Chủ chuyến"
+                    : m.id.startsWith("guest_")
+                      ? "Chưa liên kết tài khoản"
+                      : "Thành viên"}
                 </span>
               </div>
               {owner && m.id !== user && (

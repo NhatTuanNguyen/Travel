@@ -158,3 +158,14 @@ Kiểm tra cùng chuyến UAT Đà Lạt trên Safari iPhone và Chrome Android 
 **Tiêu chí phát hành đề xuất:** toàn bộ case P0 phải PASS trên môi trường mục tiêu; case P1 lỗi phải được review và quyết định rõ trước khi phát hành; ghi N/A cho tính năng tùy hỗ trợ của trình duyệt. Không đánh dấu PASS chỉ dựa trên unit/E2E giả lập. Với camera, share sheet, Google/OTP thật, Realtime/Storage hosted và cài home screen, cần kiểm tra trên thiết bị/môi trường thật.
 
 Bộ này có 67 case thủ công; không phải là CI/CD và không tự chạy bất kỳ migration hoặc thao tác xóa nào.
+
+
+### UAT bổ sung — Thành viên chưa có tài khoản
+
+| Test case | Thao tác | Kết quả mong đợi |
+| --- | --- | --- |
+| TC-MEM-01 P0 | A tạo chuyến với hai tên thủ công; lưu và tải lại | Chỉ có A là chủ chuyến, hai tên có nhãn chưa liên kết; có thể chọn để chia chi phí |
+| TC-MEM-02 P0 | A thêm người trong tab Thành viên, B thử thêm người | A thêm thành công; B không có quyền |
+| TC-MEM-03 P0 | A ghi chi phí cho người thủ công; B mở lời mời, chọn đúng tên; tải lại | B thay cho người thủ công; không nhân đôi; chi phí và thanh toán giữ nguyên số tiền |
+| TC-MEM-04 P0 | C mở cùng lời mời và chọn người vừa được B liên kết; thử link đã thu hồi | Không thể liên kết trùng; link thu hồi không dùng được |
+| TC-MEM-05 P1 | C chọn tạo thành viên mới, không chọn tên sẵn có | Thêm tài khoản C, không thay đổi tên hoặc lịch sử người khác |

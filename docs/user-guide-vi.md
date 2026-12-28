@@ -178,6 +178,22 @@ Không xác nhận thanh toán khi chưa chuyển tiền. Lịch sử thanh toá
 
 ## 6. Thành viên — Đi du lịch cùng bạn bè
 
+### Thành viên chưa có tài khoản
+
+- Khi tạo chuyến, nhấn **Thêm thành viên**, nhập tên từng người rồi lưu. Chủ chuyến cũng có thể thêm người trong tab **Thành viên**.
+- Người chưa liên kết tài khoản vẫn có thể được chọn để ghi và chia chi phí.
+- Khi nhận lời mời, bạn đăng nhập và chọn **Liên kết với [tên của bạn]** hoặc **Tạo thành viên mới**. Chỉ chọn đúng tên của mình; chi phí và lịch sử thanh toán cũ sẽ được chuyển sang tài khoản đã liên kết, không tạo thêm một người trùng lặp.
+- Nếu đã tham gia hoặc từng rời chuyến, bạn không thể chiếm tên của một thành viên khác. Nếu tên đã được người khác liên kết, tải lại lời mời và kiểm tra với chủ chuyến.
+
+![Thành viên thủ công có nhãn chưa liên kết tài khoản, và ô thêm thành viên của chủ chuyến](user-guide-images/12a-offline-members.webp)
+
+*Hình 12a. Chủ chuyến thêm thành viên chưa có tài khoản để ghi và chia chi phí ngay.*
+
+![Lời mời với lựa chọn liên kết tên thành viên chưa có tài khoản hoặc tạo thành viên mới](user-guide-images/13a-link-member.webp)
+
+*Hình 13a. Người nhận lời mời chọn đúng tên của mình hoặc tạo thành viên mới. Ảnh sử dụng dữ liệu kiểm thử minh họa.*
+
+
 ### Chủ chuyến mời bạn
 1. Mở chuyến → **Thành viên → Mời bạn → Tạo link mời**.
 2. Chọn **Sao chép link**, gửi link cho người muốn mời; hoặc cho họ quét mã QR.
@@ -188,7 +204,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Tab Thành viên có nút Mời bạn, danh sách thành viên, Cài đặt chuyến và Xóa chuyến đi](user-guide-images/12-members.webp)
 
-*Hình 12. Tab **Thành viên**, với công cụ quản lý của chủ chuyến.*
+*Hình 12. Bố cục quản lý thành viên ở phiên bản trước; ô thêm thành viên chưa có tài khoản hiện nằm ở Hình 12a.*
 
 ![Hộp thoại Mời bạn với nút Tạo link mời, Sao chép link và Thu hồi link; mã QR và link đã che](user-guide-images/13-invite.webp)
 

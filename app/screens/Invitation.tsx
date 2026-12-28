@@ -1,19 +1,25 @@
+import { useState } from "react";
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { api, db } from "../lib/storage";
+import { api, db, type InvitePreview } from "../lib/storage";
 import type { Run } from "../hooks/useTravel";
 export function Invitation({
   preview,
   run,
   id,
   who,
+  busy,
 }: {
-  preview?: { host: string; name: string };
+  preview?: InvitePreview;
   run: Run;
   id: string;
   who: string;
+  busy: boolean;
 }) {
   const router = useRouter();
+  const [choice, setChoice] = useState("");
+  const guests = preview?.guests ?? [];
+  const needsChoice = guests.length > 0 && !preview?.alreadyMember;
   return (
     <section className="invite-card">
       <span className="invite-icon">
@@ -24,12 +30,55 @@ export function Invitation({
       {preview && (
         <>
           <p>{preview.host} mời bạn cùng tham gia</p>
+          {needsChoice && (
+            <fieldset className="guest-members-fields">
+              <legend>Bạn muốn tham gia bằng cách nào?</legend>
+              <p>
+                Chỉ chọn tên của chính bạn. Lịch sử chi phí và thanh toán của
+                thành viên được liên kết với tài khoản này.
+              </p>
+              {guests.map((guest) => (
+                <label key={guest.id}>
+                  <input
+                    type="radio"
+                    name="memberChoice"
+                    value={guest.id}
+                    checked={choice === guest.id}
+                    onChange={() => setChoice(guest.id)}
+                  />
+                  Liên kết với {guest.name}
+                </label>
+              ))}
+              <label>
+                <input
+                  type="radio"
+                  name="memberChoice"
+                  value="new"
+                  checked={choice === "new"}
+                  onChange={() => setChoice("new")}
+                />{" "}
+                Tạo thành viên mới
+              </label>
+            </fieldset>
+          )}
           <button
+            disabled={
+              busy ||
+              (needsChoice &&
+                (!choice ||
+                  (choice !== "new" && !guests.some((g) => g.id === choice))))
+            }
             onClick={() =>
               run(async () => {
                 router.push(
                   "/trips/" +
-                    (await api("join", { token: id, name: who })) +
+                    (await api("join", {
+                      token: id,
+                      name: who,
+                      ...(needsChoice && choice !== "new"
+                        ? { member: choice }
+                        : {}),
+                    })) +
                     "/itinerary",
                 );
               })

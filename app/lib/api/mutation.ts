@@ -39,7 +39,12 @@ export function tripMutation(
     return {
       method: "POST",
       path: "/api/trips",
-      body: { id: next.id, ...fields(next) },
+      body: {
+        id: next.id, ...fields(next),
+        ...(next.members.some(m=>m.id.startsWith("guest_"))?{
+          guestNames:next.members.filter(m=>m.id.startsWith("guest_")).map(m=>m.name),
+        }:{}),
+      },
     };
   if (!old || old.id !== next.id || old.version !== next.version)
     throw Error("Dữ liệu đã thay đổi. Hãy tải lại trang.");

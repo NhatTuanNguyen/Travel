@@ -276,7 +276,7 @@ function TravelView({
             />
           ) : root === "invite" ? (
             routeReady ? (
-              <Invitation preview={preview} run={run} id={id} who={who} />
+              <Invitation key={id+":"+user} preview={preview} run={run} id={id} who={who} busy={busy} />
             ) : (
               pendingPanel
             )
@@ -408,6 +408,7 @@ function TravelView({
                     run={run}
                     save={save}
                     forgetTrip={forgetTrip}
+                    busy={busy}
                   />
                 )}
               </article>

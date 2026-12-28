@@ -51,7 +51,9 @@ async function route(request: Request, { params }: Ctx) {
         balances,
         validateMoney: validMoneyExposure,
         rpc: async (op, payload) => {
-          const r = await db.rpc("travel", { op, payload: payload as Json });
+          const r = op.startsWith("member_")
+            ? await db.rpc("trip_membership", { op: op.slice(7), payload: payload as Json })
+            : await db.rpc("travel", { op, payload: payload as Json });
           if (r.error) {
             const mapped = rpcPublicError(r.status, r.error);
             throw new ApiError(mapped.status, mapped.message);

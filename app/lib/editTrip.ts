@@ -27,11 +27,14 @@ export function tripFromForm(
     budget,
   };
   if (trip) return { ...trip, ...values };
+  const names = form.getAll("guestName").map(name=>String(name).trim());
+  if(names.length>199 || names.some(name=>!name || name.length>60))
+    throw Error("Vui lòng nhập tên cho từng thành viên (tối đa 199 tên, mỗi tên 60 ký tự).");
   return {
     ...values,
     id: crypto.randomUUID(),
     owner: user,
-    members: [{ id: user, name: who }],
+    members: [{ id: user, name: who }, ...names.map(name=>({id:"guest_"+crypto.randomUUID(),name}))],
     events: [],
     expenses: [],
     payments: [],
