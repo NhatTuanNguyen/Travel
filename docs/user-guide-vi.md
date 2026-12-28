@@ -213,7 +213,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Màn hình Pose Overlay với nút Bật camera, danh sách dáng, độ mờ, hẹn giờ và định dạng](user-guide-images/15-camera.webp)
 
-*Hình 15. Nhấn **Bật camera** và cho phép quyền truy cập. Chọn dáng, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
+*Hình 15 (giao diện trước khi bổ sung chế độ tập trung/lưới). Nhấn **Bật camera** và cho phép quyền truy cập. Chọn dáng, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
 
 
 ### B. Chọn và điều chỉnh dáng
@@ -225,13 +225,19 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Camera Pose Overlay đang hoạt động, với dáng Quán cafe trên hình kiểm thử, độ mờ 40% và bộ điều khiển](user-guide-images/16-pose-overlay.webp)
 
-*Hình 16. Dáng mẫu nằm trên khung camera để căn góc chụp. Nền xanh là hình camera kiểm thử, không phải lỗi màu.*
+*Hình 16 (giao diện trước khi bổ sung chế độ tập trung/lưới). Dáng mẫu nằm trên khung camera để căn góc chụp. Nền xanh là hình camera kiểm thử, không phải lỗi màu.*
+
+**Chế độ tập trung và lưới căn ảnh**
+- Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.
+- Bấm lại biểu tượng thu gọn để hiện toàn bộ công cụ; lựa chọn dáng, độ mờ, định dạng và hẹn giờ được giữ lại. Trên bàn phím, Escape cũng thoát chế độ tập trung.
+- Bấm biểu tượng **Lưới căn ảnh 3 × 3** để bật/tắt hai đường ngang và hai đường dọc, giống lưới căn bố cục của camera. Lưới nằm đúng trong khung ảnh, không xuất hiện trong ảnh chụp.
+- Xoay điện thoại ngang/dọc tùy thích. Camera giữ tỉ lệ ảnh gốc, không cắt mép để ép vừa màn hình. Thanh địa chỉ/hệ thống của trình duyệt có thể vẫn hiện; chế độ tập trung không yêu cầu Fullscreen API.
 
 
 ### C. Chụp ảnh sạch
 1. Chọn **Hẹn giờ**: Tắt, 3s, 5s hoặc 10s. Chọn **Định dạng ảnh**: JPEG hoặc PNG.
 2. Bấm nút chụp tròn. Nếu hẹn giờ, màn hình đếm ngược; bấm nút hủy nếu muốn chụp lại trước khi hết giờ.
-3. Xem ảnh preview. **Ảnh không chứa lớp phủ/dáng mẫu**. Nếu chưa đẹp, chọn **Chụp lại**.
+3. Xem ảnh preview. **Ảnh không chứa lớp phủ/dáng mẫu hoặc lưới căn ảnh**. Nếu chưa đẹp, chọn **Chụp lại**.
 4. **Tải ảnh** để lưu file về máy, hoặc **Chia sẻ** nếu trình duyệt hỗ trợ. Trên iOS, tùy thiết bị có thể chọn Lưu hình ảnh trong bảng chia sẻ. Android có thể lưu từ Downloads/Photos tùy trình duyệt.
 5. **Lưu album** nếu muốn chia sẻ ảnh với thành viên trong chuyến. Chờ hiện **Đã lưu**. Nếu muốn giữ riêng, chỉ tải về và không bấm Lưu album.
 6. **Xem album chuyến đi** hoặc đóng camera. Camera dừng sau khi chụp/thoát/ẩn tab để giảm hao pin; cần bật lại khi quay lại nếu được yêu cầu.

@@ -6,6 +6,7 @@ Camera hỗ trợ người dùng căn dáng để chụp ảnh khi đi du lịch
 
 - **Camera:** chỉ xin quyền khi bấm Bật camera, ưu tiên camera sau, không xin microphone. Ưu tiên độ phân giải 4K, thử mức tối đa được thiết bị công bố qua getCapabilities/applyConstraints; nếu không hỗ trợ, dùng mức trình duyệt thương lượng. Hiển thị độ phân giải thật, camera trước có preview phản chiếu và ảnh xuất khớp preview. Có lỗi rõ khi từ chối, không có camera hoặc web không HTTPS.
 - **Dáng mẫu:** bốn vector outline nguyên gốc (Biển, Quán cafe, Đường phố, Cặp đôi), gợi ý mặc định dựa trên điểm đến. Chọn ảnh mẫu từ điện thoại; chỉ dùng object URL local, **không upload ảnh mẫu**. Dùng opacity 10–90% (mặc định 40%), một ngón kéo, hai ngón pinch/rotate, khóa, lật, ẩn/hiện, zoom/xoay bằng nút và reset. Pointer events cập nhật transform theo animation frame; bàn phím dùng mũi tên và +/-.
+- **Tập trung/lưới:** thu gọn công cụ để khung camera chiếm vùng viewport an toàn; vẫn truy cập chụp/hẹn giờ, đổi camera, lưới, đóng camera. Chế độ ngang dùng thanh công cụ bên cạnh; giữ đúng tỉ lệ video khi xoay/đổi kích thước. Lưới 3 × 3 chỉ là lớp CSS bên trong khung video; không xuất hiện trong preview/file. Thoát tập trung bằng nút hoặc Escape, không khởi động lại stream. Đây là chế độ toàn viewport của web, không yêu cầu Fullscreen API.
 - **Chụp:** hẹn giờ tắt/3/5/10 giây, countdown thực theo thời gian đơn điệu, có thể hủy. Canvas chỉ draw video frame, không draw DOM overlay. JPEG quality 0.95 hoặc PNG lossless; giữ độ phân giải video thật trong giới hạn 16 megapixel để giảm rủi ro bộ nhớ Safari. Preview và tải ảnh về, hoặc chia sẻ qua Web Share API nếu support.
 - **Album:** chỉ lưu khi bấm Lưu album. Live: Supabase Storage bucket riêng tư, thành viên đang tham gia mới đọc/ghi ảnh; demo: IndexedDB trên thiết bị. Album có phân trang, lazy loading, ảnh thumbnail do trình duyệt thu nhỏ tuần tự; ảnh gốc chỉ tải khi mở preview/download, không giữ toàn bộ ảnh 4K trong RAM. Có tải ảnh gốc, chia sẻ, xóa ảnh do mình tải hoặc bởi chủ chuyến.
 - **Mobile:** full-screen 100dvh, safe-area, khóa cuộn body, touch-action none tại khung căn dáng, controls cuộn riêng. Tắt camera khi chuyển camera, chụp xong, đóng trang hoặc tab bị ẩn; request trả về sau khi đóng sẽ dừng stream luôn.
@@ -17,7 +18,8 @@ Camera hỗ trợ người dùng căn dáng để chụp ảnh khi đi du lịch
 | app/hooks/useCamera.ts | Permission, negotiation, video lifecycle |
 | app/lib/pose/camera.ts | Camera constraints + clean Canvas encoder |
 | app/lib/pose/pose-math.ts | Drag/pinch/rotate, aspect, timer, max canvas |
-| app/components/pose/PoseStage.tsx | Pointer events + rAF CSS transforms |
+| app/components/pose/PoseStage.tsx | Pointer events + rAF CSS transforms + lưới khung video |
+| app/components/pose/PoseCamera.module.css | Layout tập trung, responsive và lưới 3 × 3 |
 | app/screens/PoseCamera.tsx | Camera UI, timer, preview/download/share/save |
 | app/lib/pose/album.ts | Private Storage, local IndexedDB, thumbnail |
 | app/screens/Album.tsx | Gallery, preview, tải thêm, xóa |
@@ -50,7 +52,7 @@ Browser fixture dùng video camera giả lập, cảm ứng Chromium qua CDP, St
 ### Test tay trên điện thoại (chưa xác nhận thiết bị thật)
 
 - iOS Safari và Chrome Android: mở Vercel HTTPS, từ chối quyền rồi cho phép lại trong browser settings.
-- Mở camera sau, chuyển trước/sau, xác nhận track cũ tắt; xoay màn hình; kéo/pinch/rotate, khóa và flip/opacity.
+- Mở camera sau, chuyển trước/sau, xác nhận track cũ tắt; xoay màn hình; kéo/pinch/rotate, khóa và flip/opacity. Bật/tắt tập trung và lưới ở cả ngang/dọc; xác nhận nút chụp/hẹn giờ/đóng luôn dùng được, các công cụ không đổi giá trị khi trở về; ảnh không có nét lưới.
 - Chọn ảnh từ Photos (JPEG, PNG/WebP hoặc định dạng trình duyệt đọc được); thử ảnh lớn và tệp không đọc được. Dáng mẫu chỉ local.
 - Hẹn giờ 3/5/10 giây, hủy, chụp JPEG/PNG. Ảnh phải không có nét/dáng lớp phủ. Front selfie phản chiếu giống preview.
 - Tải ảnh về hoặc mở Share Sheet và chọn **Save Image/Lưu hình ảnh** nếu hệ điều hành hỗ trợ. Trình duyệt không được phép tự ghi trực tiếp vào thư viện ảnh mà không có thao tác người dùng.

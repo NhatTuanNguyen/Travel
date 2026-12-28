@@ -17,6 +17,7 @@ import {
   type Point,
   type PoseTransform,
 } from "../../lib/pose/pose-math";
+import styles from "./PoseCamera.module.css";
 
 export type PoseStageHandle = {
   reset: () => void;
@@ -33,6 +34,7 @@ export function PoseStage({
   flipped,
   visible,
   mirrored,
+  grid,
   size,
   preview,
   children,
@@ -46,6 +48,7 @@ export function PoseStage({
   flipped: boolean;
   visible: boolean;
   mirrored: boolean;
+  grid: boolean;
   size: { width: number; height: number };
   preview: string | null;
   children?: ReactNode;
@@ -242,6 +245,9 @@ export function PoseStage({
               style={{ transform: flipped ? "scaleX(-1)" : undefined }}
             />
           </div>
+        )}
+        {grid && !preview && (
+          <div className={styles.grid} aria-hidden="true" data-testid="pose-grid" />
         )}
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element

@@ -18,6 +18,9 @@ import {
   Save,
   ZoomIn,
   ZoomOut,
+  Maximize,
+  Minimize,
+  Grid3X3,
 } from "lucide-react";
 import { PoseStage, type PoseStageHandle } from "../components/pose/PoseStage";
 import { useCamera } from "../hooks/useCamera";
@@ -33,6 +36,7 @@ import {
   verifyTripPhoto,
 } from "../lib/pose/album";
 import { db } from "../lib/supabase/browser";
+import styles from "../components/pose/PoseCamera.module.css";
 
 const poses = [
   { name: "Biển", src: "/poses/beach.svg" },
@@ -68,6 +72,8 @@ export function PoseCamera({
     [locked, setLocked] = useState(false),
     [flipped, setFlipped] = useState(false),
     [visible, setVisible] = useState(true);
+  const [focused, setFocused] = useState(false),
+    [grid, setGrid] = useState(false);
   const [timer, setTimer] = useState(0),
     [countdown, setCountdown] = useState(0),
     timerHandle = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -86,6 +92,8 @@ export function PoseCamera({
     mounted = useRef(true);
   const albumPath = "/trips/" + encodeURIComponent(tripId) + "/album";
   const unsavedCapture = Boolean(capture && !saved && !exported);
+  // Preview/save actions stay visible, even when capture was made in focus mode.
+  const focusActive = focused && !capture;
 
   const cancelTimer = useCallback(() => {
     if (timerHandle.current) clearInterval(timerHandle.current);
@@ -314,7 +322,16 @@ export function PoseCamera({
   const shareable = Boolean(shareFile && canSharePhoto(shareFile));
   const label = locked ? "Mở khóa dáng mẫu" : "Khóa dáng mẫu";
   return (
-    <main className="pose-screen">
+    <main
+      className={`pose-screen ${styles.screen}${focusActive ? " " + styles.focused : ""}`}
+      data-focus-mode={focusActive}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && focusActive) {
+          event.preventDefault();
+          setFocused(false);
+        }
+      }}
+    >
       <header className="pose-header">
         <Link
           href={albumPath}
@@ -324,31 +341,57 @@ export function PoseCamera({
         >
           <X />
         </Link>
-        <div>
+        <div className={styles.headerTitle}>
           <strong>Pose Overlay</strong>
           <small>
             {tripName} ·{" "}
             {camera.facing === "environment" ? "Camera sau" : "Camera trước"}
           </small>
         </div>
-        <button
-          className="pose-icon"
-          title="Chuyển camera"
-          aria-label="Chuyển camera"
-          disabled={
-            Boolean(capture) || camera.status === "requesting" || taking
-          }
-          onClick={() => {
-            cancelTimer();
-            setError("");
-            generation.current++;
-            void camera.start(
-              camera.facing === "environment" ? "user" : "environment",
-            );
-          }}
-        >
-          <SwitchCamera />
-        </button>
+        <div className={styles.headerActions}>
+          {!capture && (
+            <>
+              <button
+                type="button"
+                className="pose-icon"
+                aria-label="Lưới căn ảnh 3 × 3"
+                title="Bật / tắt lưới căn ảnh"
+                aria-pressed={grid}
+                onClick={() => setGrid((value) => !value)}
+              >
+                <Grid3X3 />
+              </button>
+              <button
+                type="button"
+                className="pose-icon"
+                aria-label="Chế độ tập trung"
+                title={focusActive ? "Hiện công cụ" : "Ẩn công cụ để mở rộng camera"}
+                aria-pressed={focusActive}
+                onClick={() => setFocused((value) => !value)}
+              >
+                {focusActive ? <Minimize /> : <Maximize />}
+              </button>
+            </>
+          )}
+          <button
+            className="pose-icon"
+            title="Chuyển camera"
+            aria-label="Chuyển camera"
+            disabled={
+              Boolean(capture) || camera.status === "requesting" || taking
+            }
+            onClick={() => {
+              cancelTimer();
+              setError("");
+              generation.current++;
+              void camera.start(
+                camera.facing === "environment" ? "user" : "environment",
+              );
+            }}
+          >
+            <SwitchCamera />
+          </button>
+        </div>
       </header>
       <PoseStage
         videoRef={videoRef}
@@ -359,6 +402,7 @@ export function PoseCamera({
         flipped={flipped}
         visible={visible && camera.status === "ready"}
         mirrored={camera.mirrored}
+        grid={grid && camera.status === "ready"}
         size={capture?.size ?? camera.size}
         preview={capture?.url ?? null}
         updateSize={camera.updateSize}
@@ -403,7 +447,7 @@ export function PoseCamera({
         {capture && (
           <span className="pose-clean-badge">Ảnh sạch · không có lớp phủ</span>
         )}
-        {!capture && camera.status === "ready" && camera.size.width > 0 && (
+        {!focusActive && !capture && camera.status === "ready" && camera.size.width > 0 && (
           <span className="pose-resolution">
             {camera.size.width} × {camera.size.height}
           </span>
@@ -476,112 +520,114 @@ export function PoseCamera({
           </div>
         ) : (
           <>
-            <div className="pose-presets" aria-label="Dáng mẫu">
-              {poses.map((p) => (
-                <button
-                  type="button"
-                  key={p.src}
-                  className={
-                    reference === p.src ? "pose-preset active" : "pose-preset"
-                  }
-                  aria-pressed={reference === p.src}
-                  onClick={() => selectPose(p.src)}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.src} alt="" />
-                  {p.name}
-                </button>
-              ))}
-              <label className="pose-preset pose-upload">
-                <ImagePlus />
-                <span>Ảnh mẫu</span>
+            <div className={styles.advanced} hidden={focusActive}>
+              <div className="pose-presets" aria-label="Dáng mẫu">
+                {poses.map((p) => (
+                  <button
+                    type="button"
+                    key={p.src}
+                    className={
+                      reference === p.src ? "pose-preset active" : "pose-preset"
+                    }
+                    aria-pressed={reference === p.src}
+                    onClick={() => selectPose(p.src)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.src} alt="" />
+                    {p.name}
+                  </button>
+                ))}
+                <label className="pose-preset pose-upload">
+                  <ImagePlus />
+                  <span>Ảnh mẫu</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    aria-label="Tải ảnh mẫu"
+                    onChange={(e) => {
+                      void chooseFile(e.target.files?.[0]);
+                      e.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="pose-opacity">
+                <label htmlFor="pose-opacity">Độ mờ {opacity}%</label>
                 <input
-                  type="file"
-                  accept="image/*"
-                  aria-label="Tải ảnh mẫu"
-                  onChange={(e) => {
-                    void chooseFile(e.target.files?.[0]);
-                    e.currentTarget.value = "";
-                  }}
+                  id="pose-opacity"
+                  type="range"
+                  min={10}
+                  max={90}
+                  step={1}
+                  value={opacity}
+                  onChange={(e) => setOpacity(Number(e.target.value))}
                 />
-              </label>
-            </div>
-            <div className="pose-opacity">
-              <label htmlFor="pose-opacity">Độ mờ {opacity}%</label>
-              <input
-                id="pose-opacity"
-                type="range"
-                min={10}
-                max={90}
-                step={1}
-                value={opacity}
-                onChange={(e) => setOpacity(Number(e.target.value))}
-              />
-            </div>
-            <div className="pose-tools">
-              <button
-                className="pose-icon"
-                aria-label={label}
-                title={label}
-                aria-pressed={locked}
-                onClick={() => setLocked((v) => !v)}
-              >
-                {locked ? <Lock /> : <Unlock />}
-              </button>
-              <button
-                className="pose-icon"
-                aria-label="Lật ngang dáng mẫu"
-                title="Lật ngang"
-                aria-pressed={flipped}
-                onClick={() => setFlipped((v) => !v)}
-              >
-                <FlipHorizontal />
-              </button>
-              <button
-                className="pose-icon"
-                aria-label={visible ? "Ẩn dáng mẫu" : "Hiện dáng mẫu"}
-                title="Ẩn/hiện dáng mẫu"
-                aria-pressed={!visible}
-                onClick={() => setVisible((v) => !v)}
-              >
-                {visible ? <Eye /> : <EyeOff />}
-              </button>
-              <button
-                className="pose-icon"
-                aria-label="Thu nhỏ dáng mẫu"
-                title="Thu nhỏ"
-                disabled={locked}
-                onClick={() => controls.current?.zoom(-0.15)}
-              >
-                <ZoomOut />
-              </button>
-              <button
-                className="pose-icon"
-                aria-label="Phóng to dáng mẫu"
-                title="Phóng to"
-                disabled={locked}
-                onClick={() => controls.current?.zoom(0.15)}
-              >
-                <ZoomIn />
-              </button>
-              <button
-                className="pose-icon"
-                aria-label="Xoay dáng mẫu"
-                title="Xoay 15 độ"
-                disabled={locked}
-                onClick={() => controls.current?.rotate(15)}
-              >
-                <RotateCw />
-              </button>
-              <button
-                className="pose-reset"
-                onClick={() => {
-                  controls.current?.reset();
-                  setLocked(false);
-                }}
-              >
-                Reset
-              </button>
+              </div>
+              <div className="pose-tools">
+                <button
+                  className="pose-icon"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={locked}
+                  onClick={() => setLocked((v) => !v)}
+                >
+                  {locked ? <Lock /> : <Unlock />}
+                </button>
+                <button
+                  className="pose-icon"
+                  aria-label="Lật ngang dáng mẫu"
+                  title="Lật ngang"
+                  aria-pressed={flipped}
+                  onClick={() => setFlipped((v) => !v)}
+                >
+                  <FlipHorizontal />
+                </button>
+                <button
+                  className="pose-icon"
+                  aria-label={visible ? "Ẩn dáng mẫu" : "Hiện dáng mẫu"}
+                  title="Ẩn/hiện dáng mẫu"
+                  aria-pressed={!visible}
+                  onClick={() => setVisible((v) => !v)}
+                >
+                  {visible ? <Eye /> : <EyeOff />}
+                </button>
+                <button
+                  className="pose-icon"
+                  aria-label="Thu nhỏ dáng mẫu"
+                  title="Thu nhỏ"
+                  disabled={locked}
+                  onClick={() => controls.current?.zoom(-0.15)}
+                >
+                  <ZoomOut />
+                </button>
+                <button
+                  className="pose-icon"
+                  aria-label="Phóng to dáng mẫu"
+                  title="Phóng to"
+                  disabled={locked}
+                  onClick={() => controls.current?.zoom(0.15)}
+                >
+                  <ZoomIn />
+                </button>
+                <button
+                  className="pose-icon"
+                  aria-label="Xoay dáng mẫu"
+                  title="Xoay 15 độ"
+                  disabled={locked}
+                  onClick={() => controls.current?.rotate(15)}
+                >
+                  <RotateCw />
+                </button>
+                <button
+                  className="pose-reset"
+                  onClick={() => {
+                    controls.current?.reset();
+                    setLocked(false);
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
             </div>
             <div className="pose-shutter-row">
               <label className="pose-setting">
@@ -607,7 +653,7 @@ export function PoseCamera({
               >
                 {countdown > 0 ? <X /> : <Camera />}
               </button>
-              <label className="pose-setting">
+              <label className="pose-setting" hidden={focusActive}>
                 <span>Định dạng</span>
                 <select
                   aria-label="Định dạng ảnh"
@@ -620,8 +666,8 @@ export function PoseCamera({
                 </select>
               </label>
             </div>
-            <p className="pose-hint">
-              Kéo 1 ngón để di chuyển · 2 ngón để phóng to và xoay.
+            <p className="pose-hint" hidden={focusActive}>
+              Kéo 1 ngón để di chuyển · 2 ngón để phóng to và xoay. Bật chế độ tập trung để mở rộng khung camera.
             </p>
           </>
         )}

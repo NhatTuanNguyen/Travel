@@ -1,0 +1,157 @@
+/* The browser viewport, not the Fullscreen API, is the common mobile surface.
+   Keep the exact video aspect ratio: the overlay and grid never crop a frame. */
+.screen .headerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.screen .headerTitle {
+  min-width: 0;
+  flex: 1;
+}
+
+.screen .headerTitle small {
+  max-width: 100%;
+}
+
+.screen [hidden] {
+  display: none !important;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.grid::before,
+.grid::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-color: rgba(255, 255, 255, .72);
+  border-style: solid;
+  border-width: 0;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .85));
+}
+
+.grid::before {
+  inset: 0 33.3333%;
+  border-inline-width: 1px;
+}
+
+.grid::after {
+  inset: 33.3333% 0;
+  border-block-width: 1px;
+}
+
+/* Focus mode is a layout change only. Controls stay in the DOM; toggling
+   never remounts the video or loses the selected pose/timer/format. */
+.screen.focused {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.focused :global(.pose-stage) {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.focused :global(.pose-header) {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+  z-index: 3;
+  background: linear-gradient(180deg, #101c25e6, transparent);
+  pointer-events: none;
+}
+
+.focused .headerTitle {
+  visibility: hidden;
+}
+
+.focused :global(.pose-header) button,
+.focused :global(.pose-header) a {
+  pointer-events: auto;
+}
+
+.focused :global(.pose-controls) {
+  position: absolute;
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+  z-index: 3;
+  max-height: none;
+  overflow: visible;
+  background: linear-gradient(0deg, #101c25e6, transparent);
+  pointer-events: none;
+}
+
+.focused :global(.pose-controls) button,
+.focused :global(.pose-controls) label {
+  pointer-events: auto;
+}
+
+.focused :global(.pose-shutter-row) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 10px;
+}
+
+.focused :global(.pose-shutter-row) > label {
+  justify-self: center;
+  min-width: 0;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+}
+
+.focused :global(.pose-shutter) {
+  grid-column: 2;
+  width: 66px;
+  height: 66px;
+}
+
+/* A portrait-style bottom panel consumes most of a landscape phone.
+   Put the original controls beside the stage instead. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .screen:not(.focused) {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(250px, 42%);
+  }
+
+  .screen:not(.focused) :global(.pose-header) {
+    grid-column: 1 / -1;
+  }
+
+  .screen:not(.focused) :global(.pose-controls) {
+    max-height: none;
+  }
+
+  .focused :global(.pose-controls) {
+    top: calc(env(safe-area-inset-top, 0px) + 56px);
+    left: auto;
+    width: min(110px, 25vw);
+    display: grid;
+    align-content: center;
+    background: linear-gradient(90deg, transparent, #101c25e6);
+  }
+
+  .focused :global(.pose-shutter-row) {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .screen :global(.pose-header) {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .screen .headerActions {
+    gap: 4px;
+  }
+}
