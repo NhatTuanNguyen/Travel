@@ -92,7 +92,8 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   await packing.getByRole("button", { name: "Thêm", exact: true }).click();
   const item = packing.getByRole("checkbox", { name: "Kính râm riêng" });
   await expect(item).toBeVisible();
-  await item.check();
+  // Controlled checkbox commits state only after the RPC resolves.
+  await item.click();
   await expect(item).toBeChecked();
   await expect(packing.getByText("1/1 mục đã chuẩn bị")).toBeVisible();
 
