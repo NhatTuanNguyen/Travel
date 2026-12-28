@@ -423,7 +423,11 @@ function TravelView({
           user={user}
           who={who}
           today={today}
-          current={current}
+          current={
+            tab === "today" && t && today >= t.start && today <= t.end
+              ? today
+              : current
+          }
           pick={pick}
           close={close}
           run={run}

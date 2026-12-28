@@ -4,7 +4,8 @@
 
 1. Thêm code và, nếu cần đổi database, tạo file SQL mới có version kế tiếp
    (`010_ten_thay_doi.sql`, `011_...`). Không sửa/xóa hoặc đổi tên các migration
-   đã có. PR CI kiểm tra file chỉ được thêm mới; fixture browser, regression
+   đã có. Với phiên bản mới, không thêm BEGIN/COMMIT cấp ngoài: Supabase CLI
+   thực thi SQL và ghi history trong cùng transaction. Migration 010/011 có `lock_timeout=5s`: nếu bị giao dịch khác giữ lock, pipeline dừng an toàn; release lại khi ít traffic sau khi kiểm tra history. PR CI kiểm tra file chỉ được thêm mới; fixture browser, regression
    nâng cấp từ Phase 3 và kiểm tra generated types tự đọc toàn bộ migration chain.
 2. Kiểm tra CI xanh, review PR rồi merge vào main. Merge chỉ chạy CI;
    Git integration Vercel không tự triển khai main.
@@ -46,5 +47,5 @@ schema thực tế. Không dùng `db reset --remote`.
 Supabase Free không có scheduled backup. Chuẩn bị bản backup có thể khôi phục
 và thử migration trên môi trường staging riêng trước những thay đổi thật,
 đặc biệt với dữ liệu production. Không upload database dump chứa dữ liệu người
-dùng vào artifact của public repo. CI PGlite là fixture cô lập, không thay thế
+dùng vào artifact của public repo. CI còn có job PostgreSQL thật tạm thời kiểm tra Supabase CLI nâng cấp từ baseline, rollback SQL và history khi lỗi, không cần secret production. CI PGlite là fixture cô lập, không thay thế
 việc kiểm thử tính năng hosted (Auth, Realtime, Storage, extensions).

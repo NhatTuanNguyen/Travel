@@ -9,6 +9,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import {
+  AlbumAccessError,
+  AlbumWriteUncertainError,
   canSharePhoto,
   deleteTripPhoto,
   downloadPhoto,
@@ -24,18 +26,19 @@ import { db } from "../lib/supabase/browser";
 function PhotoCard({
   photo,
   canDelete,
+  deleteDisabled,
   remove,
   open,
 }: {
   photo: AlbumPhoto;
   canDelete: boolean;
+  deleteDisabled: boolean;
   remove: () => Promise<void>;
   open: () => void;
 }) {
   const card = useRef<HTMLElement>(null),
     [url, setUrl] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
     let objectUrl = "",
@@ -96,15 +99,11 @@ function PhotoCard({
         {canDelete && (
           <button
             className="light album-delete"
-            disabled={busy}
+            disabled={deleteDisabled}
             aria-label="Xóa ảnh"
             onClick={() => {
               if (!confirm("Xóa ảnh này khỏi album?")) return;
-              setBusy(true);
-              void remove().catch((e) => {
-                setError(e instanceof Error ? e.message : "Không thể xóa ảnh.");
-                setBusy(false);
-              });
+              void remove();
             }}
           >
             <Trash2 />
@@ -124,17 +123,23 @@ function PhotoPreview({
 }) {
   const [blob, setBlob] = useState<Blob | null>(null),
     [url, setUrl] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [attempt, setAttempt] = useState(0);
   const closeButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
-    const abort = new AbortController();
-    let objectUrl = "";
     const prior =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
     closeButton.current?.focus();
+    return () => {
+      if (prior?.isConnected) prior.focus();
+    };
+  }, []);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl = "";
     loadTripPhoto(photo, abort.signal)
       .then((image) => {
         if (abort.signal.aborted) return;
@@ -149,9 +154,8 @@ function PhotoPreview({
     return () => {
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      if (prior?.isConnected) prior.focus();
     };
-  }, [photo]);
+  }, [photo, attempt]);
   const filename = blob ? photoFilename(photo.id, blob.type) : "";
   const file = blob ? fileForShare(blob, filename) : null;
   return (
@@ -195,10 +199,22 @@ function PhotoPreview({
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="Ảnh gốc chuyến đi" />
-        ) : (
+        ) : !error ? (
           <p role="status">Đang tải ảnh gốc…</p>
-        )}
+        ) : null}
         {error && <p role="alert">{error}</p>}
+        {!url && error && (
+          <button
+            className="light"
+            onClick={() => {
+              closeButton.current?.focus();
+              setError("");
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Thử lại
+          </button>
+        )}
         <div className="album-card-actions">
           <button
             disabled={!blob}
@@ -239,27 +255,43 @@ export function Album({
     [loading, setLoading] = useState(true),
     [more, setMore] = useState(false),
     [refresh, setRefresh] = useState(0),
+    [revision, setRevision] = useState(0),
+    [retryMore, setRetryMore] = useState(false),
+    [deleting, setDeleting] = useState(false),
+    [reconcileRequired, setReconcileRequired] = useState(false),
     [preview, setPreview] = useState<AlbumPhoto | null>(null);
   const nextOffset = useRef(0),
     mounted = useRef(true),
     request = useRef(false),
+    deletePending = useRef(false),
     listGeneration = useRef(0);
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
     listGeneration.current++;
-    nextOffset.current = 0;
     listTripPhotos(tripId)
       .then((result) => {
         if (cancelled) return;
         nextOffset.current = 12;
         setPhotos(result.photos);
         setMore(result.more);
+        setRevision((value) => value + 1);
+        setReconcileRequired(false);
+        setRetryMore(false);
         setError("");
       })
-      .catch((e) => {
-        if (!cancelled)
-          setError(e instanceof Error ? e.message : "Không thể tải album.");
+      .catch((e: unknown) => {
+        if (cancelled) return;
+        if (e instanceof AlbumAccessError) {
+          // A definite permission rejection is not a transient outage.
+          // Remove previously read photos and revoke their object URLs.
+          setPhotos([]);
+          setPreview(null);
+          setMore(false);
+          setRetryMore(false);
+          nextOffset.current = 0;
+        }
+        setError(e instanceof Error ? e.message : "Không thể tải album.");
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -270,9 +302,11 @@ export function Album({
     };
   }, [tripId, refresh]);
   async function loadMore() {
-    if (request.current) return;
+    if (request.current || deletePending.current || loading || reconcileRequired ||
+        (error && !retryMore)) return;
     const generation = listGeneration.current;
     request.current = true;
+    setError("");
     setLoading(true);
     try {
       const result = await listTripPhotos(tripId, nextOffset.current);
@@ -283,9 +317,21 @@ export function Album({
         ...result.photos.filter((p) => !old.some((o) => o.path === p.path)),
       ]);
       setMore(result.more);
+      setRetryMore(false);
+      setError("");
     } catch (e) {
-      if (mounted.current && generation === listGeneration.current)
+      if (mounted.current && generation === listGeneration.current) {
+        if (e instanceof AlbumAccessError) {
+          setPhotos([]);
+          setPreview(null);
+          setMore(false);
+          setRetryMore(false);
+          nextOffset.current = 0;
+        } else {
+          setRetryMore(true);
+        }
         setError(e instanceof Error ? e.message : "Không thể tải thêm ảnh.");
+      }
     } finally {
       request.current = false;
       if (mounted.current && generation === listGeneration.current)
@@ -294,11 +340,32 @@ export function Album({
   }
   function reload() {
     setPreview(null);
-    setPhotos([]);
-    setMore(false);
     setError("");
+    setRetryMore(false);
     setLoading(true);
     setRefresh((v) => v + 1);
+  }
+  async function removePhoto(photo: AlbumPhoto) {
+    if (deletePending.current || loading || reconcileRequired || error) return;
+    deletePending.current = true;
+    setDeleting(true);
+    try {
+      await deleteTripPhoto(photo);
+      if (!mounted.current) return;
+      // The exact delete was acknowledged. Keep the remaining confirmed
+      // cards visible while refreshing page boundaries.
+      setPhotos((old) => old.filter((p) => p.path !== photo.path));
+      reload();
+    } catch (e) {
+      if (mounted.current) {
+        if (e instanceof AlbumWriteUncertainError) setReconcileRequired(true);
+        setError(e instanceof Error ? e.message : "Không thể xóa ảnh.");
+        setRetryMore(false);
+      }
+    } finally {
+      deletePending.current = false;
+      if (mounted.current) setDeleting(false);
+    }
   }
   return (
     <section className="album-panel">
@@ -320,7 +387,7 @@ export function Album({
             className="light album-refresh"
             aria-label="Làm mới album"
             title="Làm mới album"
-            disabled={loading}
+            disabled={loading || deleting}
             onClick={reload}
           >
             <RefreshCw />
@@ -331,7 +398,12 @@ export function Album({
       {error && (
         <div role="alert">
           <p>{error}</p>
-          <button className="light" onClick={reload}>
+          {photos.length > 0 && <p>Ảnh đã tải trước đó vẫn được giữ lại.</p>}
+          <button
+            className="light"
+            disabled={loading || deleting}
+            onClick={retryMore ? () => void loadMore() : reload}
+          >
             Thử lại
           </button>
         </div>
@@ -340,6 +412,8 @@ export function Album({
         <p className="feature-loading" role="status" aria-busy="true">
           Đang tải album…
         </p>
+      ) : loading ? (
+        <p role="status" aria-busy="true">Đang làm mới album…</p>
       ) : !photos.length && !error ? (
         <div className="album-empty">
           <ImageIcon size={40} />
@@ -350,14 +424,12 @@ export function Album({
       <div className="album-grid">
         {photos.map((photo) => (
           <PhotoCard
-            key={photo.path}
+            key={revision + ":" + photo.path}
             photo={photo}
             canDelete={!db || owner || photo.ownerId === userId}
+            deleteDisabled={loading || deleting || reconcileRequired || Boolean(error)}
             open={() => setPreview(photo)}
-            remove={async () => {
-              await deleteTripPhoto(photo);
-              reload();
-            }}
+            remove={() => removePhoto(photo)}
           />
         ))}
       </div>
@@ -365,7 +437,7 @@ export function Album({
         <button
           className="light"
           onClick={() => void loadMore()}
-          disabled={loading}
+          disabled={loading || deleting || reconcileRequired || Boolean(error && !retryMore)}
         >
           Tải thêm ảnh
         </button>

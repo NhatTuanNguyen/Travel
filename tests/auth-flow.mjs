@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { safeReturnTo, loginPath, authErrorMessage, profileName, profileAvatar } from "../app/lib/supabase/auth-flow.ts";
+import { safeReturnTo, loginPath, authErrorMessage, profileName, profileAvatar, resetPasswordPath, validNewPassword, passwordAuthErrorMessage, emailVerificationAccepted } from "../app/lib/supabase/auth-flow.ts";
 
 test("allow only known ViVu return destinations", () => {
   for (const url of ["/trips", "/trips/abc-123/expenses", "/trips/abc-123/pose", "/trips/abc-123/album", "/invite/aBc_1", "/profile", "/settings"]) assert.equal(safeReturnTo(url), url);
@@ -20,4 +20,33 @@ test("account display metadata is bounded and avatar is allowlisted", () => {
   assert.equal(profileName({ display_name: "x".repeat(200) }).length, 80);
   assert.equal(profileAvatar({ vivu_avatar: "✈️" }), "✈️");
   assert.equal(profileAvatar({ vivu_avatar: "https://unknown.example/a" }), "");
+});
+
+test("password reset destinations stay on known app paths", () => {
+  assert.equal(resetPasswordPath("/invite/abc123"), "/reset-password?next=%2Finvite%2Fabc123");
+  assert.equal(resetPasswordPath("https://evil.example"), "/reset-password?next=%2Ftrips");
+  assert.equal(safeReturnTo("/reset-password"), "/trips");
+});
+test("password validation and auth errors do not reveal existing accounts", () => {
+  assert.equal(validNewPassword("1234567"), false);
+  assert.equal(validNewPassword("SafePass123!"), true);
+  assert.equal(validNewPassword("a".repeat(257)), false);
+  assert.equal(
+    passwordAuthErrorMessage({ code: "invalid_credentials" }, "signin"),
+    passwordAuthErrorMessage({ code: "email_not_confirmed" }, "signin"),
+  );
+  assert.equal(emailVerificationAccepted({ code: "user_already_exists" }), true);
+  assert.equal(emailVerificationAccepted({ code: "user_not_found" }), true);
+  assert.equal(emailVerificationAccepted({ code: "over_request_rate_limit" }), false);
+  assert.match(passwordAuthErrorMessage({ status: 429 }, "signin"), /quá nhiều/);
+  assert.doesNotMatch(passwordAuthErrorMessage({ message: "sensitive internal error" }, "reset"), /sensitive/);
+});
+
+test("uncertain auth transport failures never imply an account or password change was committed", () => {
+  const network = { status: 0, message: "private provider error" };
+  assert.match(authErrorMessage(network), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "signin"), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "signup"), /Chưa thể xác nhận/);
+  assert.match(passwordAuthErrorMessage(network, "reset"), /Chưa thể xác nhận mật khẩu đã đổi/);
+  assert.doesNotMatch(authErrorMessage(network), /private provider/);
 });

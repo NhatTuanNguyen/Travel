@@ -29,6 +29,11 @@ Ghi ID case, URL (không ghi token mời/OTP), tài khoản A/B/C, thiết bị 
 | TC-05 P1 | Menu tài khoản và hồ sơ | Bấm avatar mobile/tài khoản desktop → Hồ sơ; đổi tên hiển thị và emoji avatar → Lưu hồ sơ; tải lại | Header mobile gọn; menu chứa Hồ sơ/Cài đặt/Đăng xuất; thông báo lưu; tên/avatar mới giữ nguyên; không tự đổi tên lịch sử chuyến cũ |
 | TC-06 P0 | Đăng xuất và bảo vệ trang | Avatar → Đăng xuất; thử mở lại URL chuyến trực tiếp, rồi đăng nhập lại | Chuyển về login, không lộ nội dung cũ khi chưa đăng nhập, đăng nhập đúng tài khoản mới mở được dữ liệu có quyền |
 | TC-07 P0 | Tách dữ liệu giữa tài khoản | Đăng nhập B/C ở browser riêng, so sánh trang chủ, thử URL chuyến A chưa mời | Không thấy chuyến riêng của A trước khi được tham gia; không lẫn hồ sơ/dữ liệu |
+| TC-07a P0 | Đăng ký và xác nhận email | Dùng email thử D chưa có tài khoản → Tạo tài khoản → nhập hai mật khẩu khác nhau; sửa cho khớp → Đăng ký; thử vào Hồ sơ trước xác nhận; nhập mã nhận được | Không gửi đăng ký khi mật khẩu khác nhau; trước xác nhận không truy cập trang riêng; sau mã đúng, đăng nhập và hiển thị hồ sơ D |
+| TC-07b P0 | Đăng nhập mật khẩu | Đăng xuất D, thử mật khẩu sai rồi đúng; tải lại trang | Mật khẩu sai không tạo phiên; mật khẩu đúng đăng nhập D, làm mới trang giữ phiên |
+| TC-07c P0 | Bảo vệ thông tin tài khoản | Thử đăng ký email A đã xác nhận và email thử chưa đăng ký bằng hai phiên riêng; thử quên mật khẩu với A và email chưa đăng ký | Thông báo xác nhận/gửi mã chung, không cho biết email đã tồn tại; không tạo bản sao tài khoản A |
+| TC-07d P0 | Đặt lại mật khẩu | D đăng xuất rồi chọn Quên mật khẩu → xác nhận mã thật → nhập/lưu mật khẩu mới; đăng xuất, thử mật khẩu cũ rồi mới | Mã đúng mở trang đặt mật khẩu; mật khẩu cũ không đăng nhập, mật khẩu mới đăng nhập được; tài khoản/trips giữ nguyên |
+| TC-07e P0 | Đường dẫn khôi phục và lời mời | Khi chưa đăng nhập, thử mở /reset-password; mở lời mời thử và đăng nhập bằng mật khẩu hoặc xác nhận tài khoản mới | Trang đổi mật khẩu yêu cầu phiên hợp lệ; sau đăng nhập quay lại đúng lời mời, không chuyển ra URL lạ |
 
 ## 2. Trang chủ và quản lý chuyến đi
 
@@ -59,12 +64,12 @@ Ghi ID case, URL (không ghi token mời/OTP), tài khoản A/B/C, thiết bị 
 
 | ID / Ưu tiên | Test case | Các bước | Kết quả mong đợi |
 | --- | --- | --- | --- |
-| TC-23 P1 | Thêm hoạt động | UAT Đà Lạt → Lịch trình → chọn ngày 1 → Thêm hoạt động. Nhập “Cà phê sáng”, giờ 08:00, địa điểm, ghi chú → Lưu | Hoạt động xuất hiện đúng ngày/giờ, tên/địa điểm/ghi chú đúng sau tải lại |
+| TC-23 P1 | Thêm hoạt động | UAT Đà Lạt → Lịch trình → chọn ngày 1 → Thêm hoạt động. Nhập “Cà phê sáng”, giờ 08:00, tên địa điểm “Túi Mơ To”, địa chỉ “31 Sào Nam”, ghi chú → Lưu | Hoạt động xuất hiện đúng ngày/giờ, tên địa điểm, địa chỉ và ghi chú giữ nguyên sau tải lại |
 | TC-24 P1 | Các ngày và sắp xếp | Thêm hoạt động 16:00, một hoạt động không có giờ và một hoạt động ngày 2; đổi ngày trên thẻ ngày | Hiện đúng hoạt động của ngày được chọn, sắp theo giờ, mục chưa chốt giờ vẫn hiện |
 | TC-25 P1 | Hôm nay và hoạt động tiếp theo | Tạo một hoạt động có giờ sau hiện tại ngày hôm nay nếu còn thời gian; vào Hôm nay; thử chuyến tương lai/đã kết thúc | Hoạt động tiếp theo phù hợp, timeline ngày hiện tại, thông báo khi chuyến chưa bắt đầu/kết thúc hoặc không có hoạt động |
-| TC-26 P1 | Sửa/xóa hoạt động | Sửa Cà phê sáng đổi giờ/ghi chú → Lưu; thêm một hoạt động thử rồi Sửa → Xóa → xác nhận | Sửa lưu đúng; xóa bỏ đúng mục; không làm mất các hoạt động khác |
+| TC-26 P1 | Sửa/xóa hoạt động | Sửa Cà phê sáng đổi giờ/tên địa điểm hoặc xóa tên địa điểm → Lưu; thêm một hoạt động thử rồi Sửa → Xóa → xác nhận | Sửa lưu đúng, xóa tên địa điểm không xóa địa chỉ; hoạt động cũ không có tên riêng vẫn hiển thị địa điểm; xóa bỏ đúng mục |
 | TC-27 P1 | Chuyển hoạt động sang ngày khác | Sửa ngày của hoạt động trong form. Trên desktop thử kéo thả sang thẻ ngày khác | Mục chuyển đúng ngày; không xuất hiện hai lần; không cho lưu ngày ngoài chuyến |
-| TC-28 P2 | Bản đồ, chỉ đường, thời tiết | Nhập địa điểm/link HTTPS vào hoạt động, chọn Chỉ đường; Hiển thị/Ẩn bản đồ; vào Hôm nay điểm đến hỗ trợ | Link mở bản đồ đúng, iframe chỉ tải khi yêu cầu; nhiệt độ hiện nếu nguồn dữ liệu hỗ trợ, lỗi thời tiết không chặn app |
+| TC-28 P2 | Bản đồ, chỉ đường, thời tiết | Nhập tên/địa chỉ hoặc link HTTPS Google Maps vào hoạt động, chọn Chỉ đường; thử link web không phải bản đồ; Hiển thị/Ẩn bản đồ; vào Hôm nay điểm đến hỗ trợ | Tên/địa chỉ tìm đúng trên Maps, link bản đồ mở thẳng; link web khác chỉ là văn bản; iframe chỉ tải khi yêu cầu; thời tiết lỗi không chặn app |
 
 ## 5. Chi phí, ngân sách, bộ lọc, công nợ
 

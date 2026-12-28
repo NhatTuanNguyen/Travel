@@ -42,6 +42,8 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   dialog=page.getByRole("dialog");
   await dialog.getByRole("textbox",{name:"Tên hoạt động"}).fill("Cà phê E2E");
   await dialog.getByLabel("Giờ",{exact:true}).fill("09:30");
+  await dialog.getByLabel("Tên địa điểm").fill("Quán Cửa Đại");
+  await dialog.getByLabel("Địa chỉ hoặc link bản đồ").fill("31 Trần Quý Cáp");
   const targeted=page.waitForResponse(response=>response.request().method()==="GET"&&response.url()===tripUrl.replace("/trips/","/api/trips/")&&[200,304].includes(response.status()));
   await dialog.getByRole("button",{name:"Lưu",exact:true}).click();
   await expect(page.getByText("09:30 · Cà phê E2E")).toBeVisible();
@@ -53,7 +55,11 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   await page.getByRole("button",{name:"Tải lịch TXT"}).click();
   const savedText=await textDownload;
   expect(savedText.suggestedFilename()).toMatch(/lich-trinh\.txt$/);
-  expect(await readFile((await savedText.path())!,"utf8")).toContain("Cà phê E2E");
+  const itinerary=await readFile((await savedText.path())!,"utf8");
+  expect(itinerary).toContain("Cà phê E2E");
+  expect(itinerary).toContain("Tên địa điểm: Quán Cửa Đại");
+  expect(itinerary).toContain("Địa chỉ / bản đồ: 31 Trần Quý Cáp");
+  await expect(page.locator(".export-document").getByText("Quán Cửa Đại",{exact:true})).toBeVisible();
   await page.emulateMedia({media:"print"});
   await expect(page.locator("aside")).not.toBeVisible();
   await expect(page.locator(".export-document")).toBeVisible();
@@ -88,6 +94,8 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
     await member.getByRole("button",{name:"Tham gia"}).click();
     await expect(member).toHaveURL(/\/itinerary$/);
     await expect(member.getByText("09:30 · Cà phê E2E")).toBeVisible();
+    await expect(member.getByText("Quán Cửa Đại",{exact:true})).toBeVisible();
+    await expect(member.getByText("31 Trần Quý Cáp",{exact:true})).toBeVisible();
     await member.getByRole("link",{name:"Chuẩn bị hành lý"}).click();
     await expect(member.getByText("Thêm mẫu gợi ý hoặc tạo danh sách của riêng bạn.")).toBeVisible();
     await expect(member.getByRole("checkbox",{name:"CCCD / hộ chiếu"})).toHaveCount(0);

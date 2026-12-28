@@ -7,7 +7,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { db } from "../lib/supabase/browser";
-import { getPacking, savePacking } from "../lib/packing/client";
+import {
+  getPacking,
+  PackingWriteUncertainError,
+  savePacking,
+} from "../lib/packing/client";
 import {
   packingCategories,
   packingSuggestions,
@@ -27,54 +31,84 @@ export function Packing({
 }) {
   const [items, setItems] = useState<PackingItem[]>([]),
     [loading, setLoading] = useState(true),
+    [loaded, setLoaded] = useState(false),
+    [loadError, setLoadError] = useState(""),
+    [needsReload, setNeedsReload] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [filter, setFilter] = useState<"all" | "todo">("all");
   const pending = useRef(false),
+    uncertainWrite = useRef(false),
     mounted = useRef(true),
-    requestEpoch = useRef(0);
+    requestEpoch = useRef(0),
+    retryLoad = useRef<(() => void) | null>(null);
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
+    let loadedOnce = false;
     async function refresh() {
       if (pending.current) return;
       const epoch = ++requestEpoch.current;
       try {
         const result = await getPacking(tripId, userId);
         if (!cancelled && epoch === requestEpoch.current) {
+          loadedOnce = true;
+          setLoaded(true);
           setItems(result);
-          setError("");
+          setLoadError("");
+          if (uncertainWrite.current) {
+            uncertainWrite.current = false;
+            setNeedsReload(false);
+            setError("");
+          }
         }
       } catch (e) {
         if (!cancelled && epoch === requestEpoch.current)
-          setError(
+          setLoadError(
             e instanceof Error ? e.message : "Không tải được checklist.",
           );
       } finally {
         if (!cancelled && epoch === requestEpoch.current) setLoading(false);
       }
     }
+    const retry = () => {
+      if (pending.current) return;
+      if (!loadedOnce || uncertainWrite.current) setLoading(true);
+      setLoadError("");
+      void refresh();
+    };
+    retryLoad.current = retry;
     void refresh();
-    window.addEventListener("focus", refresh);
+    window.addEventListener("focus", retry);
     return () => {
+      // Each refresh also checks this effect-local cancellation flag.
       cancelled = true;
       mounted.current = false;
-      window.removeEventListener("focus", refresh);
+      retryLoad.current = null;
+      window.removeEventListener("focus", retry);
     };
   }, [tripId, userId]);
   async function change(action: PackingAction) {
-    if (pending.current) return false;
+    if (!loaded || pending.current || uncertainWrite.current) return false;
     pending.current = true;
     requestEpoch.current++;
     setBusy(true);
     setError("");
     try {
       const updated = await savePacking(tripId, userId, action);
-      if (mounted.current) setItems(updated);
+      if (mounted.current) {
+        setItems(updated);
+        setLoadError("");
+      }
       return true;
     } catch (e) {
-      if (mounted.current)
+      if (mounted.current) {
+        if (e instanceof PackingWriteUncertainError) {
+          uncertainWrite.current = true;
+          setNeedsReload(true);
+        }
         setError(e instanceof Error ? e.message : "Không thể lưu.");
+      }
       return false;
     } finally {
       pending.current = false;
@@ -108,108 +142,138 @@ export function Packing({
           </p>
         </div>
       </div>
-      <div className="packing-progress">
-        <div className="bar">
-          <strong>
-            {done}/{items.length} mục đã chuẩn bị
-          </strong>
-          <span>
-            {items.length ? Math.round((done / items.length) * 100) : 0}%
-          </span>
-        </div>
-        <progress
-          value={done}
-          max={Math.max(1, items.length)}
-          aria-label="Tiến độ chuẩn bị hành lý"
-        />
-        {!!items.length && done === items.length && (
-          <p>
-            <CheckCircle2 /> Sẵn sàng lên đường!
-          </p>
-        )}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <div className="packing-actions">
-        <button
-          disabled={loading || busy || !missingSuggestions.length}
-          onClick={() =>
-            void change({
-              op: "add",
-              items: missingSuggestions.map((i) => ({
-                ...i,
-                id: crypto.randomUUID(),
-              })),
-            })
-          }
-        >
-          <Plus />
-          {missingSuggestions.length
-            ? "Thêm gợi ý theo điểm đến"
-            : "Đã thêm gợi ý theo điểm đến"}
-        </button>
-        {done > 0 && (
+      {loadError && (
+        <div role="alert">
+          <p>{loadError}</p>
+          {loaded && <p>Danh sách đã tải trước đó vẫn được giữ lại.</p>}
           <button
+            type="button"
             className="light"
-            disabled={busy}
-            onClick={() => {
-              if (confirm("Bỏ đánh dấu tất cả mục?"))
-                void change({ op: "reset" });
-            }}
+            disabled={busy || loading}
+            onClick={() => retryLoad.current?.()}
           >
-            <RotateCcw />
-            Bỏ đánh dấu
+            Thử tải lại
           </button>
-        )}
-      </div>
-      <form
-        className="packing-add"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const data = new FormData(form);
-          const label = String(data.get("label") ?? "").trim();
-          if (!label) return;
-          void change({
-            op: "add",
-            items: [
-              {
-                id: crypto.randomUUID(),
-                label,
-                category: String(data.get("category")) as PackingCategory,
-              },
-            ],
-          }).then((ok) => {
-            if (ok) form.reset();
-          });
-        }}
-      >
-        <label>
-          Tên món đồ
-          <input
-            name="label"
-            required
-            maxLength={120}
-            placeholder="Ví dụ: kính râm"
-          />
-        </label>
-        <label>
-          Nhóm
-          <select name="category" defaultValue="other">
-            {Object.entries(packingCategories).map(([key, value]) => (
-              <option key={key} value={key}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button disabled={loading || busy}>Thêm</button>
-      </form>
-      {loading ? (
-        <p className="feature-loading" role="status" aria-busy="true">
-          Đang tải checklist…
-        </p>
+        </div>
+      )}
+      {!loaded ? (
+        loading ? (
+          <p className="feature-loading" role="status" aria-busy="true">
+            Đang tải checklist…
+          </p>
+        ) : null
       ) : (
         <>
+          <div className="packing-progress">
+            <div className="bar">
+              <strong>
+                {done}/{items.length} mục đã chuẩn bị
+              </strong>
+              <span>
+                {items.length ? Math.round((done / items.length) * 100) : 0}%
+              </span>
+            </div>
+            <progress
+              value={done}
+              max={Math.max(1, items.length)}
+              aria-label="Tiến độ chuẩn bị hành lý"
+            />
+            {!!items.length && done === items.length && (
+              <p>
+                <CheckCircle2 /> Sẵn sàng lên đường!
+              </p>
+            )}
+          </div>
+          {error && (
+            <div role="alert">
+              <p>{error}</p>
+              {needsReload && !loadError && (
+                <button
+                  type="button"
+                  className="light"
+                  disabled={loading || busy}
+                  onClick={() => retryLoad.current?.()}
+                >
+                  Thử tải lại
+                </button>
+              )}
+            </div>
+          )}
+          <div className="packing-actions">
+            <button
+              disabled={loading || busy || needsReload || !missingSuggestions.length}
+              onClick={() =>
+                void change({
+                  op: "add",
+                  items: missingSuggestions.map((i) => ({
+                    ...i,
+                    id: crypto.randomUUID(),
+                  })),
+                })
+              }
+            >
+              <Plus />
+              {missingSuggestions.length
+                ? "Thêm gợi ý theo điểm đến"
+                : "Đã thêm gợi ý theo điểm đến"}
+            </button>
+            {done > 0 && (
+              <button
+                className="light"
+                disabled={busy || needsReload}
+                onClick={() => {
+                  if (confirm("Bỏ đánh dấu tất cả mục?"))
+                    void change({ op: "reset" });
+                }}
+              >
+                <RotateCcw />
+                Bỏ đánh dấu
+              </button>
+            )}
+          </div>
+          <form
+            className="packing-add"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const data = new FormData(form);
+              const label = String(data.get("label") ?? "").trim();
+              if (!label) return;
+              void change({
+                op: "add",
+                items: [
+                  {
+                    id: crypto.randomUUID(),
+                    label,
+                    category: String(data.get("category")) as PackingCategory,
+                  },
+                ],
+              }).then((ok) => {
+                if (ok) form.reset();
+              });
+            }}
+          >
+            <label>
+              Tên món đồ
+              <input
+                name="label"
+                required
+                maxLength={120}
+                placeholder="Ví dụ: kính râm"
+              />
+            </label>
+            <label>
+              Nhóm
+              <select name="category" defaultValue="other">
+                {Object.entries(packingCategories).map(([key, value]) => (
+                  <option key={key} value={key}>
+                    {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button disabled={loading || busy || needsReload}>Thêm</button>
+          </form>
           <div className="packing-filter">
             <button
               className={filter === "all" ? "" : "light"}
@@ -248,7 +312,7 @@ export function Packing({
                         <input
                           type="checkbox"
                           checked={item.done}
-                          disabled={busy}
+                          disabled={busy || needsReload}
                           onChange={(e) =>
                             void change({
                               op: "toggle",
@@ -262,7 +326,7 @@ export function Packing({
                       <button
                         className="light"
                         aria-label={"Xóa " + item.label}
-                        disabled={busy}
+                        disabled={busy || needsReload}
                         onClick={() =>
                           void change({ op: "remove", id: item.id })
                         }

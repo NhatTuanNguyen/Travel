@@ -32,22 +32,34 @@ export function packingSuggestions(place: string): PackingDraft[] {
     { label: "Sạc điện thoại", category: "electronics" },
     { label: "Pin dự phòng", category: "electronics" },
   ];
-  const p = place
+  const words = place
+    .normalize("NFC")
+    .toLocaleLowerCase("vi")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  const p = words
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase();
-  if (/bien|vung tau|nha trang|ha long|phu quoc|mui ne|da nang/.test(p))
+    .replace(/đ/g, "d");
+  // Match whole names and explicit beach terms, not accent-folded
+  // substrings such as Điện Biên or Biên Hòa.
+  const beach =
+    /(?:^| )biển(?: |$)/u.test(words) ||
+    p === "bien" ||
+    /(?:^| )(?:bai bien|di bien|du lich bien|ven bien|gan bien|vung tau|nha trang|ha long|phu quoc|mui ne|da nang)(?: |$)/.test(p);
+  const mountain =
+    /(?:^| )(?:da lat|nui|sapa|sa pa|ha giang|dien bien|moc chau|cao nguyen)(?: |$)/.test(p);
+  if (beach)
     suggestions.push(
       { label: "Đồ bơi", category: "activity" },
       { label: "Túi chống nước", category: "activity" },
     );
-  else if (/da lat|nui|sapa|sa pa|ha giang/.test(p))
+  if (mountain)
     suggestions.push(
       { label: "Áo khoác", category: "activity" },
       { label: "Áo mưa / ô", category: "activity" },
     );
-  else
+  if (!beach && !mountain)
     suggestions.push(
       { label: "Bình nước", category: "activity" },
       { label: "Túi nhỏ đi chơi", category: "activity" },

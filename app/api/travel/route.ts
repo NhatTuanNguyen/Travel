@@ -1,3 +1,4 @@
+import { readJsonBody } from "../../lib/api/read-json-body";
 import { readSupabaseConfig } from "../../lib/supabase/config";
 import { createBearerClient } from "../../lib/supabase/server";
 import { parseTravelRequest, readBearerToken, rpcPublicError } from "../../lib/supabase/travel-request";
@@ -13,17 +14,9 @@ export async function POST(request: Request) {
   const token = readBearerToken(request.headers.get("Authorization"));
   if (!token) return response({ error: "Cần đăng nhập." }, 401);
 
-  let parsed: unknown;
-  try {
-    if (Number(request.headers.get("content-length") ?? 0) > 1_000_000)
-      return response({error:"Dữ liệu quá lớn."},413);
-    const raw = await request.text();
-    if(raw.length>1_000_000)return response({error:"Dữ liệu quá lớn."},413);
-    parsed = JSON.parse(raw);
-  } catch {
-    return response({ error: "Dữ liệu JSON không hợp lệ." }, 400);
-  }
-  const body = parseTravelRequest(parsed);
+  const parsed = await readJsonBody(request, 1_000_000);
+  if (parsed.ok === false) return response({ error: parsed.message }, parsed.status);
+  const body = parseTravelRequest(parsed.value);
   if (!body) return response({ error: "Thao tác hoặc dữ liệu không hợp lệ." }, 400);
 
   try {

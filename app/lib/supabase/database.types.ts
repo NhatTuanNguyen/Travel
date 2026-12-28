@@ -48,6 +48,7 @@ export type Database = {
           "place": string;
           "note": string;
           "source_order": number;
+          "place_name": string | null;
         };
         Insert: {
           "trip_id": string;
@@ -58,6 +59,7 @@ export type Database = {
           "place"?: string;
           "note"?: string;
           "source_order": number;
+          "place_name"?: string | null;
         };
         Update: {
           "trip_id"?: string;
@@ -68,6 +70,7 @@ export type Database = {
           "place"?: string;
           "note"?: string;
           "source_order"?: number;
+          "place_name"?: string | null;
         };
         Relationships: [
           { foreignKeyName: "activities_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },

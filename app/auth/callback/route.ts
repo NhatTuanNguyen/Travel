@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCookieClient } from "../../lib/supabase/server";
-import { loginPath, safeReturnTo } from "../../lib/supabase/auth-flow";
+import { loginPath, resetPasswordPath, safeReturnTo } from "../../lib/supabase/auth-flow";
 
 export async function GET(request: NextRequest) {
   const cookie = request.cookies.get("vivu-oauth-next")?.value;
@@ -18,8 +18,13 @@ export async function GET(request: NextRequest) {
     try {
       const db = await createCookieClient();
       const flowId = request.nextUrl.searchParams.get("sb_flow_id");
-      const { error } = await db.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
-      if (!error) return go(next);
+      const { data, error } = await db.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+      if (!error) {
+        // Supabase stores the recovery redirect type with the PKCE verifier,
+        // not an untrusted URL parameter. Older SDK typings omit the field.
+        const recovery = data && "redirectType" in data && data.redirectType === "recovery";
+        return go(recovery ? resetPasswordPath(next) : next);
+      }
     } catch {
       // Don't disclose the auth provider's callback error or code.
     }

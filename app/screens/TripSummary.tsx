@@ -19,6 +19,7 @@ import {
   itineraryText,
 } from "../lib/trip-export";
 import { downloadFile } from "../lib/browser-file";
+import { ActivityLocation } from "../components/ActivityLocation";
 
 export function TripSummary({ trip }: { trip: Trip }) {
   const [costs, setCosts] = useState(false),
@@ -137,7 +138,7 @@ export function TripSummary({ trip }: { trip: Trip }) {
                   <strong>{event.time || "Chưa chốt giờ"}</strong>
                   <div>
                     <b>{event.name}</b>
-                    {event.place && <p>{event.place}</p>}
+                    <ActivityLocation activity={event} />
                     {event.note && <p>{event.note}</p>}
                   </div>
                 </div>

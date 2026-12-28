@@ -2,6 +2,71 @@ import { db } from "../supabase/browser";
 
 export const ALBUM_BUCKET = "vivu-trip-photos";
 export const PHOTO_LIMIT = 25 * 1024 * 1024;
+const PHOTO_READ_TIMEOUT_MS = 30_000;
+const ALBUM_LIST_TIMEOUT_MS = 15_000;
+const PHOTO_UPLOAD_TIMEOUT_MS = 60_000;
+const PHOTO_DELETE_TIMEOUT_MS = 15_000;
+
+export class AlbumWriteUncertainError extends Error {
+  constructor(operation: "upload" | "delete") {
+    super(operation === "upload"
+      ? "Chưa xác nhận ảnh đã lưu. Kiểm tra album trước khi thử lưu lại; bạn có thể tải ảnh về máy."
+      : "Chưa xác nhận ảnh đã xóa. Làm mới album để kiểm tra trước khi xóa tiếp.");
+  }
+}
+
+export class AlbumAccessError extends Error {
+  constructor() {
+    super("Bạn không còn quyền truy cập album hoặc phiên đăng nhập đã hết. Hãy kiểm tra quyền rồi thử lại.");
+  }
+}
+
+function accessDenied(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const { status, statusCode, code } = error as {
+    status?: number;
+    statusCode?: string;
+    code?: string;
+  };
+  return [401, 403].includes(status ?? 0) ||
+    [statusCode, code].some((value) =>
+      ["401", "403", "42501", "AccessDenied", "InvalidJWT", "Unauthorized", "Forbidden"].includes(value ?? ""),
+    );
+}
+
+// The locked Storage SDK supports a signal for list/download but not
+// upload/remove. Bound the UI wait regardless; a timed-out write may still
+// complete at the server, so never automatically replay it.
+async function bounded<T>(
+  work: (signal: AbortSignal) => PromiseLike<T>,
+  ms: number,
+  expired: () => Error,
+  callerSignal?: AbortSignal,
+): Promise<T> {
+  if (callerSignal?.aborted) throw new DOMException("Canceled", "AbortError");
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel: (() => void) | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => work(controller.signal)),
+      new Promise<never>((_, reject) => {
+        cancel = () => {
+          controller.abort();
+          reject(new DOMException("Canceled", "AbortError"));
+        };
+        callerSignal?.addEventListener("abort", cancel, { once: true });
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(expired());
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (cancel) callerSignal?.removeEventListener("abort", cancel);
+  }
+}
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const uuidOnly = new RegExp("^" + uuid + "$", "i");
 const filePattern = new RegExp(
@@ -20,14 +85,28 @@ export const photoFilename = (id: string, type: string) =>
   "vivu-" + id + (type === "image/png" ? ".png" : ".jpg");
 function localDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("vivu-photo-album", 1);
+    // Upgrade existing v1 stores in place. The new compound index allows
+    // descending, paginated reads without fetching every full-size photo.
+    const request = indexedDB.open("vivu-photo-album", 2);
+    let blocked = false;
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore("photos", {
-        keyPath: "id",
-      });
-      store.createIndex("trip", "tripId");
+      const store = request.result.objectStoreNames.contains("photos")
+        ? request.transaction!.objectStore("photos")
+        : request.result.createObjectStore("photos", { keyPath: "id" });
+      if (!store.indexNames.contains("trip")) store.createIndex("trip", "tripId");
+      if (!store.indexNames.contains("tripCreated"))
+        store.createIndex("tripCreated", ["tripId", "createdAt"]);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onblocked = () => {
+      blocked = true;
+      reject(Error("Album đang mở ở tab khác. Đóng tab đó rồi thử lại."));
+    };
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => database.close();
+      if (blocked) database.close();
+      else resolve(database);
+    };
     request.onerror = () => reject(Error("Không thể mở album trên thiết bị."));
   });
 }
@@ -71,6 +150,55 @@ function validatePhoto(blob: Blob) {
   if (blob.size > PHOTO_LIMIT)
     throw Error("Ảnh vượt quá 25 MB. Hãy chọn JPEG hoặc giảm độ phân giải.");
 }
+function cloudPhotoPath(tripId: string, ownerId: string, id: string, blob: Blob) {
+  if (!uuidOnly.test(tripId) || !uuidOnly.test(ownerId) || !uuidOnly.test(id))
+    throw Error("Chuyến đi hoặc phiên đăng nhập không hợp lệ.");
+  return tripId + "/" + ownerId + "_" + id +
+    (blob.type === "image/png" ? ".png" : ".jpg");
+}
+
+async function listCloudPhotos(
+  tripId: string,
+  options: { offset: number; limit: number; search?: string },
+) {
+  if (!db) throw Error("Album trực tuyến chưa được cấu hình.");
+  const bucket = db.storage.from(ALBUM_BUCKET);
+  const { data, error } = await bounded(
+    (signal) => bucket.list(tripId, {
+      ...options,
+      sortBy: { column: "created_at", order: "desc" },
+    }, { signal, cache: "no-store" }),
+    ALBUM_LIST_TIMEOUT_MS,
+    () => Error("Tải album quá lâu. Hãy thử lại."),
+  ).catch((e: unknown) => {
+    if (accessDenied(e)) throw new AlbumAccessError();
+    throw e;
+  });
+  if (accessDenied(error)) throw new AlbumAccessError();
+  if (error || !Array.isArray(data) ||
+      data.some((file) => !file || typeof file.name !== "string"))
+    throw Error("Không thể mở album. Kiểm tra kết nối hoặc quyền truy cập.");
+  return data;
+}
+
+// An explicit read confirms the exact immutable key for this capture.
+// A missing key only means it is not currently visible; a late upload may
+// still arrive. A manual retry reuses the same key with upsert disabled.
+export async function verifyTripPhoto(
+  tripId: string,
+  ownerId: string,
+  id: string,
+  blob: Blob,
+): Promise<boolean> {
+  const path = cloudPhotoPath(tripId, ownerId, id, blob);
+  const name = path.slice(tripId.length + 1);
+  const files = await listCloudPhotos(tripId, { offset: 0, limit: 100, search: name });
+  if (files.some((file) => file.name === name && Boolean(file.id))) return true;
+  if (files.length === 100)
+    throw Error("Chưa xác minh được ảnh. Hãy thử kiểm tra lại.");
+  return false;
+}
+
 export async function saveTripPhoto(
   tripId: string,
   ownerId: string,
@@ -79,24 +207,26 @@ export async function saveTripPhoto(
 ) {
   validatePhoto(blob);
   if (db) {
-    if (!uuidOnly.test(tripId) || !uuidOnly.test(ownerId) || !uuidOnly.test(id))
-      throw Error("Chuyến đi hoặc phiên đăng nhập không hợp lệ.");
-    const path =
-      tripId +
-      "/" +
-      ownerId +
-      "_" +
-      id +
-      (blob.type === "image/png" ? ".png" : ".jpg");
-    const { error } = await db.storage.from(ALBUM_BUCKET).upload(path, blob, {
-      contentType: blob.type,
-      cacheControl: "0",
-      upsert: false,
-    });
-    if (error)
-      throw Error(
-        "Không thể lưu vào album. Kiểm tra quyền thành viên, dung lượng và cấu hình album.",
-      );
+    const path = cloudPhotoPath(tripId, ownerId, id, blob);
+    const bucket = db.storage.from(ALBUM_BUCKET);
+    const { data, error } = await bounded(
+      () => bucket.upload(path, blob, {
+        contentType: blob.type,
+        cacheControl: "0",
+        upsert: false,
+      }),
+      PHOTO_UPLOAD_TIMEOUT_MS,
+      () => new AlbumWriteUncertainError("upload"),
+    ).catch(() => { throw new AlbumWriteUncertainError("upload"); });
+    if (error) {
+      // A clear access/validation rejection can be retried manually.
+      if ([401, 403, 413, 415, 422].includes(error.status ?? 0))
+        throw Error("Không thể lưu vào album. Kiểm tra quyền thành viên và dung lượng.");
+      // Duplicate key, unknown network/5xx, malformed responses: reconcile.
+      throw new AlbumWriteUncertainError("upload");
+    }
+    if (!data?.id || data.path !== path)
+      throw new AlbumWriteUncertainError("upload");
     return;
   }
   try {
@@ -122,14 +252,8 @@ export async function listTripPhotos(
   limit = 12,
 ): Promise<{ photos: AlbumPhoto[]; more: boolean }> {
   if (db) {
-    const { data, error } = await db.storage.from(ALBUM_BUCKET).list(tripId, {
-      offset,
-      limit: limit + 1,
-      sortBy: { column: "created_at", order: "desc" },
-    });
-    if (error)
-      throw Error("Không thể mở album. Kiểm tra quyền hoặc migration 007.");
-    const files = (data ?? []).slice(0, limit);
+    const data = await listCloudPhotos(tripId, { offset, limit: limit + 1 });
+    const files = data.slice(0, limit);
     const photos: AlbumPhoto[] = files.flatMap((file) => {
       const match = filePattern.exec(file.name);
       return match
@@ -144,28 +268,43 @@ export async function listTripPhotos(
           ]
         : [];
     });
-    return { photos, more: (data?.length ?? 0) > limit };
+    return { photos, more: data.length > limit };
   }
   const database = await localDb();
   try {
-    const all = await requestResult<LocalPhoto[]>(
-      database
-        .transaction("photos")
-        .objectStore("photos")
-        .index("trip")
-        .getAll(tripId),
+    // v1 saved each createdAt as an ISO date. Restrict the compound-key
+    // scan to this trip, skip prior pages, and read at most limit + 1 rows.
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 0xffffffff ||
+        !Number.isSafeInteger(limit) || limit < 1) {
+      throw Error("Trang album không hợp lệ.");
+    }
+    const range = IDBKeyRange.bound([tripId, ""], [tripId, "\uffff"]);
+    const request = database
+      .transaction("photos")
+      .objectStore("photos")
+      .index("tripCreated")
+      .openCursor(range, "prev");
+    return await new Promise<{ photos: AlbumPhoto[]; more: boolean }>(
+      (resolve, reject) => {
+        const photos: AlbumPhoto[] = [];
+        let skipped = offset === 0;
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return resolve({ photos, more: false });
+          if (!skipped) {
+            skipped = true;
+            cursor.advance(offset);
+            return;
+          }
+          if (photos.length === limit) return resolve({ photos, more: true });
+          const p = cursor.value as LocalPhoto;
+          photos.push({ id: p.id, tripId: p.tripId, ownerId: p.ownerId,
+                        path: p.path, createdAt: p.createdAt });
+          cursor.continue();
+        };
+      },
     );
-    const photos = all
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(offset, offset + limit)
-      .map((p) => ({
-        id: p.id,
-        tripId: p.tripId,
-        ownerId: p.ownerId,
-        path: p.path,
-        createdAt: p.createdAt,
-      }));
-    return { photos, more: all.length > offset + limit };
   } finally {
     database.close();
   }
@@ -175,9 +314,19 @@ export async function loadTripPhoto(
   signal?: AbortSignal,
 ): Promise<Blob> {
   if (db) {
-    const { data, error } = await db.storage
-      .from(ALBUM_BUCKET)
-      .download(photo.path, {}, { cache: "no-store", signal });
+    const bucket = db.storage.from(ALBUM_BUCKET);
+    // A signal alone is insufficient if the SDK or browser does not settle
+    // the request after abort. Release the serial thumbnail queue anyway.
+    const { data, error } = await bounded(
+      (requestSignal) => bucket.download(photo.path, {}, {
+        cache: "no-store",
+        signal: requestSignal,
+      }),
+      PHOTO_READ_TIMEOUT_MS,
+      () => Error("Tải ảnh quá lâu. Hãy thử lại."),
+      signal,
+    );
+    if (signal?.aborted) throw new DOMException("Canceled", "AbortError");
     if (error || !data)
       throw Error("Không thể tải ảnh hoặc quyền truy cập đã thay đổi.");
     return data;
@@ -186,9 +335,21 @@ export async function loadTripPhoto(
 }
 export async function deleteTripPhoto(photo: AlbumPhoto) {
   if (db) {
-    const { error } = await db.storage.from(ALBUM_BUCKET).remove([photo.path]);
-    if (error) throw Error("Không thể xóa ảnh.");
-    return;
+    const bucket = db.storage.from(ALBUM_BUCKET);
+    try {
+      const { data, error } = await bounded(
+        () => bucket.remove([photo.path]),
+        PHOTO_DELETE_TIMEOUT_MS,
+        () => new AlbumWriteUncertainError("delete"),
+      );
+      if (error || !Array.isArray(data) ||
+          !data.some((file) => file?.name === photo.path))
+        throw new AlbumWriteUncertainError("delete");
+      return;
+    } catch {
+      // Not even an empty response can prove a deletion. Reconcile via read.
+      throw new AlbumWriteUncertainError("delete");
+    }
   }
   await localPhoto(photo.id, photo.tripId);
   await localWrite((store) => store.delete(photo.id));

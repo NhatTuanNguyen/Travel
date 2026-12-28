@@ -1,4 +1,5 @@
 import type { Trip, Activity } from "../model";
+import { activityLocation } from "./activity-location.mjs";
 
 export const displayDate = (date: string) =>
   date.split("-").reverse().join("/");
@@ -28,7 +29,10 @@ export function itineraryText(trip: Trip) {
     lines.push(displayDate(day.date));
     for (const event of day.events) {
       lines.push(`• ${event.time || "Chưa chốt giờ"} — ${event.name}`);
-      if (event.place) lines.push("  Địa điểm: " + event.place);
+      const { name, place } = activityLocation(event);
+      if (name) lines.push("  Tên địa điểm: " + name);
+      if (place)
+        lines.push((name ? "  Địa chỉ / bản đồ: " : "  Địa điểm: ") + place);
       if (event.note) lines.push("  Ghi chú: " + event.note);
     }
     lines.push("");

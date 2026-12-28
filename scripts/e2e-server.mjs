@@ -15,9 +15,12 @@ const accounts=new Map([
   ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
   ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
   ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
+  ["server-stall@example.invalid",{id:"00000000-0000-4000-8000-000000000205",name:"Server stall"}],
+  ["server-rate@example.invalid",{id:"00000000-0000-4000-8000-000000000206",name:"Server rate"}],
+  ["recover@example.invalid",{id:"00000000-0000-4000-8000-000000000204",name:"Phục hồi",password:"Fixture-Old-Password!"}],
 ]);
-const userFor=(email,a)=>({id:a.id,email,aud:"authenticated",role:"authenticated",app_metadata:{provider:"email"},user_metadata:{display_name:a.name},created_at:"2026-01-01T00:00:00Z",email_confirmed_at:"2026-01-01T00:00:00Z"});
-const tokens=new Map(), refreshes=new Map(), sent=new Set();
+const userFor=(email,a)=>({id:a.id,email,aud:"authenticated",role:"authenticated",app_metadata:{provider:"email"},user_metadata:{display_name:a.name},created_at:"2026-01-01T00:00:00Z",email_confirmed_at:a.confirmed===false?null:"2026-01-01T00:00:00Z"});
+const tokens=new Map(), refreshes=new Map(), sent=new Map();
 function newSession(email){
   const account=accounts.get(email);
   const exp=Math.floor(Date.now()/1000)+3600;
@@ -45,7 +48,7 @@ const asUser=(email,work)=>db.transaction(async tx=>{
   return work(tx);
 });
 const mock=createServer(async(req,res)=>{
-  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin"};
+  const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin","x-supabase-api-version":"2024-01-01","access-control-expose-headers":"x-supabase-api-version"};
   const send=(status,body)=>{res.writeHead(status,headers);res.end(JSON.stringify(body));};
   if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
   try{
@@ -58,10 +61,40 @@ const mock=createServer(async(req,res)=>{
     if(req.headers.apikey!==apiKey)return send(401,{code:"bad_jwt",message:"Unknown test key"});
     if(url.pathname==="/auth/v1/otp"){
       if(!accounts.has(body.email))return send(400,{code:"email_address_not_authorized",message:"Fixture only"});
-      sent.add(body.email);return send(200,{});
+      sent.set(body.email,"email");return send(200,{});
+    }
+    // Synthetic native Auth endpoints; passwords and OTPs are fixture-only and
+    // never persisted to production or sent to an external service.
+    if(url.pathname==="/auth/v1/signup"){
+      const existing=accounts.get(body.email);
+      if(existing)return send(200,{...userFor(body.email,existing),identities:[]});
+      if(typeof body.password!=="string"||body.password.length<8)return send(422,{code:"weak_password",message:"Weak fixture password"});
+      const account={id:crypto.randomUUID(),name:body.data?.display_name||body.email.split("@")[0],password:body.password,confirmed:false};
+      await db.query("insert into auth.users values ($1)",[account.id]);
+      accounts.set(body.email,account);sent.set(body.email,"signup");
+      return send(200,userFor(body.email,account));
+    }
+    if(url.pathname==="/auth/v1/resend"&&body.type==="signup"){
+      const account=accounts.get(body.email);
+      if(account?.confirmed===false)sent.set(body.email,"signup");
+      return send(200,{});
+    }
+    if(url.pathname==="/auth/v1/recover"){
+      if(accounts.has(body.email))sent.set(body.email,"recovery");
+      // Match the hosted privacy contract for unknown emails.
+      return send(200,{});
     }
     if(url.pathname==="/auth/v1/verify"){
-      if(body.token!=="123456"||!sent.delete(body.email))return send(400,{code:"otp_expired",message:"Invalid fixture code"});
+      if(body.token!=="123456"||(sent.get(body.email)!==body.type&&!(sent.get(body.email)==="signup"&&body.type==="email")))return send(400,{code:"otp_expired",message:"Invalid fixture code"});
+      sent.delete(body.email);const account=accounts.get(body.email);
+      if(!account)return send(400,{code:"otp_expired",message:"Invalid fixture code"});
+      if(body.type==="signup"||body.type==="email")account.confirmed=true;
+      return send(200,newSession(body.email));
+    }
+    if(url.pathname==="/auth/v1/token"&&url.searchParams.get("grant_type")==="password"){
+      const account=accounts.get(body.email);
+      if(!account||!account.password||account.password!==body.password)return send(400,{code:"invalid_credentials",message:"Invalid fixture credentials"});
+      if(account.confirmed===false)return send(400,{code:"email_not_confirmed",message:"Unconfirmed fixture email"});
       return send(200,newSession(body.email));
     }
     if(url.pathname==="/auth/v1/token"&&url.searchParams.get("grant_type")==="refresh_token"){
@@ -70,8 +103,22 @@ const mock=createServer(async(req,res)=>{
     }
     if(!email)return send(401,{code:"bad_jwt",message:"Missing fixture session"});
     if(url.pathname==="/auth/v1/user"){
+      // Only synthetic identities simulate Auth server failures. A partial
+      // response body tests server-side abort, not just delayed headers.
+      if(req.method==="GET" && email==="server-stall@example.invalid"){
+        res.writeHead(200,headers);res.write("{");return;
+      }
+      if(req.method==="GET" && email==="server-rate@example.invalid")
+        return send(429,{code:"over_request_rate_limit",message:"Fixture rate limit"});
       const account=accounts.get(email);
-      if(req.method==="PUT"&&body.data?.display_name)account.name=body.data.display_name;
+      if(req.method==="PUT"){
+        if(body.data?.display_name)account.name=body.data.display_name;
+        if(typeof body.password==="string"){
+          if(body.password.length<8)return send(422,{code:"weak_password",message:"Weak fixture password"});
+          if(body.password===account.password)return send(422,{code:"same_password",message:"Same fixture password"});
+          account.password=body.password;
+        }
+      }
       return send(200,userFor(email,account));
     }
     if(url.pathname==="/auth/v1/logout"){tokens.delete(token);return send(200,{});}

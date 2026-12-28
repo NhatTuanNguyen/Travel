@@ -16,6 +16,7 @@ import {
   ApiRequestError,
 } from "../lib/storage";
 import { createRefreshCoordinator } from "../lib/api/refresh";
+import { withRequestDeadline, RequestDeadlineError } from "../lib/api/deadline";
 import { mergeTripSnapshot, needFullList } from "../lib/api/snapshot";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
@@ -85,10 +86,19 @@ export function useTravel(root: string, id: string) {
         };
       // User verification happens before every read; the REST endpoint also
       // verifies its bearer, including conditional GETs.
-      const { data, error } = await db.auth.getUser();
+      const { data, error } = await withRequestDeadline(() =>
+        db.auth.getUser(),
+      ).catch((error) => {
+        if (error instanceof RequestDeadlineError)
+          throw Error("Dịch vụ đăng nhập phản hồi quá lâu. Vui lòng thử lại.");
+        throw error;
+      });
       if (
         error &&
-        (error.status === 0 || error.status >= 500 || error.status === 429)
+        (error.status === undefined ||
+          error.status === 0 ||
+          error.status >= 500 ||
+          error.status === 429)
       )
         throw Error("Không thể kết nối dịch vụ đăng nhập.");
       const account = data.user;

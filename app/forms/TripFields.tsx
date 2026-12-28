@@ -6,7 +6,7 @@ export function TripFields({ trip: t, today }: { trip?: Trip; today: string }) {
       {" "}
       <label>
         Điểm đến
-        <input name="place" required defaultValue={t?.place} />
+        <input name="place" required maxLength={120} defaultValue={t?.place} />
       </label>
       <CoverChoice trip={t} />
       <label>
@@ -15,6 +15,7 @@ export function TripFields({ trip: t, today }: { trip?: Trip; today: string }) {
           name="budget"
           type="number"
           min="0"
+          max={Number.MAX_SAFE_INTEGER}
           defaultValue={t?.budget || ""}
         />
       </label>

@@ -1,6 +1,6 @@
 # ViVu — Hướng dẫn sử dụng
 
-> Dành cho người mới dùng ViVu trên điện thoại, tablet và máy tính. Giao diện áp dụng từ bản redesign mobile-first (PR #19). Không cần biết lập trình.
+> Dành cho người mới dùng ViVu trên điện thoại, tablet và máy tính. Giao diện áp dụng cho bản ViVu mobile-first với đăng nhập email và mật khẩu. Không cần biết lập trình.
 
 ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn bị hành lý và lưu ảnh riêng của chuyến đi.
 
@@ -10,7 +10,7 @@ ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn b�
 
 ## Bắt đầu trong 5 bước
 
-1. Đăng nhập bằng Google (nếu hiện nút) hoặc mã gửi qua email.
+1. Đăng nhập bằng email và mật khẩu, hoặc chọn Google/mã email bên dưới.
 2. Nhấn **Tạo chuyến đi**, nhập tên, điểm đến, ngày đi/ngày về và ngân sách nếu muốn.
 3. Mở chuyến đi → **Lịch trình** → **Thêm hoạt động** để lên kế hoạch.
 4. Mở **Thành viên** → **Mời bạn** → **Tạo link mời**, gửi link hoặc QR cho bạn bè.
@@ -18,25 +18,43 @@ ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn b�
 
 ## 1. Đăng nhập và tài khoản
 
-### Đăng nhập với Google
-- Trên màn hình đăng nhập, chọn **Tiếp tục với Google** và chọn tài khoản.
-- Chỉ có nút này nếu người quản trị ViVu đã bật Google Login. Nếu chưa có, dùng email.
+### Đăng nhập bằng email và mật khẩu
+1. Nhập email và mật khẩu → **Đăng nhập**.
+2. Chưa có tài khoản? Chọn **Tạo tài khoản** → nhập email, tên hiển thị (không bắt buộc), mật khẩu tối thiểu 8 ký tự và nhập lại mật khẩu → **Đăng ký**.
+3. Mở email nhận mã xác nhận, nhập vào ViVu rồi chọn **Đăng nhập**. Nếu email đã dùng trước đây để đăng nhập Google hoặc OTP, hãy đăng nhập bằng cách cũ hoặc đặt lại mật khẩu để giữ nguyên các chuyến đi.
+4. Nếu mở từ link mời, hệ thống sẽ đưa bạn trở lại lời mời sau khi xác nhận hoặc đăng nhập.
 
-### Đăng nhập bằng email
-1. Nhập địa chỉ email → **Gửi mã đăng nhập**.
-2. Mở email, lấy mã số OTP rồi nhập vào ViVu → **Đăng nhập**.
-3. Mã chưa tới? Kiểm tra thư rác và địa chỉ email. Chờ hết thời gian đếm ngược rồi mới bấm **Gửi lại mã**. Nếu nhập sai email, chọn **Đổi email**.
-4. Nếu mở từ link mời, hệ thống sẽ đưa bạn trở lại lời mời sau đăng nhập.
+![Đăng nhập email và mật khẩu, với lựa chọn tạo tài khoản, quên mật khẩu, Google và mã email](user-guide-images/01-login.webp)
 
-Không chia sẻ OTP. Nếu gửi mã bị giới hạn, đợi hoặc sử dụng Google (nếu có). Mã hết hạn cần yêu cầu mã mới.
+*Hình 1. Đăng nhập bằng email và mật khẩu; phương thức khác ở bên dưới. Nút Google chỉ hiển thị khi đã được cấu hình.*
 
-![Màn hình đăng nhập bằng email với nút Gửi mã đăng nhập](user-guide-images/01-login.webp)
+![Màn hình tạo tài khoản với tên hiển thị, email, mật khẩu và mật khẩu xác nhận](user-guide-images/01-signup.webp)
 
-*Hình 1. Nhập email, nhấn **Gửi mã đăng nhập**. Nút Google chỉ hiển thị khi đã cấu hình.*
+*Hình 1a. Tạo tài khoản mới và xác nhận email trước khi sử dụng ViVu.*
+
+### Quên mật khẩu
+1. Chọn **Quên mật khẩu?** → nhập email → **Gửi mã đặt lại**.
+2. Nhập mã trong email → **Xác nhận mã**. Sau đó nhập và lưu mật khẩu mới.
+3. Nếu không nhận được mã, kiểm tra thư rác và email. Chờ hết bộ đếm rồi yêu cầu gửi lại, hoặc sử dụng phương thức đăng nhập cũ.
+
+![Màn hình gửi mã đặt lại mật khẩu](user-guide-images/01-forgot.webp)
+
+*Hình 1b. Nhập địa chỉ email của tài khoản cần đặt lại mật khẩu.*
+
+![Màn hình đặt mật khẩu mới và nhập lại mật khẩu](user-guide-images/01-reset.webp)
+
+*Hình 1c. Sau khi xác nhận mã, chọn mật khẩu mới và lưu.*
+
+### Đăng nhập với Google hoặc mã email
+- Chọn **Tiếp tục với Google** và tài khoản Google nếu quản trị viên đã bật phương thức này.
+- Hoặc nhập email ở màn hình đăng nhập → **Gửi mã đăng nhập** bên dưới (không cần điền mật khẩu). Mở email, lấy mã OTP rồi nhập vào ViVu → **Đăng nhập**.
+- Mã chưa tới? Kiểm tra thư rác và địa chỉ email. Chờ hết thời gian đếm ngược rồi bấm **Gửi lại mã**. Nếu nhập sai email, chọn **Đổi email**.
+
+Không chia sẻ mật khẩu hoặc OTP. Nếu email bị giới hạn gửi, đợi thử lại hoặc dùng một phương thức đăng nhập khác đã cấu hình. Mã hết hạn cần yêu cầu mã mới.
 
 ![Màn hình xác nhận email với ô nhập OTP, nút Đăng nhập, Gửi lại mã và Đổi email](user-guide-images/02-otp.webp)
 
-*Hình 2. Điền mã nhận qua email vào ô trống rồi nhấn **Đăng nhập**. Email minh họa không phải email thật.*
+*Hình 2. Điền mã nhận qua email rồi nhấn **Đăng nhập**. Email minh họa không phải email thật.*
 
 
 ### Hồ sơ, cài đặt và đăng xuất
@@ -86,7 +104,7 @@ Muốn xóa hẳn một chuyến: **Thành viên → Xóa chuyến đi** → đ�
 1. Mở chuyến đi → **Hôm nay**.
 2. Xem ngày hiện tại, hoạt động tiếp theo có giờ phù hợp và danh sách hoạt động của ngày hôm nay.
 3. Nếu chuyến đang diễn ra, có thể bấm **Thêm hoạt động** ngay tại đây.
-4. Nếu hoạt động có địa điểm, nút **Chỉ đường** mở Google Maps hoặc link HTTPS đã lưu. **Hiển thị bản đồ** mở bản đồ điểm đến; **Ẩn bản đồ** đóng lại.
+4. Nếu hoạt động có tên địa điểm hoặc địa chỉ, nút **Chỉ đường** tìm kiếm trên Google Maps; link HTTPS bản đồ được hỗ trợ (Google Maps, Apple Maps, OpenStreetMap) mở thẳng. Link web khác chỉ hiển thị dạng văn bản, không mở như chỉ đường. **Hiển thị bản đồ** mở bản đồ điểm đến; **Ẩn bản đồ** đóng lại.
 5. Một số điểm đến được hỗ trợ thời tiết. Nếu không thấy nhiệt độ, vẫn có thể sử dụng các chức năng khác.
 
 Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt động có giờ hôm nay, ViVu hiển thị thông báo phù hợp. Để xem ngày khác, vào **Lịch trình**.
@@ -99,9 +117,9 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 ## 4. Lịch trình — Lên kế hoạch theo ngày
 
 1. Mở **Lịch trình**, chọn thẻ ngày cần lên lịch.
-2. Nhấn **Thêm hoạt động**. Nhập tên hoạt động, ngày nằm trong khoảng chuyến đi; giờ, địa điểm/link bản đồ và ghi chú là tùy chọn. Nhấn **Lưu**.
+2. Nhấn **Thêm hoạt động**. Nhập **Tên hoạt động** (ví dụ: Cà phê sáng), ngày nằm trong khoảng chuyến đi. Giờ, **Tên địa điểm** (ví dụ: Túi Mơ To), **Địa chỉ hoặc link bản đồ** và ghi chú là tùy chọn. Địa điểm cũ vẫn được giữ nguyên; có thể cập nhật tên địa điểm riêng khi sửa. Nhấn **Lưu**.
 3. Các hoạt động được sắp theo giờ; hoạt động chưa chốt giờ vẫn hiển thị.
-4. Muốn đổi giờ/địa điểm/ngày: nhấn **Sửa** trên hoạt động, chỉnh thông tin → **Lưu**.
+4. Muốn đổi giờ/tên địa điểm/địa chỉ/ngày: nhấn **Sửa** trên hoạt động, chỉnh thông tin → **Lưu**.
 5. Muốn xóa: **Sửa → Xóa**, xác nhận.
 6. Trên máy tính, có thể kéo hoạt động sang thẻ ngày khác. Trên mobile, đổi ngày qua biểu mẫu **Sửa** là cách đáng tin cậy.
 7. Nhấn **Chuẩn bị hành lý** để tạo checklist riêng hoặc **Tổng hợp & xuất** để lưu lịch trình thành file (xem mục 8–9).
@@ -112,7 +130,7 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 
 *Hình 8. Chọn ngày và xem danh sách hoạt động trong **Lịch trình**.*
 
-![Biểu mẫu Thêm hoạt động với tên, ngày, giờ, địa điểm, ghi chú và nút Lưu](user-guide-images/09-add-activity.webp)
+![Biểu mẫu Thêm hoạt động với tên hoạt động, ngày, giờ, tên địa điểm, địa chỉ hoặc link bản đồ, ghi chú và nút Lưu](user-guide-images/09-add-activity.webp)
 
 *Hình 9. Thêm hoạt động: nhập tên, ngày, thông tin tùy chọn rồi nhấn **Lưu**.*
 

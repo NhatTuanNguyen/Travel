@@ -1,5 +1,7 @@
 import { Navigation, CalendarDays, Clock3 } from "lucide-react";
 import { Weather } from "../components/Weather";
+import { ActivityLocation } from "../components/ActivityLocation";
+import { activityMapUrl } from "../lib/activity-location.mjs";
 import { MapPreview } from "../components/MapPreview";
 import { cover } from "../components/TripVisuals";
 import { statusOf, date } from "../lib/trips";
@@ -38,23 +40,22 @@ export function Schedule({
   );
   const status = statusOf(t, today);
 
-  const direction = (e: Activity) =>
-    e.place && (
-      <a
-        className="button"
-        target="_blank"
-        rel="noreferrer"
-        href={
-          /^https:\/\//i.test(e.place)
-            ? e.place
-            : "https://www.google.com/maps/search/?api=1&query=" +
-              encodeURIComponent(e.place + ", " + t?.place)
-        }
-      >
-        <Navigation />
-        Chỉ đường
-      </a>
+  const direction = (e: Activity) => {
+    const href = activityMapUrl(e, t.place);
+    return (
+      href && (
+        <a
+          className="button"
+          target="_blank"
+          rel="noopener noreferrer"
+          href={href}
+        >
+          <Navigation />
+          Chỉ đường
+        </a>
+      )
     );
+  };
 
   return (
     <>
@@ -112,9 +113,8 @@ export function Schedule({
             >
               <b>Tiếp theo · {next.time}</b>
               <h2>{next.name}</h2>
-              <p>
-                {next.place} {next.note}
-              </p>
+              <ActivityLocation activity={next} />
+              {next.note && <p>{next.note}</p>}
               {direction(next)}
             </section>
           ) : events.length || status !== 0 ? (
@@ -158,7 +158,7 @@ export function Schedule({
                   Sửa
                 </button>
               </div>
-              <p>{e.place}</p>
+              <ActivityLocation activity={e} />
               {e.note && <p>{e.note}</p>}
               {direction(e)}
             </section>

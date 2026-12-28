@@ -4,6 +4,8 @@ export type Activity = {
   name: string;
   date: string;
   time: string;
+  /** Optional venue name; legacy records may use place for a venue or address. */
+  placeName?: string;
   place: string;
   note: string;
 };

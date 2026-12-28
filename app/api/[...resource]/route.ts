@@ -1,3 +1,4 @@
+import { readJsonBody } from "../../lib/api/read-json-body";
 import { ApiError, handleRest } from "../../lib/api/rest";
 import { matchesTripEtag, versionEtag } from "../../lib/api/snapshot";
 import { readSupabaseConfig } from "../../lib/supabase/config";
@@ -28,7 +29,7 @@ async function route(request: Request, { params }: Ctx) {
   try {
     const db = createBearerClient(config, token);
     const { data, error } = await db.auth.getUser(token);
-    if (error && (error.status === 0 || error.status >= 500))
+    if (error && (error.status === undefined || error.status === 0 || error.status >= 500))
       return json({ error: "Không thể kết nối Supabase Auth." }, 503);
     if (error?.status === 429)
       return json({ error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." }, 429);
@@ -36,15 +37,9 @@ async function route(request: Request, { params }: Ctx) {
       return json({ error: "Phiên đăng nhập không hợp lệ." }, 401);
     let body: unknown;
     if (["POST", "PATCH"].includes(request.method)) {
-      if (Number(request.headers.get("content-length") ?? 0) > 100000)
-        return json({ error: "Dữ liệu quá lớn." }, 413);
-      const raw = await request.text();
-      if (raw.length > 100000) return json({ error: "Dữ liệu quá lớn." }, 413);
-      try {
-        body = raw ? JSON.parse(raw) : {};
-      } catch {
-        return json({ error: "Dữ liệu JSON không hợp lệ." }, 400);
-      }
+      const parsed = await readJsonBody(request, 100_000, true);
+      if (parsed.ok === false) return json({ error: parsed.message }, parsed.status);
+      body = parsed.value;
     }
     const path = (await params).resource;
     const result = await handleRest(

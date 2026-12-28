@@ -108,6 +108,17 @@ try {
     place: "Hội An",
     note: "Lịch cũ",
   });
+  // An older direct API caller might already have supplied an explicit
+  // venue in JSON even though the projection/form did not know that field.
+  doc.events.push({
+    id: "historic-explicit-venue",
+    name: "Thăm vườn hoa",
+    date: doc.start,
+    time: "11:00",
+    placeName: "Vườn hoa",
+    place: "Đường Bà Triệu",
+    note: "",
+  });
   doc.expenses.push({
     id: "historic-odd",
     name: "Ăn uống",
@@ -211,6 +222,15 @@ try {
       );
     }
     await migrate(migration);
+    if (migration.startsWith("010_")) {
+      // Additive nullable projection: no original location or JSON document
+      // is rewritten, and no venue is guessed from old place strings.
+      before["vivu.activities"] = before["vivu.activities"].map((row) => ({
+        ...row,
+        place_name:
+          row.activity_key === "historic-explicit-venue" ? "Vườn hoa" : null,
+      }));
+    }
     assert.deepEqual(
       await snapshot(),
       before,
@@ -265,18 +285,49 @@ try {
     name: "Đi bộ",
     date: doc.start,
     time: "",
-    place: "",
+    placeName: "Hồ Xuân Hương",
+    place: "Đường Trần Quốc Toản",
     note: "",
   });
   await rpc("save", doc);
   const saved = await rpc("get", { id: trip });
   assert.equal(saved.version, original.version + 1);
+  const venue = saved.events.find((e) => e.id === "post-upgrade");
+  assert.equal(venue.placeName, "Hồ Xuân Hương");
+  assert.equal(venue.place, "Đường Trần Quốc Toản");
+  assert.deepEqual(
+    await rows(
+      "select place_name,place from vivu.activities where activity_key='post-upgrade'",
+    ),
+    [{ place_name: "Hồ Xuân Hương", place: "Đường Trần Quốc Toản" }],
+  );
+  assert.deepEqual(
+    await rows(
+      "select place_name,place from vivu.activities where activity_key='historic-activity'",
+    ),
+    [{ place_name: null, place: "Hội An" }],
+  );
+  assert.deepEqual(
+    await rows(
+      "select place_name,place from vivu.activities where activity_key='historic-explicit-venue'",
+    ),
+    [{ place_name: "Vườn hoa", place: "Đường Bà Triệu" }],
+  );
   assert.deepEqual(saved.expenses, original.expenses);
   assert.deepEqual(saved.payments, original.payments);
   await assert.rejects(rpc("save", doc), /Dữ liệu đã thay đổi/);
   assert.equal(
     (await rows("select version from vivu.trip_sync"))[0].version,
     saved.version,
+  );
+  const clear = structuredClone(saved);
+  clear.events.find((e) => e.id === "post-upgrade").placeName = "";
+  await rpc("save", clear);
+  assert.deepEqual(
+    await rows(
+      "select place_name,place from vivu.activities where activity_key='post-upgrade'",
+    ),
+    [{ place_name: null, place: "Đường Trần Quốc Toản" }],
   );
   await rows("select public.packing('add',$1,$2::jsonb)", [
     trip,

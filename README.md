@@ -3,7 +3,8 @@
 ## Dành cho người dùng và nhóm kiểm thử
 
 - [Hướng dẫn sử dụng ViVu bằng tiếng Việt (tất cả tính năng)](docs/user-guide-vi.md)
-- [Bộ 67 test case UAT thủ công và kết quả mong đợi](docs/uat-test-cases-vi.md)
+- [Bộ test case UAT thủ công và kết quả mong đợi](docs/uat-test-cases-vi.md)
+- [Engineering & Product review, kế hoạch release và ưu tiên tiếp theo](docs/engineering-review-2026-12-28-vi.md)
 
 Ảnh bìa minh họa được lưu trong `public`. Nguồn ảnh gồm [đồi thông Đà Lạt](https://bna.1cdn.vn/2023/06/22/uploaded-hienluongbna-2023_06_22-_316412159-2079350315590528-5805605077484543079-n-1692.jpg), [Hội An](https://www.cestee.fr/images/99/99/179999-1200.jpg) và các ảnh Unsplash [bãi biển](https://images.unsplash.com/photo-1519046904884-53103b34b206), [vịnh](https://images.unsplash.com/photo-1528127269322-539801943592), [hồ](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [biển](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [mây](https://images.unsplash.com/photo-1640407388440-5f5ed318829f).
 
@@ -13,9 +14,9 @@ Webapp quản lý chuyến đi. Node 22.24+, npm. Cài gói bằng npm ci, chạ
 Khi thiếu cấu hình Supabase, web sử dụng dữ liệu mẫu và localStorage của trình duyệt. Dữ liệu này không được chuyển tự động vào tài khoản thật.
 
 ## Kết nối Supabase
-1. Tạo project staging. Với database mới, chạy toàn bộ file SQL trong `supabase/migrations/` theo thứ tự 001–009; với database đã setup, chỉ chạy migration chưa áp dụng. Xem [checklist rollout](docs/release-review.md).
+1. Tạo project staging. Với database staging mới, áp dụng toàn bộ migration theo thứ tự bằng Supabase CLI; database đã có lịch sử chỉ chạy migration chưa áp dụng. Xem [CI/CD ứng dụng và database](docs/ci-cd-vi.md), và [checklist rollout](docs/release-review.md).
 2. Sao chép .env.example thành .env.local, điền URL và publishable key từ Connect. Không dùng secret key.
-3. Bật Email trong Authentication. Trong mẫu Magic Link, hiển thị mã {{ .Token }} để đăng nhập bằng OTP. Cấu hình SMTP để gửi thư cho bạn bè.
+3. Bật Email và Confirm email trong Authentication. Hiển thị mã {{ .Token }} trong các mẫu Confirm signup, Magic Link và Reset Password. Cấu hình SMTP để đăng ký/khôi phục cho người dùng thật; xem [Authentication](docs/phase4-auth.md).
 4. Khởi động lại server. Đăng nhập bằng hai tài khoản ở hai trình duyệt. Tạo chuyến, tạo link trong Thành viên, mở link ở cửa sổ thứ hai và đăng nhập. Tải lại để nhận thay đổi mới. Link dùng được 7 ngày tới khi bị thay thế hoặc thu hồi.
 5. Khi triển khai lên Vercel, thêm hai biến môi trường tương tự và cấu hình URL site trong Supabase. Link localhost chỉ dùng trên máy này.
 
@@ -40,7 +41,7 @@ và publishable key của project staging. Không commit secret/session. REST CR
 
 ## Giai đoạn 4 — Authentication
 
-Xem [Email OTP, Google OAuth, session, profile và hướng dẫn kiểm thử](docs/phase4-auth.md).
+Xem [Email/password, đăng ký, khôi phục, OTP, Google OAuth, session và hướng dẫn kiểm thử](docs/phase4-auth.md).
 Google chỉ hiện khi provider đã cấu hình và `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true`.
 
 ## Giai đoạn 5 — RESTful API
@@ -82,6 +83,10 @@ Thêm biểu tượng ViVu vào màn hình chính, safe-area, tìm kiếm tiến
 ## Kiểm tra bảo mật và review release
 
 Áp dụng `009_integrity_hardening.sql` sau 008 trên staging để bảo vệ album trước policy rộng và giới hạn tổng VND an toàn. [Chi tiết](docs/integrity-hardening.md). Xem [thứ tự review/merge và checklist rollout](docs/release-review.md).
+
+## Hoạt động và bảo vệ dữ liệu
+
+Migration `010_activity_place_name.sql` bổ sung tên địa điểm riêng, giữ địa chỉ/link và dữ liệu JSON cũ; `011_trip_document_guard.sql` kiểm tra dữ liệu ghi mới qua RPC và tối ưu danh sách bằng index thành viên. Supabase CLI ghi migration và lịch sử trong cùng transaction. Trước release có migration, chạy audit chỉ đọc `supabase/learning/trip_document_preflight.sql` và kiểm tra staging/backup. Không tự sửa các dữ liệu cũ.
 
 ## Tối ưu đồng bộ
 
