@@ -1,3 +1,4 @@
+import { expenseShares, validCustomShares } from "./lib/expense-split.mjs";
 export type Member = { id: string; name: string; removed?: boolean };
 export type Activity = {
   id: string;
@@ -16,6 +17,8 @@ export type Expense = {
   amount: number;
   payer: string;
   people: string[];
+  /** Manual VND shares aligned with people; omitted/null means equal split. */
+  shares?: number[] | null;
   author: string;
   category?: string;
 };
@@ -48,61 +51,111 @@ export function validMoneyExposure(t: Pick<Trip, "expenses" | "payments">) {
     sum += BigInt(item.amount);
     if (sum > BigInt(Number.MAX_SAFE_INTEGER)) return false;
   }
-  return true;
+  return t.expenses.every((e) =>
+    validCustomShares(e.shares, e.amount, e.people),
+  );
 }
-export function balances(t: Trip) {
-  // Map preserves member source order even for historical numeric string IDs.
-  // BigInt guards against intermediate arithmetic overflow on legacy data.
-  const net = new Map(t.members.map((m) => [m.id, BigInt(0)]));
-  const add = (id: string, value: bigint) =>
-    net.set(id, (net.get(id) ?? BigInt(0)) + value);
+export type MemberFinance = {
+  id: string;
+  paid: bigint;
+  share: bigint;
+  sent: bigint;
+  received: bigint;
+  net: bigint;
+};
+export function memberFinances(t: Trip): MemberFinance[] {
+  const zero = (id: string): MemberFinance => ({
+    id,
+    paid: BigInt(0),
+    share: BigInt(0),
+    sent: BigInt(0),
+    received: BigInt(0),
+    net: BigInt(0),
+  });
+  const byMember = new Map(t.members.map((m) => [m.id, zero(m.id)]));
+  const member = (id: string) => {
+    let entry = byMember.get(id);
+    if (!entry) {
+      entry = zero(id);
+      byMember.set(id, entry);
+    }
+    return entry;
+  };
   for (const e of t.expenses) {
-    const amount = BigInt(e.amount),
-      count = BigInt(e.people.length);
-    if (count === BigInt(0)) continue;
-    add(e.payer, amount);
-    const share = amount / count,
-      remainder = amount % count;
-    e.people.forEach((id, i) =>
-      add(id, -(share + (BigInt(i) < remainder ? BigInt(1) : BigInt(0)))),
-    );
+    if (!e.people.length) continue; // Historical invalid input cannot affect a valid trip.
+    member(e.payer).paid += BigInt(e.amount);
+    const shares = expenseShares(e);
+    e.people.forEach((id, i) => {
+      member(id).share += BigInt(shares[i]);
+    });
   }
   for (const p of t.payments) {
-    add(p.from, BigInt(p.amount));
-    add(p.to, -BigInt(p.amount));
+    member(p.from).sent += BigInt(p.amount);
+    member(p.to).received += BigInt(p.amount);
   }
-  const debts: Payment[] = [];
+  for (const m of byMember.values())
+    m.net = m.paid - m.share + m.sent - m.received;
+  return [...byMember.values()];
+}
+
+/** Greedy settlement. Match exact opposing balances before largest residuals.
+ * Ties follow stored member order. Compare with original source-order plan
+ * so the optimized plan never increases the number of suggested transfers. */
+function settlementPlan(finances: MemberFinance[], prioritize: boolean) {
+  const net = finances.map((f) => f.net),
+    debts: Payment[] = [];
   const limit = BigInt(Number.MAX_SAFE_INTEGER);
-  const debtors = [...net]
-    .filter(([, amount]) => amount < BigInt(0))
-    .map(([id, amount]) => ({ id, remaining: -amount }));
-  const creditors = [...net]
-    .filter(([, amount]) => amount > BigInt(0))
-    .map(([id, amount]) => ({ id, remaining: amount }));
-  // Greedy allocation matches member order in SQL, but walks each nonzero
-  // debtor/creditor once rather than scanning N² member pairs.
-  let i = 0,
-    j = 0;
-  while (i < debtors.length && j < creditors.length) {
-    const debtor = debtors[i],
-      creditor = creditors[j];
-    const amount =
-      debtor.remaining < creditor.remaining
-        ? debtor.remaining
-        : creditor.remaining;
-    let remaining = amount;
-    // Legacy totals above the new guard can be displayed in safe chunks.
-    while (remaining > BigInt(0)) {
+  while (true) {
+    const left = net.findIndex((n) => n < BigInt(0)),
+      right = net.findIndex((n) => n > BigInt(0));
+    if (left < 0 || right < 0) break;
+    let i = left,
+      j = right;
+    if (prioritize) {
+      // Index positive balances once per step; preserve first member on ties.
+      // This avoids nested scans of all debtor/creditor pairs (O(n²) overall).
+      const credit = new Map<bigint, number>();
+      net.forEach((n, k) => {
+        if (n > BigInt(0) && !credit.has(n)) credit.set(n, k);
+      });
+      let exact = false;
+      for (let d = 0; d < net.length && !exact; d++) {
+        if (net[d] >= BigInt(0)) continue;
+        const match = credit.get(-net[d]);
+        if (match !== undefined) {
+          i = d;
+          j = match;
+          exact = true;
+        }
+      }
+      if (!exact) {
+        for (let k = 0; k < net.length; k++) {
+          if (net[k] < net[i]) i = k;
+          if (net[k] > net[j]) j = k;
+        }
+      }
+    }
+    const amount = -net[i] < net[j] ? -net[i] : net[j];
+    // Legacy totals above safe integer range are displayed in safe chunks.
+    for (let remaining = amount; remaining > BigInt(0);) {
       const chunk = remaining > limit ? limit : remaining;
-      debts.push({ from: debtor.id, to: creditor.id, amount: Number(chunk) });
+      debts.push({
+        from: finances[i].id,
+        to: finances[j].id,
+        amount: Number(chunk),
+      });
       remaining -= chunk;
     }
-    debtor.remaining -= amount;
-    creditor.remaining -= amount;
-    if (debtor.remaining === BigInt(0)) i++;
-    if (creditor.remaining === BigInt(0)) j++;
+    net[i] += amount;
+    net[j] -= amount;
   }
   return debts;
+}
+export function balances(t: Trip, finances = memberFinances(t)) {
+  const original = settlementPlan(finances, false),
+    optimized = settlementPlan(finances, true);
+  // Stable legacy behavior on ties (and same deterministic plan in SQL).
+  return optimized.length < original.length ? optimized : original;
 }
 export function samples(): Trip[] {
   const members = ["Lan", "Minh", "Vy", "An"].map((name) => ({

@@ -1,4 +1,5 @@
 import type { Trip, Activity } from "../model";
+import { expenseShares } from "./expense-split.mjs";
 import { activityLocation } from "./activity-location.mjs";
 
 export const displayDate = (date: string) =>
@@ -61,6 +62,8 @@ export function expensesCsv(trip: Trip) {
     "Người trả",
     "Người chia",
     "Người ghi",
+    "Kiểu chia",
+    "Số tiền từng người (VND)",
   ]
     .map(csvText)
     .join(",");
@@ -78,6 +81,12 @@ export function expensesCsv(trip: Trip) {
         csvText(name(expense.payer)),
         csvText(expense.people.map(name).join("; ")),
         csvText(name(expense.author)),
+        csvText(expense.shares != null ? "Chia riêng" : "Chia đều"),
+        csvText(
+          expenseShares(expense)
+            .map((amount, i) => name(expense.people[i]) + ": " + amount)
+            .join("; "),
+        ),
       ].join(","),
     );
   return "\uFEFF" + [header, ...rows].join("\r\n") + "\r\n";

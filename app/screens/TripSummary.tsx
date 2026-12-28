@@ -9,6 +9,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { balances, type Trip } from "../model";
+import { expenseShares } from "../lib/expense-split.mjs";
 import { money } from "../lib/trips";
 import { spendingTotals } from "../lib/spending";
 import {
@@ -169,13 +170,22 @@ export function TripSummary({ trip }: { trip: Trip }) {
                   <p>
                     {displayDate(expense.date)} · {name(expense.payer)} trả
                   </p>
+                  <p>
+                    {expense.shares != null ? "Chia riêng: " : "Chia đều: "}
+                    {expenseShares(expense)
+                      .map(
+                        (amount, i) =>
+                          name(expense.people[i]) + " · " + money(amount),
+                      )
+                      .join(", ")}
+                  </p>
                 </div>
               </div>
             ))}
             <h3>Công nợ còn lại</h3>
             {debts.length ? (
-              debts.map((debt,index) => (
-                <p key={debt.from + ":" + debt.to+":"+index}>
+              debts.map((debt, index) => (
+                <p key={debt.from + ":" + debt.to + ":" + index}>
                   {name(debt.from)} → {name(debt.to)}: {money(debt.amount)}
                 </p>
               ))

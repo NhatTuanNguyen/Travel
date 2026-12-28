@@ -1,4 +1,5 @@
 import type { Trip, Activity, Expense, Payment } from "../../model";
+import { validCustomShares } from "../expense-split.mjs";
 import { ACTIVITY_PLACE_NAME_MAX } from "../activity-location.mjs";
 
 export class ApiError extends Error {
@@ -81,7 +82,19 @@ function expenseFields(body: RecordValue, trip: Trip, id: string, user: string, 
   if (!Array.isArray(people) || !people.length || people.length>200 || new Set(people).size!==people.length) return fail(400,"Chọn người chia hợp lệ, không trùng lặp.");
   const eligible=(id:unknown, historical:boolean)=>typeof id==="string" && trip.members.some(m=>m.id===id && (!m.removed || historical));
   if (!eligible(v.payer,v.payer===old?.payer)||people.some(p=>!eligible(p,old?.people.includes(p)??false))) fail(400,"Người trả hoặc người chia không hợp lệ.");
-  return {id,name:text(v.name,90,true),date:date(v.date),amount:integer(v.amount,1),payer:v.payer as string,people:people as string[],
+  const amount=integer(v.amount,1);
+  // If a partial PATCH omits shares, preserve the mapping by member identity;
+  // changing a manual split's membership requires explicit new shares/null.
+  let shares=v.shares;
+  if (old?.shares != null && !Object.hasOwn(body,"shares")) {
+    if (people.length!==old.people.length || people.some(p=>!old.people.includes(p)))
+      fail(400,"Hãy nhập lại số tiền chia riêng khi thay đổi người chia.");
+    const byMember=new Map(old.people.map((id,index)=>[id,old.shares![index]]));
+    shares=people.map(p=>byMember.get(p));
+  }
+  if (!validCustomShares(shares,amount,people)) fail(400,"Tổng tiền chia riêng phải bằng số tiền khoản chi (số nguyên VND không âm).");
+  return {id,name:text(v.name,90,true),date:date(v.date),amount,payer:v.payer as string,people:people as string[],
+    ...(shares === undefined ? {} : {shares:shares as number[]|null}),
     category:text(v.category??"Khác",80),author:old?.author??user};
 }
 async function getTrip(ctx: RestContext, id: string):Promise<Trip> {

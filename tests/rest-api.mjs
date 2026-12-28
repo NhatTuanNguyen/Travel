@@ -184,3 +184,22 @@ test("semantic equality still rejects stale, real multi-item edits, reordered sh
   const reordered={...existingExpense,people:[...existingExpense.people].reverse()};
   assert.equal(tripMutation(current,{...before,expenses:[reordered]}).method,"PATCH");
 });
+
+test("manual expense REST split is exact, partial changes preserve mapping, explicit null clears",async()=>{
+  const {run}=setup();
+  const cost={id:e,name:"Manual",date:template.start,amount:101,payer:lan,people:[lan,minh],shares:[20,81]};
+  for(const shares of [[20,80],[101],[-1,102],[1.5,99.5],["20",81],{lan:20,minh:81}])
+    await rejects(run(lan,"POST","trips/"+id+"/expenses",{...cost,shares},'"0"'),400);
+  const added=await run(lan,"POST","trips/"+id+"/expenses",cost,'"0"');
+  assert.deepEqual(added.data.expenses[0].shares,[20,81]);
+  assert.deepEqual(balances(added.data),[{from:minh,to:lan,amount:81}]);
+  const reordered=await run(lan,"PATCH","expenses/"+e,{people:[minh,lan]},'"1"',{tripId:id});
+  assert.deepEqual(reordered.data.expenses[0].shares,[81,20]);
+  await rejects(run(lan,"PATCH","expenses/"+e,{amount:100},'"2"',{tripId:id}),400);
+  await rejects(run(lan,"PATCH","expenses/"+e,{people:[minh]},'"2"',{tripId:id}),400);
+  const named=await run(lan,"PATCH","expenses/"+e,{name:"Renamed"},'"2"',{tripId:id});
+  assert.deepEqual(named.data.expenses[0].shares,[81,20]);
+  const cleared=await run(lan,"PATCH","expenses/"+e,{shares:null},'"3"',{tripId:id});
+  assert.equal(cleared.data.expenses[0].shares,null);
+  assert.deepEqual(balances(cleared.data),[{from:minh,to:lan,amount:51}]);
+});
