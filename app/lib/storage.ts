@@ -2,6 +2,12 @@ import { day, samples, Trip, validMoneyExposure } from "../model";
 import { configuration, db } from "./supabase/browser";
 import { tripMutation } from "./api/mutation";
 import { versionEtag } from "./api/snapshot";
+import {
+  withRequestDeadline,
+  RequestDeadlineError,
+  READ_DEADLINE_MS,
+  WRITE_DEADLINE_MS,
+} from "./api/deadline";
 import { parseSavedTrips } from "./local-cache";
 import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
@@ -35,7 +41,14 @@ async function requestApi<T>(
   const {
     data: { session },
     error,
-  } = await db.auth.getSession();
+  } = await withRequestDeadline(() => db.auth.getSession()).catch((error) => {
+    if (error instanceof RequestDeadlineError)
+      throw new ApiRequestError(
+        503,
+        "Dịch vụ đăng nhập phản hồi quá lâu. Vui lòng thử lại.",
+      );
+    throw error;
+  });
   if (
     error &&
     (error.status === 0 || error.status >= 500 || error.status === 429)
@@ -43,30 +56,51 @@ async function requestApi<T>(
     throw new ApiRequestError(503, "Không thể kết nối dịch vụ đăng nhập.");
   if (error || !session?.access_token)
     throw new ApiRequestError(401, "Cần đăng nhập lại.");
-  let res: Response;
-  try {
-    res = await fetch(path, {
-      method,
-      headers: {
-        Authorization: "Bearer " + session.access_token,
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-        ...(version === undefined ? {} : { "If-Match": versionEtag(version) }),
-        ...(cached ? { "If-None-Match": versionEtag(cached.version) } : {}),
-      },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      cache: "no-store",
-    });
-  } catch {
+  const reading = method === "GET";
+  const { res, result } = await withRequestDeadline(
+    async (signal) => {
+      const res = await fetch(path, {
+        method,
+        headers: {
+          Authorization: "Bearer " + session.access_token,
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(version === undefined
+            ? {}
+            : { "If-Match": versionEtag(version) }),
+          ...(cached ? { "If-None-Match": versionEtag(cached.version) } : {}),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        cache: "no-store",
+        signal,
+      });
+      const result =
+        res.status === 304 ? null : await res.json().catch(() => null);
+      return { res, result };
+    },
+    reading ? READ_DEADLINE_MS : WRITE_DEADLINE_MS,
+  ).catch((error) => {
+    if (!reading)
+      throw Error(
+        "Chưa xác nhận được kết quả lưu. Thao tác có thể đã thành công. Vui lòng kiểm tra dữ liệu trước khi thử lại.",
+      );
+    if (error instanceof RequestDeadlineError)
+      throw Error("Máy chủ phản hồi quá lâu. Vui lòng thử lại.");
     throw Error("Không thể kết nối máy chủ. Vui lòng thử lại.");
-  }
+  });
   if (res.status === 304 && cached) return cached.value;
-  const result = await res.json().catch(() => null);
   if (!res.ok)
     throw new ApiRequestError(
       res.status,
-      result?.error || "Máy chủ không thể xử lý yêu cầu.",
+      typeof result?.error === "string" && result.error.length <= 300
+        ? result.error
+        : "Máy chủ không thể xử lý yêu cầu.",
     );
-  if (!result || !Object.hasOwn(result, "data"))
+  if (
+    !result ||
+    typeof result !== "object" ||
+    Array.isArray(result) ||
+    !Object.hasOwn(result, "data")
+  )
     throw Error("Phản hồi máy chủ không hợp lệ.");
   return result.data as T;
 }

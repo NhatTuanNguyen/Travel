@@ -1,4 +1,5 @@
 import type { Trip, Activity, Expense } from "../model";
+import { ACTIVITY_PLACE_NAME_MAX } from "./activity-location.mjs";
 function field(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
 }
@@ -34,11 +35,22 @@ export function tripFromForm(
   };
 }
 export function withActivity(trip: Trip, form: FormData, id?: string): Trip {
+  const previous = trip.events.find((e) => e.id === id);
+  // Legacy forms/snapshots may lack this optional field. Preserve a previous
+  // venue when absent, but allow an explicitly empty input to clear it.
+  const placeName = form.has("placeName")
+    ? field(form, "placeName")
+    : typeof previous?.placeName === "string"
+      ? previous.placeName
+      : "";
+  if (placeName.length > ACTIVITY_PLACE_NAME_MAX)
+    throw Error("Tên địa điểm không được dài quá 120 ký tự.");
   const activity: Activity = {
     id: id || crypto.randomUUID(),
     name: requiredName(form),
     date: field(form, "date"),
     time: field(form, "time"),
+    ...(placeName || previous?.placeName !== undefined ? { placeName } : {}),
     place: field(form, "place"),
     note: field(form, "note"),
   };

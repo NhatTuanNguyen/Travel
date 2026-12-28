@@ -1,4 +1,5 @@
 import type { Trip, Activity, Expense, Payment } from "../../model";
+import { ACTIVITY_PLACE_NAME_MAX } from "../activity-location.mjs";
 
 export class ApiError extends Error {
   status:number;
@@ -69,7 +70,10 @@ function activityFields(body: RecordValue, trip: Trip, id: string, old?: Activit
   const v = { ...old, ...body };
   const day=date(v.date), time=text(v.time ?? "", 5);
   if (day<trip.start || day>trip.end || (time && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))) fail(400,"Ngày giờ hoạt động không hợp lệ.");
-  return { id, name:text(v.name,90,true), date:day, time, place:text(v.place??"",200), note:text(v.note??"",2000) };
+  const placeName = v.placeName === undefined ? undefined : text(v.placeName ?? "", ACTIVITY_PLACE_NAME_MAX);
+  return { id, name:text(v.name,90,true), date:day, time,
+    ...(placeName === undefined ? {} : { placeName }),
+    place:text(v.place??"",200), note:text(v.note??"",2000) };
 }
 function expenseFields(body: RecordValue, trip: Trip, id: string, user: string, old?: Expense): Expense {
   const v={...old,...body};

@@ -50,6 +50,85 @@ try{
   await page.getByRole("button",{name:"Xóa ảnh"}).click();
   await page.getByText("Chưa có ảnh",{exact:true}).waitFor();
   console.log("PASS production demo: camera JPEG, local IndexedDB album, persisted thumbnail/full preview and delete.");
+
+  // A separate browser profile simulates an existing v1 demo album, without
+  // touching real browser storage. Include enough photos for three pages plus
+  // a photo from another trip to detect accidental cross-trip enumeration.
+  const legacyContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try{
+    await legacyContext.route("**/*",route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const legacy=await legacyContext.newPage();
+    await legacy.goto(base+"/trips/dalat/itinerary");
+    const expected=await legacy.evaluate(async()=>{
+      const canvas=document.createElement("canvas");
+      canvas.width=32;canvas.height=32;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#ef4444";ctx.fillRect(0,0,32,32);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+      const database=await new Promise((resolve,reject)=>{
+        const open=indexedDB.open("vivu-photo-album",1);
+        open.onupgradeneeded=()=>{
+          const store=open.result.createObjectStore("photos",{keyPath:"id"});
+          store.createIndex("trip","tripId");
+        };
+        open.onsuccess=()=>resolve(open.result);
+        open.onerror=()=>reject(open.error);
+      });
+      const tx=database.transaction("photos","readwrite"),store=tx.objectStore("photos");
+      const dates=[];
+      for(let i=1;i<=25;i++){
+        const id="legacy-"+String(i).padStart(2,"0");
+        const createdAt=new Date(Date.UTC(2020,0,i,12)).toISOString();
+        dates.unshift(new Date(createdAt).toLocaleDateString("vi-VN"));
+        store.put({id,tripId:"dalat",ownerId:"Lan",path:id,createdAt,blob});
+      }
+      store.put({id:"other-trip",tripId:"other",ownerId:"Lan",path:"other-trip",createdAt:"2030-01-01T12:00:00.000Z",blob});
+      await new Promise((resolve,reject)=>{
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error);
+      });
+      database.close();
+      // Fail if v2 uses the previous unbounded album query.
+      const getAll=IDBIndex.prototype.getAll;
+      IDBIndex.prototype.getAll=function(...args){
+        if(this.name==="trip"||this.name==="tripCreated")throw Error("Unbounded album read");
+        return getAll.apply(this,args);
+      };
+      return dates;
+    });
+    await legacy.getByRole("link",{name:"Album",exact:true}).click();
+    const cards=legacy.locator(".album-card");
+    const loadMore=legacy.getByRole("button",{name:"Tải thêm ảnh"});
+    const waitCards=n=>legacy.waitForFunction(count=>document.querySelectorAll(".album-card").length===count,n);
+    const dates=()=>legacy.locator(".album-card-footer small").allTextContents();
+    await waitCards(12);
+    assert.deepEqual(await dates(),expected.slice(0,12));
+    await loadMore.click();await waitCards(24);
+    assert.deepEqual(await dates(),expected.slice(0,24));
+    await loadMore.click();await waitCards(25);
+    assert.deepEqual(await dates(),expected);
+    assert.equal(await loadMore.count(),0);
+    assert.equal(await cards.count(),25);
+    await legacy.getByRole("button",{name:"Xem ảnh",exact:true}).first().click();
+    await legacy.getByRole("img",{name:"Ảnh gốc chuyến đi"}).waitFor();
+    await legacy.getByRole("button",{name:"Đóng xem ảnh"}).click();
+    const persisted=await legacy.evaluate(async()=>{
+      const db=await new Promise((resolve,reject)=>{
+        const open=indexedDB.open("vivu-photo-album");
+        open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
+      });
+      const store=db.transaction("photos").objectStore("photos");
+      const count=await new Promise((resolve,reject)=>{
+        const request=store.count();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+      });
+      const result={version:db.version,count,index:store.indexNames.contains("tripCreated")};
+      db.close();return result;
+    });
+    assert.deepEqual(persisted,{version:2,count:26,index:true});
+    await legacy.reload();await waitCards(12);
+    assert.deepEqual(await dates(),expected.slice(0,12));
+    console.log("PASS production demo: upgraded v1 album in-place, all 26 records preserved, ordered 12/24/25 pages and reload.");
+  }finally{await legacyContext.close();}
 }catch(e){failed=true;console.error(e,logs.slice(-5000));}
 finally{
   await browser?.close();

@@ -124,17 +124,23 @@ function PhotoPreview({
 }) {
   const [blob, setBlob] = useState<Blob | null>(null),
     [url, setUrl] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [attempt, setAttempt] = useState(0);
   const closeButton = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLElement>(null);
   useEffect(() => {
-    const abort = new AbortController();
-    let objectUrl = "";
     const prior =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
     closeButton.current?.focus();
+    return () => {
+      if (prior?.isConnected) prior.focus();
+    };
+  }, []);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl = "";
     loadTripPhoto(photo, abort.signal)
       .then((image) => {
         if (abort.signal.aborted) return;
@@ -149,9 +155,8 @@ function PhotoPreview({
     return () => {
       abort.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
-      if (prior?.isConnected) prior.focus();
     };
-  }, [photo]);
+  }, [photo, attempt]);
   const filename = blob ? photoFilename(photo.id, blob.type) : "";
   const file = blob ? fileForShare(blob, filename) : null;
   return (
@@ -195,10 +200,22 @@ function PhotoPreview({
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="Ảnh gốc chuyến đi" />
-        ) : (
+        ) : !error ? (
           <p role="status">Đang tải ảnh gốc…</p>
-        )}
+        ) : null}
         {error && <p role="alert">{error}</p>}
+        {!url && error && (
+          <button
+            className="light"
+            onClick={() => {
+              closeButton.current?.focus();
+              setError("");
+              setAttempt((value) => value + 1);
+            }}
+          >
+            Thử lại
+          </button>
+        )}
         <div className="album-card-actions">
           <button
             disabled={!blob}

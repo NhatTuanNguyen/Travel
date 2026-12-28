@@ -86,7 +86,7 @@ Muốn xóa hẳn một chuyến: **Thành viên → Xóa chuyến đi** → đ�
 1. Mở chuyến đi → **Hôm nay**.
 2. Xem ngày hiện tại, hoạt động tiếp theo có giờ phù hợp và danh sách hoạt động của ngày hôm nay.
 3. Nếu chuyến đang diễn ra, có thể bấm **Thêm hoạt động** ngay tại đây.
-4. Nếu hoạt động có địa điểm, nút **Chỉ đường** mở Google Maps hoặc link HTTPS đã lưu. **Hiển thị bản đồ** mở bản đồ điểm đến; **Ẩn bản đồ** đóng lại.
+4. Nếu hoạt động có tên địa điểm hoặc địa chỉ, nút **Chỉ đường** tìm kiếm trên Google Maps; link HTTPS bản đồ được hỗ trợ (Google Maps, Apple Maps, OpenStreetMap) mở thẳng. Link web khác chỉ hiển thị dạng văn bản, không mở như chỉ đường. **Hiển thị bản đồ** mở bản đồ điểm đến; **Ẩn bản đồ** đóng lại.
 5. Một số điểm đến được hỗ trợ thời tiết. Nếu không thấy nhiệt độ, vẫn có thể sử dụng các chức năng khác.
 
 Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt động có giờ hôm nay, ViVu hiển thị thông báo phù hợp. Để xem ngày khác, vào **Lịch trình**.
@@ -99,9 +99,9 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 ## 4. Lịch trình — Lên kế hoạch theo ngày
 
 1. Mở **Lịch trình**, chọn thẻ ngày cần lên lịch.
-2. Nhấn **Thêm hoạt động**. Nhập tên hoạt động, ngày nằm trong khoảng chuyến đi; giờ, địa điểm/link bản đồ và ghi chú là tùy chọn. Nhấn **Lưu**.
+2. Nhấn **Thêm hoạt động**. Nhập **Tên hoạt động** (ví dụ: Cà phê sáng), ngày nằm trong khoảng chuyến đi. Giờ, **Tên địa điểm** (ví dụ: Túi Mơ To), **Địa chỉ hoặc link bản đồ** và ghi chú là tùy chọn. Địa điểm cũ vẫn được giữ nguyên; có thể cập nhật tên địa điểm riêng khi sửa. Nhấn **Lưu**.
 3. Các hoạt động được sắp theo giờ; hoạt động chưa chốt giờ vẫn hiển thị.
-4. Muốn đổi giờ/địa điểm/ngày: nhấn **Sửa** trên hoạt động, chỉnh thông tin → **Lưu**.
+4. Muốn đổi giờ/tên địa điểm/địa chỉ/ngày: nhấn **Sửa** trên hoạt động, chỉnh thông tin → **Lưu**.
 5. Muốn xóa: **Sửa → Xóa**, xác nhận.
 6. Trên máy tính, có thể kéo hoạt động sang thẻ ngày khác. Trên mobile, đổi ngày qua biểu mẫu **Sửa** là cách đáng tin cậy.
 7. Nhấn **Chuẩn bị hành lý** để tạo checklist riêng hoặc **Tổng hợp & xuất** để lưu lịch trình thành file (xem mục 8–9).
@@ -112,7 +112,7 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 
 *Hình 8. Chọn ngày và xem danh sách hoạt động trong **Lịch trình**.*
 
-![Biểu mẫu Thêm hoạt động với tên, ngày, giờ, địa điểm, ghi chú và nút Lưu](user-guide-images/09-add-activity.webp)
+![Biểu mẫu Thêm hoạt động với tên hoạt động, ngày, giờ, tên địa điểm, địa chỉ hoặc link bản đồ, ghi chú và nút Lưu](user-guide-images/09-add-activity.webp)
 
 *Hình 9. Thêm hoạt động: nhập tên, ngày, thông tin tùy chọn rồi nhấn **Lưu**.*
 

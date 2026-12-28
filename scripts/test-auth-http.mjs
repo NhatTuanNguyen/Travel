@@ -46,7 +46,8 @@ const child=spawn(process.execPath,[resolve("node_modules/next/dist/bin/next"),"
   stdio:["ignore","pipe","pipe"],
 });
 child.stdout.on("data",d=>logs+=d);child.stderr.on("data",d=>logs+=d);
-const get = (path,cookies) => fetch(base+path,{redirect:"manual",headers:cookies?{Cookie:cookies}:{},signal:AbortSignal.timeout(60000)});
+// Cold webpack compilation of the travel shell can take over one minute on constrained runners.
+const get = (path,cookies) => fetch(base+path,{redirect:"manual",headers:cookies?{Cookie:cookies}:{},signal:AbortSignal.timeout(180000)});
 const location = res => new URL(res.headers.get("location"),base);
 try {
   let ready=false;
@@ -61,7 +62,10 @@ try {
   assert.match(r.headers.get("cache-control"),/no-store/);
   r=await get("/invite/abc123");assert.equal(location(r).searchParams.get("next"),"/invite/abc123");
   r=await get("/profile");assert.equal(location(r).pathname,"/login");
-  r=await get("/login");assert.equal(r.status,200);const login=await r.text();assert.match(login,/Gửi mã đăng nhập/);assert.match(login,/Tiếp tục với Google/);
+  r=await get("/login");assert.equal(r.status,200);const login=await r.text();assert.match(login,/type="password"/);assert.match(login,/Gửi mã đăng nhập/);assert.match(login,/Tiếp tục với Google/);
+  assert.ok(login.indexOf('type="password"')<login.indexOf("Tiếp tục với Google"),"Password login precedes Google");
+  r=await get("/reset-password?next=%2Finvite%2Fabc123");assert.equal(r.status,307);assert.equal(location(r).pathname,"/login");assert.equal(location(r).searchParams.get("next"),"/invite/abc123");
+  r=await get("/reset-password?next=%2Fprofile",cookie(session()));assert.equal(r.status,200);assert.match(await r.text(),/Đặt mật khẩu mới/);assert.match(r.headers.get("cache-control"),/no-store/);
   r=await get("/login?next=//evil.example",cookie(session()));assert.equal(location(r).pathname,"/trips");assert.equal(location(r).host,new URL(base).host);
   assert.ok(verifies>0);
   r=await get("/trips",cookie(session(true)));assert.equal(r.status,200);assert.ok(refreshes>0);
@@ -73,7 +77,11 @@ try {
   assert.match(r.headers.get("cache-control"),/no-store/);
   r=await get("/auth/callback?code=synthetic-code&next=//evil.example");assert.equal(location(r).pathname,"/login");assert.equal(location(r).searchParams.get("error"),"oauth");
   assert.equal(exchanges,1);
-  console.log("PASS actual Next auth HTTP: protected pages, invite return, login UI, unsafe return rejected, verified/expired/invalid sessions, PKCE callback and no-store cookies");
+  r=await get("/auth/callback?code=synthetic-code",key+"-code-verifier="+encode("synthetic-verifier/recovery")+"; vivu-oauth-next="+encodeURIComponent("/invite/abc123"));
+  assert.equal(exchanges,2);assert.equal(location(r).pathname,"/reset-password");assert.equal(location(r).searchParams.get("next"),"/invite/abc123");
+  assert.ok(r.headers.getSetCookie().some(x=>x.startsWith(key+"=")));
+  assert.match(r.headers.get("cache-control"),/no-store/);
+  console.log("PASS actual Next auth HTTP: protected pages/reset, invite return, password-first UI, unsafe return rejected, verified/expired/invalid sessions, OAuth and recovery PKCE callback and no-store cookies");
 }catch(e){failed=true;console.error(e,logs.slice(-7000));}
 finally{child.kill("SIGTERM");if(mock.listening)await new Promise(r=>mock.close(r));if(child.exitCode===null)await Promise.race([once(child,"exit"),delay(5000)]);if(child.exitCode===null)child.kill("SIGKILL");}
 if(failed)process.exitCode=1;

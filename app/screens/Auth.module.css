@@ -1,0 +1,71 @@
+.authLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: space-between;
+}
+.textButton {
+  background: transparent;
+  color: var(--teal);
+  border: 0;
+  padding: 8px 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: center;
+}
+.textButton:hover:not(:disabled) {
+  color: var(--ink);
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gray);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.alternative {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.alternative svg,
+.securityNote svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.googleMark {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+  color: #4285f4;
+}
+.fieldHint {
+  display: block;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 400;
+}
+.securityNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.inviteHint {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f0f8f6;
+  color: var(--teal);
+}

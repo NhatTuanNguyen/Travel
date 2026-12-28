@@ -59,6 +59,30 @@ test("member activity CRUD requires valid dates and version",async()=>{
   const edit=await run(minh,"PATCH","activities/"+a,{time:"14:30"},'"1"',{tripId:id});assert.equal(edit.data.events[0].time,"14:30");
   const del=await run(minh,"DELETE","activities/"+a,undefined,'"2"',{tripId:id});assert.equal(del.data.events.length,0);
 });
+test("optional venue name round-trips via REST without rewriting legacy location", async()=>{
+  const {run}=setup();
+  const event={id:a,name:"Cà phê",date:template.start,place:"31 Sào Nam",placeName:" Túi Mơ To "};
+  const added=await run(minh,"POST","trips/"+id+"/activities",event,'"0"');
+  assert.equal(added.status,201);
+  assert.equal(added.data.events[0].placeName,"Túi Mơ To");
+  assert.equal(added.data.events[0].place,"31 Sào Nam");
+  const edited=await run(minh,"PATCH","activities/"+a,{time:"11:00"},'"1"',{tripId:id});
+  assert.equal(edited.data.events[0].placeName,"Túi Mơ To");
+  assert.equal(edited.data.events[0].place,"31 Sào Nam");
+  await rejects(run(minh,"PATCH","activities/"+a,{placeName:123},'"2"',{tripId:id}),400);
+  await rejects(run(minh,"PATCH","activities/"+a,{placeName:"x".repeat(121)},'"2"',{tripId:id}),400);
+  const cleared=await run(minh,"PATCH","activities/"+a,{placeName:""},'"2"',{tripId:id});
+  assert.equal(cleared.data.events[0].placeName,"");
+  assert.equal(cleared.data.events[0].place,"31 Sào Nam");
+  const list=await run(minh,"GET","trips/"+id+"/activities");
+  assert.equal(list.data[0].placeName,"");
+  // Old client without a placeName field remains valid.
+  const legacy=await run(minh,"POST","trips/"+id+"/activities",
+    {id:e,name:"Quán cũ",date:template.start,place:"Hội An"},'"3"');
+  assert.equal(legacy.status,201);
+  assert.equal(legacy.data.events[1].placeName,undefined);
+  assert.equal(legacy.data.events[1].place,"Hội An");
+});
 test("expense validation, immutable author, owner/member access, and settlement",async()=>{
   const {run}=setup();
   const cost={id:e,name:"Dinner",date:"2026-12-29",amount:101,payer:minh,people:[lan,minh],author:lan};

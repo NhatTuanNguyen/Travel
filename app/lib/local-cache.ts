@@ -1,4 +1,5 @@
 import type { Trip } from "../model";
+import { ACTIVITY_PLACE_NAME_MAX } from "./activity-location.mjs";
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
   Boolean(value && typeof value === "object" && !Array.isArray(value));
@@ -61,6 +62,9 @@ function validTrip(value: unknown): value is Trip {
       event.date < value.start ||
       event.date > value.end ||
       events.has(event.id) ||
+      (event.placeName != null &&
+        (typeof event.placeName !== "string" ||
+          event.placeName.length > ACTIVITY_PLACE_NAME_MAX)) ||
       !["time", "place", "note"].every((key) => typeof event[key] === "string")
     )
       return false;

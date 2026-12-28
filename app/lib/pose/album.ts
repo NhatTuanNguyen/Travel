@@ -2,6 +2,7 @@ import { db } from "../supabase/browser";
 
 export const ALBUM_BUCKET = "vivu-trip-photos";
 export const PHOTO_LIMIT = 25 * 1024 * 1024;
+const PHOTO_READ_TIMEOUT_MS = 30_000;
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const uuidOnly = new RegExp("^" + uuid + "$", "i");
 const filePattern = new RegExp(
@@ -20,14 +21,28 @@ export const photoFilename = (id: string, type: string) =>
   "vivu-" + id + (type === "image/png" ? ".png" : ".jpg");
 function localDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("vivu-photo-album", 1);
+    // Upgrade existing v1 stores in place. The new compound index allows
+    // descending, paginated reads without fetching every full-size photo.
+    const request = indexedDB.open("vivu-photo-album", 2);
+    let blocked = false;
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore("photos", {
-        keyPath: "id",
-      });
-      store.createIndex("trip", "tripId");
+      const store = request.result.objectStoreNames.contains("photos")
+        ? request.transaction!.objectStore("photos")
+        : request.result.createObjectStore("photos", { keyPath: "id" });
+      if (!store.indexNames.contains("trip")) store.createIndex("trip", "tripId");
+      if (!store.indexNames.contains("tripCreated"))
+        store.createIndex("tripCreated", ["tripId", "createdAt"]);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onblocked = () => {
+      blocked = true;
+      reject(Error("Album đang mở ở tab khác. Đóng tab đó rồi thử lại."));
+    };
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => database.close();
+      if (blocked) database.close();
+      else resolve(database);
+    };
     request.onerror = () => reject(Error("Không thể mở album trên thiết bị."));
   });
 }
@@ -148,24 +163,39 @@ export async function listTripPhotos(
   }
   const database = await localDb();
   try {
-    const all = await requestResult<LocalPhoto[]>(
-      database
-        .transaction("photos")
-        .objectStore("photos")
-        .index("trip")
-        .getAll(tripId),
+    // v1 saved each createdAt as an ISO date. Restrict the compound-key
+    // scan to this trip, skip prior pages, and read at most limit + 1 rows.
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 0xffffffff ||
+        !Number.isSafeInteger(limit) || limit < 1) {
+      throw Error("Trang album không hợp lệ.");
+    }
+    const range = IDBKeyRange.bound([tripId, ""], [tripId, "\uffff"]);
+    const request = database
+      .transaction("photos")
+      .objectStore("photos")
+      .index("tripCreated")
+      .openCursor(range, "prev");
+    return await new Promise<{ photos: AlbumPhoto[]; more: boolean }>(
+      (resolve, reject) => {
+        const photos: AlbumPhoto[] = [];
+        let skipped = offset === 0;
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return resolve({ photos, more: false });
+          if (!skipped) {
+            skipped = true;
+            cursor.advance(offset);
+            return;
+          }
+          if (photos.length === limit) return resolve({ photos, more: true });
+          const p = cursor.value as LocalPhoto;
+          photos.push({ id: p.id, tripId: p.tripId, ownerId: p.ownerId,
+                        path: p.path, createdAt: p.createdAt });
+          cursor.continue();
+        };
+      },
     );
-    const photos = all
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(offset, offset + limit)
-      .map((p) => ({
-        id: p.id,
-        tripId: p.tripId,
-        ownerId: p.ownerId,
-        path: p.path,
-        createdAt: p.createdAt,
-      }));
-    return { photos, more: all.length > offset + limit };
   } finally {
     database.close();
   }
@@ -175,12 +205,27 @@ export async function loadTripPhoto(
   signal?: AbortSignal,
 ): Promise<Blob> {
   if (db) {
-    const { data, error } = await db.storage
-      .from(ALBUM_BUCKET)
-      .download(photo.path, {}, { cache: "no-store", signal });
-    if (error || !data)
-      throw Error("Không thể tải ảnh hoặc quyền truy cập đã thay đổi.");
-    return data;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, PHOTO_READ_TIMEOUT_MS);
+    try {
+      const { data, error } = await db.storage
+        .from(ALBUM_BUCKET)
+        .download(photo.path, {}, { cache: "no-store", signal: controller.signal });
+      if (error || !data)
+        throw Error("Không thể tải ảnh hoặc quyền truy cập đã thay đổi.");
+      return data;
+    } catch (error) {
+      if (signal?.aborted) throw new DOMException("Canceled", "AbortError");
+      if (controller.signal.aborted)
+        throw Error("Tải ảnh quá lâu. Hãy thử lại.");
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+    }
   }
   return (await localPhoto(photo.id, photo.tripId)).blob;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { TravelLink as Link } from "../components/TravelLink";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   Camera,
   RotateCw,
@@ -82,6 +82,7 @@ export function PoseCamera({
     generation = useRef(0),
     mounted = useRef(true);
   const albumPath = "/trips/" + encodeURIComponent(tripId) + "/album";
+  const unsavedCapture = Boolean(capture && !saved && !exported);
 
   const cancelTimer = useCallback(() => {
     if (timerHandle.current) clearInterval(timerHandle.current);
@@ -198,6 +199,7 @@ export function PoseCamera({
     setExported(false);
   }
   function restart() {
+    if (savingRef.current || (unsavedCapture && !confirm("Bạn chưa lưu ảnh. Chụp lại?"))) return;
     cancelTimer();
     clearCapture();
     setError("");
@@ -272,6 +274,26 @@ export function PoseCamera({
       if (mounted.current) setSaving(false);
     }
   }
+  // Protect both navigation links and hard page reload/close while an upload or
+  // unsaved captured frame is at risk. Do not trap the browser history stack.
+  function leaveCamera(e: MouseEvent<HTMLAnchorElement>) {
+    if (savingRef.current || (unsavedCapture && !confirm("Bạn chưa lưu ảnh. Đóng camera?"))) {
+      e.preventDefault();
+      return;
+    }
+    cancelTimer();
+    camera.stop();
+  }
+  useEffect(() => {
+    if (!unsavedCapture && !saving) return;
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Required by older browsers; browser supplies its own warning text.
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [unsavedCapture, saving]);
   const filename = capture ? photoFilename(capture.id, capture.blob.type) : "";
   const shareFile = capture ? fileForShare(capture.blob, filename) : null;
   const shareable = Boolean(shareFile && canSharePhoto(shareFile));
@@ -283,23 +305,7 @@ export function PoseCamera({
           href={albumPath}
           aria-label="Đóng camera"
           className="pose-icon"
-          onClick={(e) => {
-            if (saving) {
-              e.preventDefault();
-              return;
-            }
-            if (
-              capture &&
-              !saved &&
-              !exported &&
-              !confirm("Bạn chưa lưu ảnh. Đóng camera?")
-            ) {
-              e.preventDefault();
-              return;
-            }
-            cancelTimer();
-            camera.stop();
-          }}
+          onClick={leaveCamera}
         >
           <X />
         </Link>
@@ -438,7 +444,12 @@ export function PoseCamera({
                 Chụp lại
               </button>
             </div>
-            <Link className="pose-album-link" href={albumPath}>
+            <Link
+              className="pose-album-link"
+              href={albumPath}
+              onClick={leaveCamera}
+              aria-disabled={saving}
+            >
               Xem album chuyến đi
             </Link>
           </div>

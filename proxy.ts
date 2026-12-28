@@ -35,7 +35,14 @@ export async function proxy(request: NextRequest) {
     if (error && (error.status === 0 || error.status >= 500)) {
       return finish(new NextResponse("Không thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.", { status: 503 }));
     }
-    if (!data.user && !authPage) return redirect(loginPath(request.nextUrl.pathname));
+    if (!data.user && !authPage) {
+      // A stale recovery page must request a new code rather than restore
+      // a no-longer-authenticated password-changing session.
+      const path = request.nextUrl.pathname === "/reset-password"
+        ? request.nextUrl.searchParams.get("next")
+        : request.nextUrl.pathname;
+      return redirect(loginPath(path));
+    }
     if (data.user && authPage) return redirect(safeReturnTo(request.nextUrl.searchParams.get("next")));
     return finish(NextResponse.next({ request }));
   } catch {
@@ -44,5 +51,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/trips/:path*", "/invite/:path*", "/profile", "/settings", "/login", "/verify-otp"],
+  matcher: ["/", "/trips/:path*", "/invite/:path*", "/profile", "/settings", "/login", "/verify-otp", "/reset-password"],
 };

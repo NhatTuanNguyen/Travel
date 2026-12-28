@@ -444,6 +444,9 @@ section,
   padding: 34px;
   background-color: #21514b;
 }
+.activity-location {
+  overflow-wrap: anywhere;
+}
 .highlight p {
   color: white;
 }
