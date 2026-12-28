@@ -46,7 +46,7 @@ export function ActivityFields({
       </label>
       <label>
         Ghi chú
-        <textarea name="note" defaultValue={act?.note} />
+        <textarea name="note" maxLength={2000} defaultValue={act?.note} />
       </label>
     </>
   );

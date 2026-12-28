@@ -1,6 +1,6 @@
 # ViVu — Hướng dẫn sử dụng
 
-> Dành cho người mới dùng ViVu trên điện thoại, tablet và máy tính. Giao diện áp dụng từ bản redesign mobile-first (PR #19). Không cần biết lập trình.
+> Dành cho người mới dùng ViVu trên điện thoại, tablet và máy tính. Giao diện áp dụng cho bản ViVu mobile-first với đăng nhập email và mật khẩu. Không cần biết lập trình.
 
 ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn bị hành lý và lưu ảnh riêng của chuyến đi.
 
@@ -10,7 +10,7 @@ ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn b�
 
 ## Bắt đầu trong 5 bước
 
-1. Đăng nhập bằng Google (nếu hiện nút) hoặc mã gửi qua email.
+1. Đăng nhập bằng email và mật khẩu, hoặc chọn Google/mã email bên dưới.
 2. Nhấn **Tạo chuyến đi**, nhập tên, điểm đến, ngày đi/ngày về và ngân sách nếu muốn.
 3. Mở chuyến đi → **Lịch trình** → **Thêm hoạt động** để lên kế hoạch.
 4. Mở **Thành viên** → **Mời bạn** → **Tạo link mời**, gửi link hoặc QR cho bạn bè.
@@ -18,25 +18,43 @@ ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn b�
 
 ## 1. Đăng nhập và tài khoản
 
-### Đăng nhập với Google
-- Trên màn hình đăng nhập, chọn **Tiếp tục với Google** và chọn tài khoản.
-- Chỉ có nút này nếu người quản trị ViVu đã bật Google Login. Nếu chưa có, dùng email.
+### Đăng nhập bằng email và mật khẩu
+1. Nhập email và mật khẩu → **Đăng nhập**.
+2. Chưa có tài khoản? Chọn **Tạo tài khoản** → nhập email, tên hiển thị (không bắt buộc), mật khẩu tối thiểu 8 ký tự và nhập lại mật khẩu → **Đăng ký**.
+3. Mở email nhận mã xác nhận, nhập vào ViVu rồi chọn **Đăng nhập**. Nếu email đã dùng trước đây để đăng nhập Google hoặc OTP, hãy đăng nhập bằng cách cũ hoặc đặt lại mật khẩu để giữ nguyên các chuyến đi.
+4. Nếu mở từ link mời, hệ thống sẽ đưa bạn trở lại lời mời sau khi xác nhận hoặc đăng nhập.
 
-### Đăng nhập bằng email
-1. Nhập địa chỉ email → **Gửi mã đăng nhập**.
-2. Mở email, lấy mã số OTP rồi nhập vào ViVu → **Đăng nhập**.
-3. Mã chưa tới? Kiểm tra thư rác và địa chỉ email. Chờ hết thời gian đếm ngược rồi mới bấm **Gửi lại mã**. Nếu nhập sai email, chọn **Đổi email**.
-4. Nếu mở từ link mời, hệ thống sẽ đưa bạn trở lại lời mời sau đăng nhập.
+![Đăng nhập email và mật khẩu, với lựa chọn tạo tài khoản, quên mật khẩu, Google và mã email](user-guide-images/01-login.webp)
 
-Không chia sẻ OTP. Nếu gửi mã bị giới hạn, đợi hoặc sử dụng Google (nếu có). Mã hết hạn cần yêu cầu mã mới.
+*Hình 1. Đăng nhập bằng email và mật khẩu; phương thức khác ở bên dưới. Nút Google chỉ hiển thị khi đã được cấu hình.*
 
-![Màn hình đăng nhập bằng email với nút Gửi mã đăng nhập](user-guide-images/01-login.webp)
+![Màn hình tạo tài khoản với tên hiển thị, email, mật khẩu và mật khẩu xác nhận](user-guide-images/01-signup.webp)
 
-*Hình 1. Nhập email, nhấn **Gửi mã đăng nhập**. Nút Google chỉ hiển thị khi đã cấu hình.*
+*Hình 1a. Tạo tài khoản mới và xác nhận email trước khi sử dụng ViVu.*
+
+### Quên mật khẩu
+1. Chọn **Quên mật khẩu?** → nhập email → **Gửi mã đặt lại**.
+2. Nhập mã trong email → **Xác nhận mã**. Sau đó nhập và lưu mật khẩu mới.
+3. Nếu không nhận được mã, kiểm tra thư rác và email. Chờ hết bộ đếm rồi yêu cầu gửi lại, hoặc sử dụng phương thức đăng nhập cũ.
+
+![Màn hình gửi mã đặt lại mật khẩu](user-guide-images/01-forgot.webp)
+
+*Hình 1b. Nhập địa chỉ email của tài khoản cần đặt lại mật khẩu.*
+
+![Màn hình đặt mật khẩu mới và nhập lại mật khẩu](user-guide-images/01-reset.webp)
+
+*Hình 1c. Sau khi xác nhận mã, chọn mật khẩu mới và lưu.*
+
+### Đăng nhập với Google hoặc mã email
+- Chọn **Tiếp tục với Google** và tài khoản Google nếu quản trị viên đã bật phương thức này.
+- Hoặc nhập email ở màn hình đăng nhập → **Gửi mã đăng nhập** bên dưới (không cần điền mật khẩu). Mở email, lấy mã OTP rồi nhập vào ViVu → **Đăng nhập**.
+- Mã chưa tới? Kiểm tra thư rác và địa chỉ email. Chờ hết thời gian đếm ngược rồi bấm **Gửi lại mã**. Nếu nhập sai email, chọn **Đổi email**.
+
+Không chia sẻ mật khẩu hoặc OTP. Nếu email bị giới hạn gửi, đợi thử lại hoặc dùng một phương thức đăng nhập khác đã cấu hình. Mã hết hạn cần yêu cầu mã mới.
 
 ![Màn hình xác nhận email với ô nhập OTP, nút Đăng nhập, Gửi lại mã và Đổi email](user-guide-images/02-otp.webp)
 
-*Hình 2. Điền mã nhận qua email vào ô trống rồi nhấn **Đăng nhập**. Email minh họa không phải email thật.*
+*Hình 2. Điền mã nhận qua email rồi nhấn **Đăng nhập**. Email minh họa không phải email thật.*
 
 
 ### Hồ sơ, cài đặt và đăng xuất

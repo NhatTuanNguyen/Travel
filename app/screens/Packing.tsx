@@ -81,8 +81,8 @@ export function Packing({
     void refresh();
     window.addEventListener("focus", retry);
     return () => {
+      // Each refresh also checks this effect-local cancellation flag.
       cancelled = true;
-      requestEpoch.current++;
       mounted.current = false;
       retryLoad.current = null;
       window.removeEventListener("focus", retry);

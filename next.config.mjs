@@ -19,6 +19,10 @@ const nextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), microphone=()" },
         ],
       },
+      {
+        source: "/auth/callback",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
     ];
   },
 };

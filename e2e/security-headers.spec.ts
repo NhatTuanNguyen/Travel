@@ -19,3 +19,17 @@ test("login and API responses prevent framing and MIME sniffing without denying 
     expect(headers["cache-control"]).toContain("no-store");
   }
 });
+
+test("PKCE callback redirects without leaking authorization query in a referrer", async ({
+  request,
+}) => {
+  const response = await request.get(
+    "/auth/callback?code=invalid-synthetic-code",
+    { maxRedirects: 0 },
+  );
+  expect(response.status()).toBeGreaterThanOrEqual(300);
+  expect(response.status()).toBeLessThan(400);
+  expect(response.headers()["referrer-policy"]).toBe("no-referrer");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(new URL(response.headers()["location"]).pathname).toBe("/login");
+});
