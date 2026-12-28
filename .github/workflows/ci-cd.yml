@@ -39,3 +39,53 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Production-mode browser tests
         run: npm run test:e2e:production
+
+  deploy:
+    name: Deploy production to Vercel
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: vivu-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout tested source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '22.24.0'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+      - name: Build and deploy approved production version
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          : "${VERCEL_TOKEN:?Missing production VERCEL_TOKEN}"
+          : "${VERCEL_ORG_ID:?Missing production VERCEL_ORG_ID}"
+          : "${VERCEL_PROJECT_ID:?Missing production VERCEL_PROJECT_ID}"
+          vercel pull --yes --environment=production
+          # Fail closed rather than accidentally publish the demo or local database.
+          node --env-file=.vercel/.env.production.local --experimental-strip-types --input-type=module -e '
+            import { readSupabaseConfig } from "./app/lib/supabase/config.ts";
+            const config = readSupabaseConfig();
+            if (config.mode !== "live" || new URL(config.url).protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(new URL(config.url).hostname)) {
+              throw new Error("Production requires a hosted Supabase URL and public key.");
+            }'
+          vercel build --prod
+          # Never publish an outdated run after a newer merge to main.
+          latest="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "main changed after this workflow was dispatched. Run it again."
+            exit 1
+          fi
+          vercel deploy --prebuilt --prod
