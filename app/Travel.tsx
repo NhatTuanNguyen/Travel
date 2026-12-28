@@ -152,7 +152,10 @@ function TravelView({
   if (!ready)
     return (
       <main className="auth auth-page" aria-busy="true">
-        <section role="status">Đang tải chuyến đi…</section>
+        <section className="panel-loading" role="status">
+          <span className="loading-indicator" aria-hidden="true" />
+          Đang tải chuyến đi…
+        </section>
       </main>
     );
 
@@ -314,7 +317,9 @@ function TravelView({
                     </span>
                     <span>
                       <CalendarDays />
-                      {date(t.start)} – {date(t.end)}
+                      {t.start === t.end
+                        ? date(t.start)
+                        : date(t.start) + " – " + date(t.end)}
                     </span>
                   </div>
                   <div className="trip-page-title">

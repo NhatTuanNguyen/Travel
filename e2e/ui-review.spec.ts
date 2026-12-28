@@ -219,7 +219,9 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await tab(page, "Lịch trình");
   await page.getByRole("link", { name: "Chuẩn bị hành lý" }).click();
   await page.getByRole("button", { name: "Thêm gợi ý theo điểm đến" }).click();
-  await expect(page.getByLabel("CCCD / hộ chiếu")).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "CCCD / hộ chiếu", exact: true }),
+  ).toBeVisible();
   await audit(page, "13-packing");
   await tab(page, "Lịch trình");
   await page.getByRole("link", { name: "Tổng hợp & xuất" }).click();

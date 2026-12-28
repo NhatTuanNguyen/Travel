@@ -316,9 +316,15 @@ export function Album({
             <Camera />
             Mở camera Pose Overlay
           </Link>
-          <button className="light" disabled={loading} onClick={reload}>
+          <button
+            className="light album-refresh"
+            aria-label="Làm mới album"
+            title="Làm mới album"
+            disabled={loading}
+            onClick={reload}
+          >
             <RefreshCw />
-            Làm mới album
+            <span>Làm mới album</span>
           </button>
         </div>
       </div>
@@ -331,7 +337,9 @@ export function Album({
         </div>
       )}
       {loading && !photos.length ? (
-        <p role="status">Đang tải album…</p>
+        <p className="feature-loading" role="status" aria-busy="true">
+          Đang tải album…
+        </p>
       ) : !photos.length && !error ? (
         <div className="album-empty">
           <ImageIcon size={40} />

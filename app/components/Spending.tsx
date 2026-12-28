@@ -31,9 +31,14 @@ export function Spending({ trip }: { trip: Trip }) {
               value={Math.min(total, trip.budget)}
               max={trip.budget}
             />
-            <p className={total > trip.budget ? "budget-over" : "budget-left"}>
-              {total > trip.budget ? "Vượt ngân sách " : "Còn lại "}
-              {money(Math.abs(trip.budget - total))}
+            <p
+              className={
+                "budget-remainder " +
+                (total > trip.budget ? "budget-over" : "budget-left")
+              }
+            >
+              <span>{total > trip.budget ? "Vượt ngân sách" : "Còn lại"}</span>
+              <strong>{money(Math.abs(trip.budget - total))}</strong>
             </p>
           </>
         ) : (
