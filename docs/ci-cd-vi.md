@@ -5,7 +5,7 @@
 1. Thêm code và, nếu cần đổi database, tạo file SQL mới có version kế tiếp
    (`010_ten_thay_doi.sql`, `011_...`). Không sửa/xóa hoặc đổi tên các migration
    đã có. Với phiên bản mới, không thêm BEGIN/COMMIT cấp ngoài: Supabase CLI
-   thực thi SQL và ghi history trong cùng transaction. PR CI kiểm tra file chỉ được thêm mới; fixture browser, regression
+   thực thi SQL và ghi history trong cùng transaction. Migration 010/011 có `lock_timeout=5s`: nếu bị giao dịch khác giữ lock, pipeline dừng an toàn; release lại khi ít traffic sau khi kiểm tra history. PR CI kiểm tra file chỉ được thêm mới; fixture browser, regression
    nâng cấp từ Phase 3 và kiểm tra generated types tự đọc toàn bộ migration chain.
 2. Kiểm tra CI xanh, review PR rồi merge vào main. Merge chỉ chạy CI;
    Git integration Vercel không tự triển khai main.

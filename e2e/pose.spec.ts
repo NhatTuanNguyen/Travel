@@ -13,6 +13,8 @@ async function localOnly(context: BrowserContext) {
 test("mobile pose: real fake-camera capture stays clean and saves only on action", async ({
   browser,
 }) => {
+  // This scenario includes a real 30s thumbnail timeout and two accounts.
+  test.setTimeout(180_000);
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -354,6 +356,37 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     }
     await page.getByRole("button", { name: "Làm mới album" }).click();
     await expect(page.getByRole("img", { name: "Ảnh trong album chuyến đi" })).toHaveCount(2);
+
+    // Navigating away must also release the serial queue immediately, even
+    // when the cancelled SDK request does not settle until much later.
+    let cancelledReadCount = 0;
+    let releaseCancelledRead!: () => void;
+    const cancelledReadGate = new Promise<void>((resolve) => { releaseCancelledRead = resolve; });
+    const pageErrors: string[] = [];
+    const recordPageError = (e: Error) => pageErrors.push(e.message);
+    page.on("pageerror", recordPageError);
+    await page.route(storagePattern, async (route) => {
+      if (route.request().method() === "GET" && ++cancelledReadCount === 1) {
+        await cancelledReadGate;
+        return route.abort().catch(() => {});
+      }
+      return route.continue();
+    });
+    try {
+      await page.getByRole("button", { name: "Làm mới album" }).click();
+      await expect.poll(() => cancelledReadCount).toBeGreaterThanOrEqual(1);
+      await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
+      await expect(page).toHaveURL(/\/itinerary$/);
+      await expect(page.locator(".album-panel")).toHaveCount(0);
+      await page.getByRole("link", { name: "Album", exact: true }).click();
+      await expect(page.getByRole("img", { name: "Ảnh trong album chuyến đi" })).toHaveCount(2);
+      expect(cancelledReadCount).toBeGreaterThanOrEqual(3);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      releaseCancelledRead();
+      await page.unroute(storagePattern);
+      page.off("pageerror", recordPageError);
+    }
     // A second real browser session may read the private original while
     // active, but it cannot delete another member's photo or read it after
     // membership has been revoked (even using the previously valid URL).

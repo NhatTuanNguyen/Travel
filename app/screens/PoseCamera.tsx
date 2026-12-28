@@ -24,11 +24,13 @@ import { useCamera } from "../hooks/useCamera";
 import { captureFrame, type PhotoFormat } from "../lib/pose/camera";
 import { countdownRemaining, recommendedPose } from "../lib/pose/pose-math";
 import {
+  AlbumWriteUncertainError,
   canSharePhoto,
   downloadPhoto,
   fileForShare,
   photoFilename,
   saveTripPhoto,
+  verifyTripPhoto,
 } from "../lib/pose/album";
 import { db } from "../lib/supabase/browser";
 
@@ -75,6 +77,7 @@ export function PoseCamera({
   const [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
+    [saveUncertain, setSaveUncertain] = useState(false),
     [exported, setExported] = useState(false);
   const [taking, setTaking] = useState(false);
   const takingRef = useRef(false),
@@ -196,6 +199,7 @@ export function PoseCamera({
     captureUrl.current = null;
     setCapture(null);
     setSaved(false);
+    setSaveUncertain(false);
     setExported(false);
   }
   function restart() {
@@ -264,11 +268,22 @@ export function PoseCamera({
     setSaving(true);
     setError("");
     try {
-      await saveTripPhoto(tripId, userId, capture.id, capture.blob);
-      if (mounted.current) setSaved(true);
+      if (saveUncertain) {
+        const present = await verifyTripPhoto(tripId, userId, capture.id, capture.blob);
+        if (!mounted.current) return;
+        setSaveUncertain(false);
+        if (present) setSaved(true);
+        else
+          setError("Chưa thấy ảnh trong album. Bạn có thể tải ảnh về hoặc thử Lưu album lại với cùng mã ảnh.");
+      } else {
+        await saveTripPhoto(tripId, userId, capture.id, capture.blob);
+        if (mounted.current) setSaved(true);
+      }
     } catch (e) {
-      if (mounted.current)
+      if (mounted.current) {
+        if (e instanceof AlbumWriteUncertainError) setSaveUncertain(true);
         setError(e instanceof Error ? e.message : "Không thể lưu ảnh.");
+      }
     } finally {
       savingRef.current = false;
       if (mounted.current) setSaving(false);
@@ -406,9 +421,11 @@ export function PoseCamera({
               Ảnh không chứa dáng mẫu.{" "}
               {saved
                 ? "Đã lưu vào album."
-                : db
-                  ? "Chỉ chia sẻ ảnh với thành viên khi bạn bấm Lưu album."
-                  : "Album lưu ảnh trên thiết bị này."}
+                : saveUncertain
+                  ? "Chưa xác nhận ảnh đã vào album. Bạn có thể tải bản sao về máy."
+                  : db
+                    ? "Chỉ chia sẻ ảnh với thành viên khi bạn bấm Lưu album."
+                    : "Album lưu ảnh trên thiết bị này."}
             </p>
             <div className="pose-actions">
               <button
@@ -438,7 +455,11 @@ export function PoseCamera({
               )}
               <button disabled={saving || saved} onClick={() => void save()}>
                 <Save />
-                {saved ? "Đã lưu" : saving ? "Đang lưu…" : "Lưu album"}
+                {saved
+                  ? "Đã lưu"
+                  : saving
+                    ? saveUncertain ? "Đang kiểm tra…" : "Đang lưu…"
+                    : saveUncertain ? "Kiểm tra đã lưu" : "Lưu album"}
               </button>
               <button className="light" disabled={saving} onClick={restart}>
                 Chụp lại
