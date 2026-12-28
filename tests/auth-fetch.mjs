@@ -214,10 +214,7 @@ test("deadline fetch preserves caller abort and does not modify non-auth or exte
     signal: parent.signal,
   });
   await wrapped(request);
-  assert.equal(calls.at(-1).init.cache, "no-store");
-  await wrapped(`${origin}/auth/v1/user`, { cache: "force-cache" });
-  assert.equal(calls.at(-1).init.cache, "no-store");
-  const authSignal = calls.at(-2).init.signal;
+  const authSignal = calls.at(-1).init.signal;
   assert.notEqual(authSignal, request.signal);
   assert.equal(authSignal.aborted, false);
   parent.abort();

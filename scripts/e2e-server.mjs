@@ -15,6 +15,7 @@ const accounts=new Map([
   ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
   ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
   ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
+  ["navigation@example.invalid",{id:"00000000-0000-4000-8000-000000000207",name:"Navigation"}],
   ["server-stall@example.invalid",{id:"00000000-0000-4000-8000-000000000205",name:"Server stall"}],
   ["server-rate@example.invalid",{id:"00000000-0000-4000-8000-000000000206",name:"Server rate"}],
   ["recover@example.invalid",{id:"00000000-0000-4000-8000-000000000204",name:"Phục hồi",password:"Fixture-Old-Password!"}],
@@ -49,7 +50,7 @@ const asUser=(email,work)=>db.transaction(async tx=>{
 });
 const mock=createServer(async(req,res)=>{
   const headers={"content-type":"application/json","access-control-allow-origin":appOrigin,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","vary":"Origin","x-supabase-api-version":"2024-01-01","access-control-expose-headers":"x-supabase-api-version"};
-  const send=(status,body)=>{res.writeHead(status,req.url?.startsWith("/auth/v1/")?{...headers,"cache-control":"no-store"}:headers);res.end(JSON.stringify(body));};
+  const send=(status,body)=>{res.writeHead(status,headers);res.end(JSON.stringify(body));};
   if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
   try{
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
