@@ -74,8 +74,8 @@ function expenseFields(body: RecordValue, trip: Trip, id: string, user: string, 
   const v={...old,...body};
   const people=v.people;
   if (!Array.isArray(people) || !people.length || people.length>200 || new Set(people).size!==people.length) return fail(400,"Chọn người chia hợp lệ, không trùng lặp.");
-  const eligible=(id:unknown)=>typeof id==="string" && trip.members.some(m=>m.id===id && (!m.removed || old?.payer===id || old?.people.includes(id)));
-  if (!eligible(v.payer)||people.some(p=>!eligible(p))) fail(400,"Người trả hoặc người chia không hợp lệ.");
+  const eligible=(id:unknown, historical:boolean)=>typeof id==="string" && trip.members.some(m=>m.id===id && (!m.removed || historical));
+  if (!eligible(v.payer,v.payer===old?.payer)||people.some(p=>!eligible(p,old?.people.includes(p)??false))) fail(400,"Người trả hoặc người chia không hợp lệ.");
   return {id,name:text(v.name,90,true),date:date(v.date),amount:integer(v.amount,1),payer:v.payer as string,people:people as string[],
     category:text(v.category??"Khác",80),author:old?.author??user};
 }
@@ -174,6 +174,11 @@ export async function handleRest(ctx: RestContext,input:RestInput):Promise<Resul
   }
   if(path.length===4 && method==="DELETE"){
     if(resource==="members"){
+      if(item==="me"){
+        if(trip.owner===ctx.user.id)return fail(403,"Chủ chuyến không thể rời chuyến.");
+        await ctx.rpc("leave",{id:trip.id});
+        return {data:null};
+      }
       owner(trip,ctx);
       const member=itemId(item);
       if(member===trip.owner)return fail(400,"Không thể gỡ chủ chuyến.");

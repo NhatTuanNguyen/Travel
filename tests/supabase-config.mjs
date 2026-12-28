@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readSupabaseConfig } from "../app/lib/supabase/config.ts";
-import { parseTravelRequest, readBearerToken, rpcErrorStatus } from "../app/lib/supabase/travel-request.ts";
+import { parseTravelRequest, readBearerToken, rpcErrorStatus, rpcPublicError } from "../app/lib/supabase/travel-request.ts";
 
 const publicKey = "sb_publishable_for_test";
 test("blank config uses demo only when both variables are absent", () => {
@@ -41,4 +41,12 @@ test("preserve auth errors, distinguish unavailable upstream", () => {
   assert.equal(rpcErrorStatus(0),503);
   assert.equal(rpcErrorStatus(500),503);
   assert.equal(rpcErrorStatus(400),400);
+});
+
+test("public RPC errors hide internals and preserve auth/conflict/limits",()=>{
+  assert.equal(rpcPublicError(400,{code:"40001"}).status,409);
+  assert.equal(rpcPublicError(400,{code:"42501"}).status,403);
+  assert.equal(rpcPublicError(429,{}).status,429);
+  assert.equal(rpcPublicError(400,{code:"P0002"}).status,404);
+  assert.doesNotMatch(rpcPublicError(400,{message:"secret table SQL internals"}).message,/secret/);
 });

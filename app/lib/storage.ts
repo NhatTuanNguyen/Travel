@@ -54,6 +54,9 @@ export async function api<Op extends TravelOperation>(op:Op,payload:unknown={}):
     default:return requestApi("/api/travel","POST",{op,payload});
   }
 }
+export function leaveTrip(trip:Trip){
+  return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id)+"/members/me","DELETE");
+}
 export function deleteTrip(trip:Trip){
   return requestApi<null>("/api/trips/"+encodeURIComponent(trip.id),"DELETE",undefined,trip.version);
 }

@@ -43,3 +43,8 @@ Google chỉ hiện khi provider đã cấu hình và `NEXT_PUBLIC_GOOGLE_AUTH_E
 
 **Migration staging trước khi merge:** `004_rest_operations.sql` (sau 001–003).
 Xem [API contracts và checklist kiểm thử](docs/phase5-rest.md).
+
+## Giai đoạn 6 — Authorization
+
+Áp dụng `005_authorization.sql` sau 004 trên staging trước khi merge.
+Xem [quyền, kiểm thử bảo mật và rate limit](docs/phase6-authorization.md).

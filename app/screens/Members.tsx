@@ -2,7 +2,7 @@ import { Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Face } from "../components/TripVisuals";
 import { active } from "../lib/trips";
-import { api, db, deleteTrip } from "../lib/storage";
+import { api, db, deleteTrip, leaveTrip } from "../lib/storage";
 import type { Run, Save } from "../hooks/useTravel";
 import type { Open } from "../forms/dialog";
 import type { Trip } from "../model";
@@ -55,6 +55,10 @@ export function Members({
           )}
         </section>
       ))}
+      {!owner && db && <button className="light" onClick={() => {
+        if(!confirm("Rời chuyến đi? Lịch sử chi phí của bạn vẫn được giữ lại."))return;
+        void run(async()=>{await leaveTrip(t);router.replace("/trips");router.refresh();});
+      }}>Rời chuyến đi</button>}
       {owner && (
         <>
           <button className="light" onClick={() => open("settings")}>
