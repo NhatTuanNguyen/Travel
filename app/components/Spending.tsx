@@ -3,12 +3,19 @@ import styles from "../screens/Expenses.module.css";
 import { Wallet, Target } from "lucide-react";
 import { expenseCategories, spendingTotals } from "../lib/spending";
 import { money } from "../lib/trips";
+import {
+  ExpenseCategoryIcon,
+  expenseCategoryColor,
+} from "./ExpenseCategoryIcon";
 export const categories = expenseCategories;
-const palette = ["#129589", "#ff845f", "#6578bf", "#efbc58", "#a4b6b3"];
 export function Spending({ trip }: { trip: Trip }) {
   const { totals, total } = spendingTotals(trip.expenses);
   const data = categories
-    .map((name, i) => ({ name, color: palette[i], value: totals[name] }))
+    .map((name) => ({
+      name,
+      color: expenseCategoryColor(name),
+      value: totals[name],
+    }))
     .filter((x) => x.value);
   let offset = 0;
   const segments: string[] = [];
@@ -66,7 +73,7 @@ export function Spending({ trip }: { trip: Trip }) {
             <div className="spending-legend">
               {data.map((d) => (
                 <div key={d.name}>
-                  <i style={{ background: d.color }} />
+                  <ExpenseCategoryIcon size="legend" category={d.name} />
                   <span>{d.name}</span>
                   <b>{money(d.value)}</b>
                 </div>

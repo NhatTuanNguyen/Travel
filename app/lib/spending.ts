@@ -6,6 +6,11 @@ export const expenseCategories = [
   "Vui chơi",
   "Khác",
 ] as const;
+export type ExpenseCategory = (typeof expenseCategories)[number];
+
+export function expenseCategoryGroup(category?: string): ExpenseCategory {
+  return expenseCategories.find((c) => c === category) ?? "Khác";
+}
 // Legacy/API categories may not be in the current preset list. Keep the
 // original option available so editing an unrelated field cannot reclassify.
 export function expenseCategoryOptions(current?: string): readonly string[] {
@@ -19,8 +24,7 @@ export function spendingTotals(
 ) {
   const totals = Object.fromEntries(expenseCategories.map((c) => [c, 0]));
   for (const expense of expenses) {
-    const category =
-      expenseCategories.find((c) => c === expense.category) ?? "Khác";
+    const category = expenseCategoryGroup(expense.category);
     totals[category] += expense.amount;
   }
   return {
