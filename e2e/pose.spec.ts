@@ -35,6 +35,8 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
         uploads++;
     });
     await page.addInitScript(() => {
+      // The helper is for the top-level secure app, not map/error iframes.
+      if (window !== window.top || !navigator.mediaDevices?.getUserMedia) return;
       const original = navigator.mediaDevices.getUserMedia.bind(
         navigator.mediaDevices,
       );
