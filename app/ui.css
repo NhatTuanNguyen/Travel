@@ -1690,3 +1690,32 @@ textarea {
   margin: 0;
   padding: 0;
 }
+
+/* A calmer planning workspace and clear, compact date fields. */
+.dashboard-heading {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #d8ebe7;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #e9f6f2, #f9fcfb 74%);
+  align-items: center;
+}
+.dashboard-heading h1 { overflow-wrap: anywhere; }
+.dashboard-heading p { max-width: 48ch; }
+.trip-date-fields {
+  display: grid;
+  gap: 8px 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.trip-date-fields > small { grid-column: 1 / -1; font-weight: 400; }
+.trip-date-fields input { max-width: 100%; }
+.days .day-chip[aria-current="date"]:not(.selected) { border-color: var(--teal); }
+.timeline-empty p { max-width: 36ch; }
+.travel-dialog .dialog-header h3:focus { outline: none; }
+@media (max-width: 580px) {
+  .dashboard-heading { border-radius: 16px; }
+  .dashboard-heading > button { width: 100%; }
+  .trip-date-fields input { padding-inline: 7px; }
+}
+@media (max-width: 360px) {
+  .trip-date-fields { grid-template-columns: minmax(0, 1fr); }
+}

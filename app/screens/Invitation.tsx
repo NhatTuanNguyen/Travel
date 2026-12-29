@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { Users, Link2Off } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { TravelLink } from "../components/TravelLink";
 import { api, db, type InvitePreview } from "../lib/storage";
 import type { Run } from "../hooks/useTravel";
 export function Invitation({
@@ -20,6 +21,23 @@ export function Invitation({
   const [choice, setChoice] = useState("");
   const guests = preview?.guests ?? [];
   const needsChoice = guests.length > 0 && !preview?.alreadyMember;
+  if (!preview)
+    return (
+      <section className="invite-card">
+        <span className="invite-icon">
+          <Link2Off />
+        </span>
+        <h1>{db ? "Lời mời không còn hiệu lực" : "Chưa thể tham gia"}</h1>
+        <p>
+          {db
+            ? "Lời mời đã hết hạn hoặc bị thu hồi. Hãy nhờ chủ chuyến đi gửi link mới."
+            : "Cần kết nối Supabase để tham gia."}
+        </p>
+        <TravelLink className="button light" href="/trips">
+          Về chuyến đi của tôi
+        </TravelLink>
+      </section>
+    );
   return (
     <section className="invite-card">
       <span className="invite-icon">
@@ -84,11 +102,14 @@ export function Invitation({
               })
             }
           >
-            Tham gia
+            {busy
+              ? "Đang tham gia…"
+              : preview.alreadyMember
+                ? "Mở chuyến đi"
+                : "Tham gia"}
           </button>
         </>
       )}
-      {!db && "Cần kết nối Supabase để tham gia."}
     </section>
   );
 }

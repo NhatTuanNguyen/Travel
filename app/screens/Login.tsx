@@ -14,6 +14,7 @@ import {
   validNewPassword,
 } from "../lib/supabase/auth-flow";
 import styles from "./Auth.module.css";
+import { PasswordInput } from "../components/PasswordInput";
 
 type Mode = "password" | "signup" | "forgot" | "verify";
 type VerificationType = "email" | "signup" | "recovery";
@@ -326,12 +327,10 @@ export function Login({
               />
             </label>
             {mode !== "forgot" && (
-              <label>
-                Mật khẩu
-                <input
+              <div className={styles.passwordField}>
+                <PasswordInput
+                  label="Mật khẩu"
                   name="password"
-                  aria-label="Mật khẩu"
-                  type="password"
                   autoComplete={
                     mode === "signup" ? "new-password" : "current-password"
                   }
@@ -347,20 +346,17 @@ export function Login({
                     Tối thiểu 8 ký tự.
                   </small>
                 )}
-              </label>
+              </div>
             )}
             {mode === "signup" && (
-              <label>
-                Nhập lại mật khẩu
-                <input
-                  name="confirmation"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={8}
-                  maxLength={256}
-                  required
-                />
-              </label>
+              <PasswordInput
+                label="Nhập lại mật khẩu"
+                name="confirmation"
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={256}
+                required
+              />
             )}
           </>
         )}

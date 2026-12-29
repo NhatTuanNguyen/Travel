@@ -69,3 +69,31 @@
   background: #f0f8f6;
   color: var(--teal);
 }
+
+.passwordField {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+}
+.passwordControl {
+  position: relative;
+}
+.passwordControl input {
+  padding-right: 52px;
+  margin-top: 0;
+}
+.passwordControl .passwordToggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 46px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted-ink, #556674);
+  transform: none;
+}
+.passwordControl .passwordToggle:hover {
+  color: var(--teal);
+  transform: none;
+}
