@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cover } from "./TripVisuals";
 import { AccountMenu } from "./AccountMenu";
+import { DEMO_TRIP_PATH } from "../lib/demo-trip/preview";
 import type { Trip } from "../model";
 
 export const tabs = ["today", "itinerary", "expenses", "members", "album"];
@@ -77,7 +78,13 @@ export function Sidebar({
                 return (
                   <Link
                     key={v}
-                    href={"/trips/" + trip.id + "/" + v}
+                    href={
+                      (root === "demo-trip"
+                        ? DEMO_TRIP_PATH
+                        : "/trips/" + trip.id) +
+                      "/" +
+                      v
+                    }
                     className={active ? "active" : ""}
                     aria-current={active ? "page" : undefined}
                   >

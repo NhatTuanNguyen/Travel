@@ -11,6 +11,7 @@ import type { Run, Save } from "../hooks/useTravel";
 import type { Open } from "../forms/dialog";
 type Props = {
   trip: Trip;
+  readOnly?: boolean;
   tab: string;
   current: string;
   today: string;
@@ -30,6 +31,7 @@ export function Schedule({
   run,
   save,
   open,
+  readOnly = false,
 }: Props) {
   const dateShown = tab === "today" ? today : current;
   const events =
@@ -93,8 +95,9 @@ export function Schedule({
                   aria-pressed={d === current}
                   aria-current={d === today ? "date" : undefined}
                   onClick={() => pick(d)}
-                  onDragOver={(e) => e.preventDefault()}
+                  onDragOver={readOnly ? undefined : (e) => e.preventDefault()}
                   onDrop={(event) => {
+                    if (readOnly) return;
                     event.preventDefault();
                     const moved = event.dataTransfer.getData("text/plain");
                     if (!events.some((x) => x.id === moved) || d === current)
@@ -124,7 +127,7 @@ export function Schedule({
             <span>
               <CalendarDays /> {date(today)}
             </span>
-            <Weather key={t.place} place={t.place} />
+            {!readOnly && <Weather key={t.place} place={t.place} />}
           </div>
           {next ? (
             <section
@@ -158,7 +161,7 @@ export function Schedule({
               <CalendarDays />
               <h3>Chưa có hoạt động trong ngày.</h3>
               <p>
-                {tab === "itinerary" || status === 0
+                {!readOnly && (tab === "itinerary" || status === 0)
                   ? "Bấm Thêm hoạt động để bắt đầu lên lịch cho ngày này."
                   : "Mở Lịch trình để xem kế hoạch các ngày trong chuyến đi."}
               </p>
@@ -167,7 +170,7 @@ export function Schedule({
           {events.map((e) => (
             <section
               key={e.id}
-              draggable={tab === "itinerary"}
+              draggable={!readOnly && tab === "itinerary"}
               onDragStart={(event) =>
                 event.dataTransfer.setData("text/plain", e.id)
               }
@@ -176,12 +179,14 @@ export function Schedule({
                 <strong>
                   {e.time || "Chưa chốt giờ"} · {e.name}
                 </strong>
-                <button
-                  className="light"
-                  onClick={() => open("editActivity", e.id)}
-                >
-                  Sửa
-                </button>
+                {!readOnly && (
+                  <button
+                    className="light"
+                    onClick={() => open("editActivity", e.id)}
+                  >
+                    Sửa
+                  </button>
+                )}
               </div>
               <ActivityLocation activity={e} />
               {e.note && <p>{e.note}</p>}

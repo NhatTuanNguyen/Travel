@@ -2,7 +2,7 @@
 
 Sau migration 015, người dùng đã đăng nhập thấy thẻ **Chuyến đi mẫu** ở dashboard khi tính năng bật. Mẫu Đà Lạt 4 ngày 3 đêm có 6 thành viên, 19 hoạt động, 19 khoản chi (19.410.000 ₫), ngân sách minh họa 21.000.000 ₫, chia đều và chia riêng, cùng hai khoản thanh toán giả lập để vẫn còn công nợ cho người mới thực hành.
 
-- Bấm **Xem lịch trình và chi phí mẫu** để đọc trước.
+- Bấm **Xem chuyến đi mẫu** để mở giao diện chuyến đi với từng tab Hôm nay, Lịch trình, Chi phí, Thành viên, Album; cũng có Checklist hành lý và Tổng hợp. Mẫu chỉ xem, không cho sửa hay ghi nhận thanh toán. Tab Hôm nay mô phỏng 8:00 ngày đầu tiên. Album mẫu không chứa ảnh cá nhân.
 - Chọn ngày bắt đầu rồi **Sao chép chuyến đi mẫu**. Ngày mặc định là ngày mai; tất cả ngày lịch trình và chi phí được dịch tương ứng.
 - Tài khoản đang đăng nhập trở thành chủ chuyến thay cho thành viên mẫu thứ nhất. Năm thành viên còn lại là thành viên thủ công, có thể mời người thật liên kết sau.
 - Bản sao là chuyến riêng với ID mới; không chia sẻ lời mời, album, dữ liệu người thật hay lịch sử giao dịch thực tế. Bạn có thể sửa, xóa và thực hành ghi nhận thanh toán trên bản sao.

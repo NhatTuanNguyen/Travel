@@ -53,65 +53,37 @@
   overflow-wrap: anywhere;
   padding: 16px clamp(16px, 3vw, 24px);
 }
-.body > small,
-.preview small {
+.body small,
+.readOnlyBanner small {
   color: var(--gray);
   font-size: 12px;
   display: block;
   overflow-wrap: anywhere;
 }
-.preview {
-  border: 1px solid var(--line);
+.readOnlyBanner {
+  background: #f0faf6;
+  border: 1px solid #c7e5d8;
   border-radius: 12px;
+  padding: 12px 16px;
   margin: 12px 0;
-  background: #f8fbfa;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.preview > summary,
+.readOnlyBanner p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--gray);
+}
+.copyDetails > summary,
 .editorDetails > summary {
   cursor: pointer;
   color: var(--teal);
-  padding: 14px;
+  padding: 12px 0;
   font-weight: 600;
   min-height: 44px;
 }
-.previewColumns {
-  padding: 0 14px 14px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.previewColumns > div {
-  min-width: 0;
-}
-.previewColumns h3 {
-  margin: 12px 0 6px;
-}
-.day {
-  margin: 8px 0;
-}
-.day ul,
-.costs {
-  padding: 0;
-  margin: 6px 0;
-  list-style: none;
-}
-.day li,
-.costs li {
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
-}
-.costs li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-.costs li > span {
-  min-width: 0;
-}
-.costs b {
-  text-align: right;
-  overflow-wrap: anywhere;
+.editorDetails > summary {
+  padding: 14px;
 }
 /* These are inline page forms, not the application's modal forms. Keep
    their natural document scrolling and size them to their parent. */
@@ -271,7 +243,6 @@
   margin-inline-start: 4px;
 }
 @media (max-width: 600px) {
-  .previewColumns,
   .editorGrid,
   .editorRow {
     grid-template-columns: minmax(0, 1fr);

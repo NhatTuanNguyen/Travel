@@ -29,6 +29,7 @@ export function Expenses({
   run,
   save,
   busy,
+  readOnly = false,
 }: {
   trip: Trip;
   user: string;
@@ -36,8 +37,9 @@ export function Expenses({
   run: Run;
   save: Save;
   busy: boolean;
+  readOnly?: boolean;
 }) {
-  const owner = t.owner === user;
+  const owner = !readOnly && t.owner === user;
   const { finances, debts, membersById } = useMemo(() => {
     const finances = memberFinances(t);
     return {
@@ -79,8 +81,9 @@ export function Expenses({
           <h2>Cần thanh toán</h2>
           {!!debts.length && (
             <p>
-              Gợi ý giảm số lần chuyển tiền. Chỉ xác nhận sau khi thực sự chuyển
-              khoản.
+              {readOnly
+                ? "Đây là các khoản chuyển tiền còn lại trong ví dụ minh họa."
+                : "Gợi ý giảm số lần chuyển tiền. Chỉ xác nhận sau khi thực sự chuyển khoản."}
             </p>
           )}
           {!debts.length && (
@@ -97,7 +100,7 @@ export function Expenses({
                 <strong>
                   {person(p.from)} → {person(p.to)} · {money(p.amount)}
                 </strong>
-                {(owner || p.from === user) && (
+                {!readOnly && (owner || p.from === user) && (
                   <button
                     className="light"
                     disabled={busy}
@@ -262,7 +265,7 @@ export function Expenses({
                 ? "Không tìm thấy khoản chi phù hợp."
                 : "Chưa có khoản chi. Ghi khoản chi đầu tiên để bắt đầu."}
             </p>
-            {!t.expenses.length && (
+            {!readOnly && !t.expenses.length && (
               <button
                 type="button"
                 className="light"
@@ -303,7 +306,7 @@ export function Expenses({
                     .join(", ")}
                 </p>
               </div>
-              {(owner || user === e.author) && (
+              {!readOnly && (owner || user === e.author) && (
                 <button
                   className="light compact-action"
                   disabled={busy}

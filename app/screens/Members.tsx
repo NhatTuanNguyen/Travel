@@ -28,6 +28,7 @@ export function Members({
   save,
   forgetTrip,
   busy,
+  readOnly = false,
 }: {
   trip: Trip;
   user: string;
@@ -36,9 +37,10 @@ export function Members({
   save: Save;
   forgetTrip: (id: string) => void;
   busy: boolean;
+  readOnly?: boolean;
 }) {
   const router = useRouter(),
-    owner = t.owner === user,
+    owner = !readOnly && t.owner === user,
     members = active(t);
   const [guestName, setGuestName] = useState("");
   return (
@@ -144,7 +146,7 @@ export function Members({
           </button>
         </section>
       )}
-      {db && (
+      {db && !readOnly && (
         <section className="danger-zone">
           <h3>{owner ? "Xóa chuyến đi" : "Rời chuyến đi"}</h3>
           <p>

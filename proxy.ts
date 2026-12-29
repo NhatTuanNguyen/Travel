@@ -86,6 +86,7 @@ export const config = {
   matcher: [
     "/",
     "/trips/:path*",
+    "/demo-trip/:path*",
     "/invite/:path*",
     "/profile",
     "/settings",

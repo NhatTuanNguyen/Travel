@@ -5,6 +5,13 @@ import { travelPath, validTravelPath } from "../app/lib/travel-path.ts";
 test("persistent shell only renders recognized travel routes", () => {
   for (const path of [
     "/trips",
+    "/demo-trip/dalat/itinerary",
+    "/demo-trip/dalat/today",
+    "/demo-trip/dalat/expenses",
+    "/demo-trip/dalat/members",
+    "/demo-trip/dalat/album",
+    "/demo-trip/dalat/checklist",
+    "/demo-trip/dalat/summary",
     "/trips/a/today",
     "/trips/a/itinerary",
     "/trips/a/album",
@@ -21,6 +28,10 @@ test("persistent shell only renders recognized travel routes", () => {
   for (const path of [
     "/",
     "/login",
+    "/demo-trip/dalat/pose",
+    "/demo-trip/other/itinerary",
+    "/demo-trip/dalat",
+    "/demo-trip/dalat/expenses/extra",
     "/trips/a",
     "/trips/a/unknown",
     "/trips/a/today/extra",
