@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity,
+  ArrowRight,
   CheckCircle2,
   ClipboardList,
   Settings2,
@@ -11,6 +12,7 @@ import {
   Briefcase,
   RefreshCw,
 } from "lucide-react";
+import Link from "next/link";
 import { adminFetch } from "../lib/admin/client";
 import styles from "./admin.module.css";
 
@@ -188,6 +190,14 @@ function OverviewPanel() {
               <strong>{fmt(amount)}</strong>
             </div>
           ))}
+        </div>
+      </section>
+      <section className={styles.panel}>
+        <h2>Quản lý nội dung</h2>
+        <div className={styles.actions}>
+          <Link prefetch={false} className="button" href="/admin/demo-trips">
+            Chuyến đi mẫu <ArrowRight />
+          </Link>
         </div>
       </section>
     </>

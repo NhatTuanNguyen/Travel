@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-for(const file of ["phase2","phase5","phase6","phase7","pose-album","packing","integrity","phase3-upgrade","document-guard","manual-expense-splits","manual-members","admin-foundation"]){
+for(const file of ["phase2","phase5","phase6","phase7","pose-album","packing","integrity","phase3-upgrade","document-guard","manual-expense-splits","manual-members","admin-foundation","demo-trip"]){
   const result=spawnSync(process.execPath,["supabase/tests/"+file+".mjs"],{stdio:"inherit"});
   if(result.status!==0)process.exit(result.status??1);
 }

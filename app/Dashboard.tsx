@@ -12,6 +12,7 @@ import {
   Map,
   Plane,
 } from "lucide-react";
+import { DemoTripCard } from "./components/DemoTripCard";
 import type { Trip } from "./model";
 import { cover, People } from "./components/TripVisuals";
 import { statusOf, date } from "./lib/trips";
@@ -52,6 +53,7 @@ export function Dashboard({
   who,
   create,
   user,
+  live,
 }: {
   trips: Trip[];
   today: string;
@@ -59,6 +61,7 @@ export function Dashboard({
   who: string;
   create: () => void;
   user: string;
+  live: boolean;
 }) {
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all");
@@ -124,6 +127,7 @@ export function Dashboard({
           <Plus /> Tạo chuyến đi
         </button>
       </header>
+      {live && <DemoTripCard key={user} user={user} />}
       <div className="dashboard-tools">
         <h2>
           Chuyến đi của tôi <small>{trips.length}</small>
