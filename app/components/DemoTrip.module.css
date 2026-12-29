@@ -10,7 +10,7 @@
   overflow-wrap: anywhere;
   background:
     linear-gradient(90deg, rgba(20, 47, 47, 0.94), rgba(20, 47, 47, 0.66)),
-    url("/dalat.jpg") center/cover;
+    url("/dalat.webp") center/cover;
   color: white;
   padding: clamp(20px, 4vw, 32px);
 }

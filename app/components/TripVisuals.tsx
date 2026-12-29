@@ -16,7 +16,7 @@ export function cover(t: Trip) {
   return (
     "url(/" +
     (images.includes(image) || image === "clouds" ? image : "clouds") +
-    ".jpg)"
+    ".webp)"
   );
 }
 export function CoverChoice({ trip }: { trip?: Trip }) {
