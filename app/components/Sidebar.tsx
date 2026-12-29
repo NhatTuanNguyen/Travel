@@ -109,6 +109,7 @@ export function Sidebar({
       <AccountMenu
         key={accountId + ":" + root + ":" + (tab ?? "")}
         name={who}
+        accountId={accountId}
         avatar={avatar}
         root={root}
         logout={logout}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { Trip } from "../model";
+import { clearAdminRole, preloadAdminRole } from "../lib/admin/role-hint";
 import {
   loginPath,
   profileName,
@@ -111,6 +112,9 @@ export function useTravel(root: string, id: string) {
         loaded = false;
         setReady(false);
       }
+      // Start the role hint alongside trip loading, not when the account
+      // menu is opened or when a trip tab is switched.
+      void preloadAdminRole(account.id);
       let incoming: Trip[] = tripCache.current,
         fullStamp: number | undefined;
       if (root !== "profile" && root !== "settings") {
@@ -168,6 +172,7 @@ export function useTravel(root: string, id: string) {
     const clearAccount = () => {
       loadedUser = "";
       accountId.current = "";
+      clearAdminRole();
       lastFullList.current = 0;
       lastFullAt = 0;
       tripCache.current = [];
