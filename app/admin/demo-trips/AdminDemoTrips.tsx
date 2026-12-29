@@ -3,7 +3,8 @@
 import { memo, useEffect, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { equalShares } from "../../lib/expense-split.mjs";
-import { adminFetch, AdminRequestError } from "../../lib/admin/client";
+import { AdminRequestError } from "../../lib/admin/client";
+import { useAdminRequest } from "../../lib/admin/session";
 import {
   demoDays,
   demoCategories,
@@ -76,6 +77,7 @@ function newId() {
 }
 
 function AdminDemoTrips() {
+  const request = useAdminRequest();
   const [record, setRecord] = useState<DemoTemplateRecord | null>(null);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
@@ -85,7 +87,7 @@ function AdminDemoTrips() {
 
   useEffect(() => {
     let active = true;
-    void adminFetch<DemoTemplateRecord>(path)
+    void request<DemoTemplateRecord>(path)
       .then((result) => {
         if (!active) return;
         setRecord(result);
@@ -102,7 +104,7 @@ function AdminDemoTrips() {
     return () => {
       active = false;
     };
-  }, [reload]);
+  }, [reload, request]);
 
   const change = (update: (doc: DemoTemplate) => DemoTemplate) => {
     setRecord((old) =>
@@ -123,7 +125,7 @@ function AdminDemoTrips() {
     setError("");
     setNotice("");
     try {
-      const result = await adminFetch<DemoTemplateRecord>(path, {
+      const result = await request<DemoTemplateRecord>(path, {
         method: "PATCH",
         body: JSON.stringify({
           version: record.version,

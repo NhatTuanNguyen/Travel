@@ -6,6 +6,7 @@ import {
   AdminRequestError,
   adminFetch,
 } from "../lib/admin/client";
+import { AdminAccount } from "../lib/admin/session";
 import styles from "./admin.module.css";
 
 const ROLE_RECHECK_MS = 60_000;
@@ -50,6 +51,7 @@ export function AdminSessionGuard({
       checking = true;
       try {
         const result = await adminFetch<{ isAdmin: boolean }>(
+          userId,
           "/api/admin/session",
         );
         if (!active || changing) return;
@@ -85,7 +87,10 @@ export function AdminSessionGuard({
     retry.current = () => {
       void checkRole(true);
     };
-    window.addEventListener(ADMIN_ACCESS_LOST, block);
+    const accessLost = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === userId) block();
+    };
+    window.addEventListener(ADMIN_ACCESS_LOST, accessLost);
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
     const timer = window.setInterval(focus, ROLE_RECHECK_MS);
@@ -93,7 +98,7 @@ export function AdminSessionGuard({
       active = false;
       retry.current = null;
       clearInterval(timer);
-      window.removeEventListener(ADMIN_ACCESS_LOST, block);
+      window.removeEventListener(ADMIN_ACCESS_LOST, accessLost);
       window.removeEventListener("focus", focus);
       document.removeEventListener("visibilitychange", focus);
       subscription.unsubscribe();
@@ -117,5 +122,5 @@ export function AdminSessionGuard({
         )}
       </main>
     );
-  return children;
+  return <AdminAccount.Provider value={userId} key={userId}>{children}</AdminAccount.Provider>;
 }

@@ -97,6 +97,33 @@ test("feedback user history is private and admins search/filter/update all statu
   await page.getByRole("button", { name: "Tải lại", exact: true }).click();
   await expect(own.getByText("Đã hoàn thành", { exact: true })).toBeVisible();
 
+  // Simulate a slow second page with a fixture response. The paginator must
+  // never label responses from the previous page as the new page.
+  let finishPage: (() => void) | undefined;
+  const delayedPage = new Promise<void>(resolve => { finishPage = resolve; });
+  const paginationPath = "**/api/feedback?*";
+  await page.route(paginationPath, async route => {
+    const params = new URL(route.request().url()).searchParams;
+    const second = params.get("offset") === "20";
+    if (second) await delayedPage;
+    const item = second ? { ...report, title: "Góp ý trang thứ hai" } : report;
+    await route.fulfill({ json: { data: { enabled: true, total: 21, items: [item] } } });
+  });
+  await page.getByRole("button", { name: "Tải lại", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Trang sau" })).toBeEnabled();
+  await page.getByRole("button", { name: "Trang sau" }).click();
+  try {
+    await expect(page.getByText("Trang 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Đang tải góp ý…")).toBeVisible();
+    await expect(own).toHaveCount(0);
+  } finally {
+    finishPage?.();
+  }
+  await expect(page.getByText("Góp ý trang thứ hai", { exact: true })).toBeVisible();
+  await page.unroute(paginationPath);
+  await page.getByRole("button", { name: "Trang trước" }).click();
+  await expect(own).toBeVisible();
+
   // A second tab signing out must clear private feedback already displayed in
   // the first tab, not merely block its next API request.
   const secondTab = await context.newPage();
