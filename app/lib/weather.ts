@@ -3,19 +3,57 @@ export const WEATHER_CACHE_MS = 10 * 60 * 1000;
 export const WEATHER_MAX_AGE_MS = 60 * 60 * 1000;
 const WEATHER_FUTURE_TOLERANCE_MS = 15 * 60 * 1000;
 const normalizeKey = (key: string) => key.trim().replace(/\s+/g, " ");
-const locations = new Map([
-  ["da lat", { label: "Đà Lạt", lat: 11.94, lon: 108.44 }],
-  ["vung tau", { label: "Vũng Tàu", lat: 10.35, lon: 107.08 }],
-  ["hoi an", { label: "Hội An", lat: 15.88, lon: 108.33 }],
-  ["ha long", { label: "Hạ Long", lat: 20.95, lon: 107.07 }],
-]);
+type CityLocation = { key: string; label: string; lat: number; lon: number };
+const locations = new Map<string, CityLocation>();
+// Approximate city centers, not venue pins. Additional city centers verified
+// via Open-Meteo / GeoNames, country VN (source IDs in docs/maps-weather-vi.md).
+const entries: [string, string, number, number, ...string[]][] = [
+  [
+    "da lat",
+    "Đà Lạt",
+    11.94,
+    108.44,
+    "tp da lat",
+    "tp. da lat",
+    "thanh pho da lat",
+  ],
+  ["vung tau", "Vũng Tàu", 10.35, 107.08, "tp vung tau"],
+  ["hoi an", "Hội An", 15.88, 108.33, "pho co hoi an"],
+  ["ha long", "Hạ Long", 20.95, 107.07, "tp ha long"],
+  ["ha noi", "Hà Nội", 21.02, 105.84, "thanh pho ha noi", "tp ha noi"],
+  [
+    "ho chi minh",
+    "TP. Hồ Chí Minh",
+    10.82,
+    106.63,
+    "thanh pho ho chi minh",
+    "tp ho chi minh",
+    "tp. ho chi minh",
+    "tp.hcm",
+    "tp hcm",
+    "hcm",
+    "sai gon",
+  ],
+  ["da nang", "Đà Nẵng", 16.07, 108.22, "thanh pho da nang", "tp da nang"],
+  ["nha trang", "Nha Trang", 12.25, 109.19, "tp nha trang"],
+  ["hue", "Huế", 16.46, 107.6, "thanh pho hue", "tp hue"],
+  ["can tho", "Cần Thơ", 10.04, 105.79, "thanh pho can tho", "tp can tho"],
+  ["sa pa", "Sa Pa", 22.34, 103.84, "sapa", "thi xa sa pa"],
+  ["quy nhon", "Quy Nhơn", 13.78, 109.22, "tp quy nhon"],
+  ["phan thiet", "Phan Thiết", 10.93, 108.1, "tp phan thiet"],
+  ["ha giang", "Hà Giang", 22.82, 104.98, "tp ha giang"],
+];
+for (const [key, label, lat, lon, ...aliases] of entries) {
+  const location = { key, label, lat, lon };
+  for (const alias of [key, ...aliases]) locations.set(alias, location);
+}
 
 export type WeatherReading = {
   temperature: number;
   observedAt: number;
 };
 export function weatherLocation(normalizedPlace: string) {
-  // Match exact supported destinations only, never guess a place from a substring.
+  // Match explicit city names and aliases only, never arbitrary substrings.
   return locations.get(normalizeKey(normalizedPlace));
 }
 
@@ -30,7 +68,11 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-export function readWeather(value: unknown, now: number): WeatherReading {
+export function readWeather(
+  value: unknown,
+  now: number,
+  expected?: { lat: number; lon: number },
+): WeatherReading {
   const data = record(value),
     current = record(data?.current),
     units = record(data?.current_units);
@@ -49,12 +91,32 @@ export function readWeather(value: unknown, now: number): WeatherReading {
     !isFreshWeather({ temperature, observedAt: time * 1000 }, now)
   )
     throw new Error("Dữ liệu thời tiết không hợp lệ hoặc đã cũ.");
+  if (expected) {
+    const lat = data?.latitude,
+      lon = data?.longitude;
+    // The provider returns the model grid cell center, not the exact
+    // requested point. Allow a conservative ~55 km tolerance in Vietnam.
+    if (
+      typeof lat !== "number" ||
+      typeof lon !== "number" ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lon) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lon) > 180 ||
+      Math.hypot(
+        lat - expected.lat,
+        (lon - expected.lon) * Math.cos((expected.lat * Math.PI) / 180),
+      ) > 0.5
+    )
+      throw new Error("Dữ liệu thời tiết không đúng khu vực.");
+  }
   return { temperature, observedAt: time * 1000 };
 }
 
 export function createWeatherClient(
   fetcher: typeof fetch = fetch,
   now: () => number = Date.now,
+  timeoutMs = 8000,
 ) {
   const cache = new Map<
     string,
@@ -63,7 +125,8 @@ export function createWeatherClient(
   const pending = new Map<string, Promise<WeatherReading>>();
 
   function cached(key: string) {
-    const previous = cache.get(normalizeKey(key));
+    const location = weatherLocation(key);
+    const previous = location && cache.get(location.key);
     const timestamp = now();
     if (
       previous &&
@@ -75,10 +138,11 @@ export function createWeatherClient(
   }
 
   function get(key: string): Promise<WeatherReading> {
-    key = normalizeKey(key);
     const location = weatherLocation(key);
     if (!location)
       return Promise.reject(new Error("Chưa hỗ trợ điểm đến này."));
+    // Aliases share one canonical cache and in-flight request.
+    key = location.key;
     const stored = cached(key);
     if (stored) return Promise.resolve(stored);
     const active = pending.get(key);
@@ -93,26 +157,36 @@ export function createWeatherClient(
     }).toString();
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const request = Promise.resolve()
-      .then(() =>
-        fetcher(url, {
-          signal: controller.signal,
-          credentials: "omit",
-          cache: "no-store",
-          referrerPolicy: "no-referrer",
-        }),
-      )
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Không thể tải thời tiết.");
-        const body = await response.json();
-        const fetchedAt = now();
-        const reading = readWeather(body, fetchedAt);
-        cache.set(key, { reading, fetchedAt });
-        return reading;
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error("Không thể tải thời tiết kịp thời."));
+        controller.abort();
+      }, timeoutMs);
+    });
+    // Even if a browser/proxy leaves the body pending after abort, release
+    // the UI, evict the pending request and allow retry. A late result never
+    // updates the cache because only the winning race can commit.
+    const work = Promise.resolve().then(async () => {
+      const response = await fetcher(url, {
+        signal: controller.signal,
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+      });
+      if (!response.ok) throw new Error("Không thể tải thời tiết.");
+      const body = await response.json();
+      const fetchedAt = now();
+      const reading = readWeather(body, fetchedAt, location);
+      return { reading, fetchedAt };
+    });
+    const request = Promise.race([work, deadline])
+      .then((result) => {
+        cache.set(key, result);
+        return result.reading;
       })
       .finally(() => {
-        clearTimeout(timeout);
+        clearTimeout(timer);
         pending.delete(key);
       });
     pending.set(key, request);
