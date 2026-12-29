@@ -14,6 +14,7 @@ import {
   initialPose,
   moveFramePose,
   poseTransformCss,
+  referenceCover,
   type Point,
   type PoseTransform,
 } from "../../lib/pose/pose-math";
@@ -61,6 +62,12 @@ export function PoseStage({
     transform = useRef<PoseTransform>({ ...initialPose });
   const frame = useRef<number | null>(null);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
+  const [loadedReference, setLoadedReference] = useState({ src: "", aspect: 0 });
+  const frameAspect = size.width && size.height ? size.width / size.height : 3 / 4;
+  const referenceSize = referenceCover(
+    frameAspect,
+    loadedReference.src === reference ? loadedReference.aspect : 0,
+  );
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -99,7 +106,7 @@ export function PoseStage({
         if (!locked) {
           transform.current = {
             ...transform.current,
-            scale: clamp(transform.current.scale + delta, 0.25, 5),
+            scale: clamp(transform.current.scale + delta, referenceSize.minScale, 5),
           };
           paint();
         }
@@ -125,7 +132,7 @@ export function PoseStage({
         }
       },
     }),
-    [locked, paint],
+    [locked, paint, referenceSize.minScale],
   );
   const cleanupGesture = useCallback(() => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
@@ -174,6 +181,7 @@ export function PoseStage({
       before,
       [...points.values()],
       { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
+      referenceSize.minScale,
     );
     paint();
   };
@@ -182,7 +190,7 @@ export function PoseStage({
   const box = fitFrame(
     bounds.width,
     bounds.height,
-    size.width && size.height ? size.width / size.height : 3 / 4,
+    frameAspect,
   );
   return (
     <div
@@ -245,10 +253,24 @@ export function PoseStage({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              key={reference}
               src={reference}
               alt=""
               draggable={false}
-              style={{ transform: flipped ? "scaleX(-1)" : undefined }}
+              onLoad={(e) => {
+                const image = e.currentTarget;
+                if (image.naturalWidth && image.naturalHeight)
+                  setLoadedReference({
+                    src: reference,
+                    aspect: image.naturalWidth / image.naturalHeight,
+                  });
+              }}
+              style={{
+                width: `${referenceSize.width}%`,
+                height: `${referenceSize.height}%`,
+                visibility: loadedReference.src === reference ? "visible" : "hidden",
+                transform: `translate(-50%, -50%) scaleX(${flipped ? -1 : 1})`,
+              }}
             />
           </div>
         )}

@@ -6,6 +6,7 @@ import {
   moveFramePose,
   poseTransformCss,
   fitFrame,
+  referenceCover,
   captureSize,
   countdownRemaining,
   recommendedPose,
@@ -123,4 +124,20 @@ test("pose recommendations use whole destination terms and respect Vietnamese ac
   for (const place of ["Biển", "bai-bien", "Nha Trang", "Nha Trang / Đà Lạt"])
     assert.match(recommendedPose(place), /beach/, place);
   assert.match(recommendedPose("Quán cà phê"), /cafe/);
+});
+
+test("reference cover matches the video frame without distorting or clipping the source before gestures", () => {
+  assert.deepEqual(referenceCover(0.75, 0.75), { width: 100, height: 100, minScale: 0.25 });
+  assert.deepEqual(referenceCover(2, 1), { width: 100, height: 200, minScale: 0.25 });
+  assert.deepEqual(referenceCover(0.5, 2), { width: 400, height: 100, minScale: 0.25 });
+  const panorama = referenceCover(0.75, 8);
+  assert.ok(panorama.width > 1000);
+  assert.ok(panorama.minScale < 0.1);
+  assert.ok(panorama.width * panorama.minScale <= 100 + 1e-10);
+  const zoomedOut = moveFramePose(initialPose,
+    [{ x: -100, y: 0 }, { x: 100, y: 0 }],
+    [{ x: -4, y: 0 }, { x: 4, y: 0 }],
+    { x: -100, y: -100, width: 200, height: 200 }, panorama.minScale);
+  assert.equal(zoomedOut.scale, panorama.minScale);
+  assert.deepEqual(referenceCover(0, 1), { width: 100, height: 100, minScale: 0.25 });
 });

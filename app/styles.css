@@ -761,7 +761,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pose-frame {position:relative;overflow:hidden;background:#111d26;}
 .pose-frame video,.pose-preview {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;}
 .pose-overlay {position:absolute;inset:0;display:block;transform-origin:center;will-change:transform;pointer-events:none;}
-.pose-overlay img {position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;user-select:none;pointer-events:none;}
+.pose-overlay img {position:absolute;left:50%;top:50%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:contain;user-select:none;pointer-events:none;}
 .pose-preview {position:absolute;inset:0;}
 .pose-camera-prompt {position:absolute;inset:0;display:grid;align-content:center;justify-items:center;padding:24px;text-align:center;gap:10px;background:#101c25cc;}
 .pose-camera-prompt p {max-width:360px;margin:0;}

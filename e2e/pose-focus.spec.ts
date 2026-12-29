@@ -108,6 +108,64 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     const grid = page.getByRole("button", { name: "Lưới căn ảnh 3 × 3" });
     const focus = page.getByRole("button", { name: "Chế độ tập trung" });
     const shutter = page.getByRole("button", { name: "Chụp ảnh" });
+    // A wide user reference should fill the *actual camera frame* without
+    // stretching; zooming out must recover all pixels of the original upload.
+    const upload = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 40;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#ff00fe";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await page.getByLabel("Tải ảnh mẫu").setInputFiles({
+      name: "panorama.png", mimeType: "image/png", buffer: Buffer.from(upload, "base64"),
+    });
+    const image = overlay.locator("img");
+    await expect(image).toHaveAttribute("src", /^blob:/);
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(320);
+    async function geometry() {
+      return image.evaluate((el: HTMLImageElement) => {
+        const b = el.getBoundingClientRect();
+        const parent = el.closest(".pose-frame")!.getBoundingClientRect();
+        return {
+          aspect: b.width / b.height,
+          widthRatio: b.width / parent.width,
+          heightRatio: b.height / parent.height,
+        };
+      });
+    }
+    await expect.poll(async () => (await geometry()).widthRatio).toBeGreaterThan(10);
+    expect((await geometry()).heightRatio).toBeCloseTo(1, 2);
+    expect((await geometry()).aspect).toBeCloseTo(8, 2);
+    await stage.focus();
+    for (let i = 0; i < 8; i++) await stage.press("-");
+    await expect.poll(async () => (await geometry()).widthRatio).toBeLessThanOrEqual(1.01);
+    expect((await geometry()).heightRatio).toBeLessThan(.1);
+    expect((await geometry()).aspect).toBeCloseTo(8, 2);
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect.poll(async () => (await geometry()).widthRatio).toBeGreaterThan(10);
+    // Resize the live synthetic camera stream itself, not just the viewport.
+    // The fit follows camera pixels even when the device viewport is unchanged.
+    const resizeCamera = async (width: number, height: number) => {
+      await page.evaluate(({ width, height }) => {
+        const fixture = (window as Window & { poseFixture?: { canvas: HTMLCanvasElement } }).poseFixture!;
+        fixture.canvas.width = width;
+        fixture.canvas.height = height;
+      }, { width, height });
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(width);
+      await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoHeight)).toBe(height);
+      await expect.poll(async () => {
+        const b = (await frame.boundingBox())!;
+        return Math.abs(b.width / b.height - width / height);
+      }).toBeLessThan(.015);
+      await expect.poll(async () => Math.abs((await geometry()).widthRatio - 8 / (width / height))).toBeLessThan(.03);
+      expect((await geometry()).aspect).toBeCloseTo(8, 2);
+    };
+    await resizeCamera(640, 480);
+    await resizeCamera(480, 640);
+
     await expect(grid).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("pose-grid")).toHaveCount(0);
     await grid.click();
