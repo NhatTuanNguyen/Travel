@@ -104,6 +104,8 @@ Kiểm tra cùng chuyến UAT Đà Lạt trên Safari iPhone và Chrome Android 
 | TC-46 P1 | Chụp lại, tải, chia sẻ | Chụp → Chụp lại; chụp lần nữa; Tải ảnh; thử Chia sẻ nếu có | Có preview mới, file mở được; native share tùy thiết bị; tải/chia sẻ không tự ghi album |
 | TC-47 P0 | Lưu album có chủ đích | Chụp → chưa Lưu album, quay lại và kiểm tra; sau đó chụp ảnh thử khác → Lưu album → chờ Đã lưu | Ảnh chưa lưu không xuất hiện; ảnh đã lưu xuất hiện đúng một lần trong album; không lưu trùng khi bấm lại |
 | TC-48 P1 | Dừng camera/đổi màn hình | Đóng camera hoặc ẩn tab sau khi bật; quay lại; thử thoát lúc cấp quyền đang chờ | Camera indicator tắt khi không dùng; không giữ stream sau khi đóng; có thể bật lại |
+| TC-48A P1 | Chế độ tập trung & xoay màn hình | Chỉnh dáng, độ mờ, định dạng/hẹn giờ; bật biểu tượng mở rộng, thử dọc/ngang trên iPhone/Android; bấm thu gọn hoặc Escape | Vùng camera lớn hơn, đúng tỉ lệ video, không cuộn ngang; vẫn thấy nút chụp/hủy hẹn giờ và đóng camera; công cụ/giá trị cũ trở lại khi thoát |
+| TC-48B P0 | Lưới 3 × 3 và ảnh sạch | Bật/tắt biểu tượng lưới; bật lưới và tập trung, chụp ảnh JPEG/PNG rồi xem/tải; chụp lại và dùng nút Back của trình duyệt | Lưới có 2 đường ngang/2 đường dọc khớp khung video; file và preview không chứa lưới hoặc dáng mẫu; thao tác lưu/tải vẫn hiện và camera tắt khi rời màn hình |
 
 ## 7. Album, quyền ảnh và xóa chuyến có ảnh
 
