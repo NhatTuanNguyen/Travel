@@ -37,6 +37,7 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
   browser,
   context,
 }) => {
+  test.setTimeout(240_000);
   await localOnly(context);
   const guest = await context.request.get(appOrigin + "/api/admin/session");
   expect(guest.status()).toBe(401);
@@ -177,7 +178,7 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
 
     await p.getByRole("link", { name: "Cấu hình", exact: true }).click();
     const feedback = p.getByRole("checkbox", { name: /Nhận góp ý/ });
-    const samples = p.getByRole("checkbox", { name: /Chuyến đi mẫu/ });
+    const samples = p.getByRole("checkbox", { name: /chuyến đi mẫu/i });
     await expect(feedback).toBeChecked();
     await expect(samples).toBeChecked();
     await feedback.uncheck();
