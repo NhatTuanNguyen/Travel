@@ -35,6 +35,8 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
         uploads++;
     });
     await page.addInitScript(() => {
+      // The helper is for the top-level secure app, not map/error iframes.
+      if (window !== window.top || !navigator.mediaDevices?.getUserMedia) return;
       const original = navigator.mediaDevices.getUserMedia.bind(
         navigator.mediaDevices,
       );
@@ -324,12 +326,15 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await page.keyboard.press("Escape");
     await expect(photoDialog).toHaveCount(0);
     await expect(openPhoto).toBeFocused();
+    // Reopening the tab with a cold cache exercises initial thumbnail
+    // failure; a successful list refresh should reuse immutable thumbnails.
+    await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
     await page.route(storagePattern, (route) =>
       route.request().method() === "GET"
         ? route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"Fixture unavailable"}' })
         : route.continue(),
     );
-    await page.getByRole("button", { name: "Làm mới album" }).click();
+    await page.getByRole("link", { name: "Album", exact: true }).click();
     const retryThumbnail = page.getByRole("button", { name: "Thử tải lại ảnh thu nhỏ" });
     await expect(retryThumbnail).toBeVisible();
     await page.unroute(storagePattern);
@@ -373,6 +378,27 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await page.getByRole("button", { name: "Làm mới album" }).click();
     await expect(page.getByRole("img", { name: "Ảnh trong album chuyến đi" })).toHaveCount(2);
 
+    // Revalidate the list without downloading or decoding either previously
+    // loaded original again, and retain the same visible image URLs.
+    const thumbs = page.getByRole("img", { name: "Ảnh trong album chuyến đi" });
+    const priorUrls = await thumbs.evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src));
+    let refreshGets = 0;
+    await page.route(storagePattern, (route) => {
+      if (route.request().method() === "GET") refreshGets++;
+      return route.continue();
+    });
+    try {
+      const refresh = page.getByRole("button", { name: "Làm mới album" });
+      await refresh.click();
+      await expect(refresh).toBeEnabled();
+      await expect(thumbs).toHaveCount(2);
+      expect(await thumbs.evaluateAll((images) => images.map((image) => (image as HTMLImageElement).src))).toEqual(priorUrls);
+      expect(refreshGets).toBe(0);
+    } finally {
+      await page.unroute(storagePattern);
+    }
+    await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
+
     // Navigating away must also release the serial queue immediately, even
     // when the cancelled SDK request does not settle until much later.
     let cancelledReadCount = 0;
@@ -389,7 +415,7 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
       return route.continue();
     });
     try {
-      await page.getByRole("button", { name: "Làm mới album" }).click();
+      await page.getByRole("link", { name: "Album", exact: true }).click();
       await expect.poll(() => cancelledReadCount).toBeGreaterThanOrEqual(1);
       await page.getByRole("link", { name: "Lịch trình", exact: true }).click();
       await expect(page).toHaveURL(/\/itinerary$/);
