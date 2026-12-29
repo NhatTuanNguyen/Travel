@@ -234,11 +234,11 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Màn hình Pose Overlay với nút Bật camera, danh sách dáng, độ mờ, hẹn giờ và định dạng](user-guide-images/15-camera.webp)
 
-*Hình 15 (giao diện trước khi bổ sung chế độ tập trung/lưới). Nhấn **Bật camera** và cho phép quyền truy cập. Chọn dáng, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
+*Hình 15 (giao diện cũ, trước khi bổ sung chế độ tập trung/lưới và thư viện ảnh thật). Nhấn **Bật camera** và cho phép quyền truy cập. Chọn dáng, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
 
 
 ### B. Chọn và điều chỉnh dáng
-- Chọn một trong các dáng **Biển, Quán cafe, Đường phố, Cặp đôi**, hoặc chọn **Ảnh mẫu** để lấy ảnh từ điện thoại. Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
+- Vuốt hàng **Mẫu ảnh có sẵn** và chạm vào ảnh thật để tham khảo cách tạo dáng, hoặc chọn **Ảnh từ máy** để lấy ảnh trên điện thoại. [Nguồn ảnh](pose-photo-credits.md). Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
 - **Độ mờ:** kéo từ 10% đến 90%, mặc định 40%.
 - Dùng **1 ngón** để kéo vị trí lớp phủ, **2 ngón** để phóng to/thu nhỏ và xoay.
 - Các nút có biểu tượng: khóa/mở khóa thao tác, lật ngang, ẩn/hiện, thu nhỏ, phóng to, xoay 15°. Nút **Reset** đưa transform về mặc định và mở khóa.
@@ -246,7 +246,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Camera Pose Overlay đang hoạt động, với dáng Quán cafe trên hình kiểm thử, độ mờ 40% và bộ điều khiển](user-guide-images/16-pose-overlay.webp)
 
-*Hình 16 (giao diện trước khi bổ sung chế độ tập trung/lưới). Dáng mẫu nằm trên khung camera để căn góc chụp. Nền xanh là hình camera kiểm thử, không phải lỗi màu.*
+*Hình 16 (giao diện cũ, trước khi bổ sung chế độ tập trung/lưới và thư viện ảnh thật). Dáng mẫu nằm trên khung camera để căn góc chụp. Nền xanh là hình camera kiểm thử, không phải lỗi màu.*
 
 **Chế độ tập trung và lưới căn ảnh**
 - Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.

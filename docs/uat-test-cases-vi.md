@@ -99,8 +99,8 @@ Kiểm tra cùng chuyến UAT Đà Lạt trên Safari iPhone và Chrome Android 
 | TC-38 P0 | Bật camera sau | Album → Mở camera Pose Overlay → Bật camera → Cho phép | Camera mở, ưu tiên sau nếu có; hiển thị video và độ phân giải thực tế; không yêu cầu microphone |
 | TC-39 P1 | Từ chối & khôi phục quyền | Chặn quyền camera, thử bật; vào cài đặt quyền của trình duyệt để cấp lại rồi bật | Thông báo rõ ràng, không treo app; cấp lại thì mở được nếu thiết bị hỗ trợ |
 | TC-40 P1 | Chuyển trước/sau | Bấm Chuyển camera vài lần; kiểm tra lại preview khi chuyển | Đổi đúng camera nếu thiết bị có camera trước/sau; stream cũ dừng, không chạy hai camera đồng thời |
-| TC-41 P1 | Dáng có sẵn và opacity | Chọn từng dáng Biển/Quán cafe/Đường phố/Cặp đôi; kéo độ mờ 10%, 40%, 90% | Dáng thay đổi đúng; độ mờ trong giới hạn; mặc định khi mới mở 40% |
-| TC-42 P1 | Ảnh mẫu cá nhân | Chọn Ảnh mẫu, chọn ảnh JPEG/PNG thử từ máy; thử một ảnh không đọc được | Ảnh hiển thị làm overlay hoặc lỗi rõ nếu không đọc được; ảnh mẫu không tự tạo ảnh trong album |
+| TC-41 P1 | Dáng có sẵn và opacity | Vuốt thư viện và chọn từng ảnh thật; mở Nguồn ảnh; kéo độ mờ 10%, 40%, 90% | Ảnh thay đổi đúng, nguồn/giấy phép hiển thị; độ mờ trong giới hạn; mặc định khi mới mở 40% |
+| TC-42 P1 | Ảnh mẫu cá nhân | Chọn Ảnh từ máy, chọn ảnh JPEG/PNG thử từ máy; thử một ảnh không đọc được | Ảnh hiển thị làm overlay hoặc lỗi rõ nếu không đọc được; ảnh mẫu không tự tạo ảnh trong album |
 | TC-43 P1 | Cảm ứng và điều khiển | Kéo 1 ngón, pinch/rotate 2 ngón; khóa rồi thử kéo/zoom/xoay; mở khóa, lật, ẩn/hiện, zoom/xoay nút và Reset | Transform mượt, khóa ngăn thay đổi vị trí/scale/rotation, flip/hide hoạt động; Reset đưa transform về mặc định và mở khóa |
 | TC-44 P1 | Hẹn giờ | Chọn 3s, 5s rồi 10s; thử đếm ngược và Hủy hẹn giờ; chọn Tắt | Đếm ngược đúng khoảng thời gian, hủy không tạo ảnh, Tắt chụp ngay |
 | TC-45 P0 | JPEG/PNG sạch | Chọn một dáng dễ phân biệt, chụp JPEG và PNG; kiểm tra preview và tải file | Ảnh không có overlay; định dạng đúng, ảnh khớp preview và giữ độ phân giải trong giới hạn hỗ trợ |

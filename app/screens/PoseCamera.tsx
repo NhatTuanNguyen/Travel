@@ -11,7 +11,6 @@ import {
   Unlock,
   SwitchCamera,
   Download,
-  ImagePlus,
   X,
   Timer,
   Share2,
@@ -22,6 +21,8 @@ import {
   Minimize,
   Grid3X3,
 } from "lucide-react";
+import { PosePhotoGallery } from "../components/pose/PosePhotoGallery";
+import { initialPosePhoto } from "../lib/pose/pose-photos";
 import { PoseStage, type PoseStageHandle } from "../components/pose/PoseStage";
 import { useCamera } from "../hooks/useCamera";
 import { captureFrame, type PhotoFormat } from "../lib/pose/camera";
@@ -38,12 +39,6 @@ import {
 import { db } from "../lib/supabase/browser";
 import styles from "../components/pose/PoseCamera.module.css";
 
-const poses = [
-  { name: "Biển", src: "/poses/beach.svg" },
-  { name: "Quán cafe", src: "/poses/cafe.svg" },
-  { name: "Đường phố", src: "/poses/street.svg" },
-  { name: "Cặp đôi", src: "/poses/couple.svg" },
-];
 type Captured = {
   id: string;
   blob: Blob;
@@ -65,7 +60,7 @@ export function PoseCamera({
     controls = useRef<PoseStageHandle | null>(null);
   const camera = useCamera(videoRef);
   const stopCamera = camera.stop;
-  const [reference, setReference] = useState(() => recommendedPose(tripPlace)),
+  const [reference, setReference] = useState(() => initialPosePhoto(recommendedPose(tripPlace))),
     uploadUrl = useRef<string | null>(null),
     uploadGeneration = useRef(0);
   const [opacity, setOpacity] = useState(40),
@@ -521,36 +516,7 @@ export function PoseCamera({
         ) : (
           <>
             <div className={styles.advanced} hidden={focusActive}>
-              <div className="pose-presets" aria-label="Dáng mẫu">
-                {poses.map((p) => (
-                  <button
-                    type="button"
-                    key={p.src}
-                    className={
-                      reference === p.src ? "pose-preset active" : "pose-preset"
-                    }
-                    aria-pressed={reference === p.src}
-                    onClick={() => selectPose(p.src)}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.src} alt="" />
-                    {p.name}
-                  </button>
-                ))}
-                <label className="pose-preset pose-upload">
-                  <ImagePlus />
-                  <span>Ảnh mẫu</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    aria-label="Tải ảnh mẫu"
-                    onChange={(e) => {
-                      void chooseFile(e.target.files?.[0]);
-                      e.currentTarget.value = "";
-                    }}
-                  />
-                </label>
-              </div>
+              <PosePhotoGallery reference={reference} select={selectPose} upload={(file) => void chooseFile(file)} />
               <div className="pose-opacity">
                 <label htmlFor="pose-opacity">Độ mờ {opacity}%</label>
                 <input
