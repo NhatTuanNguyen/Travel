@@ -1,4 +1,4 @@
-import { day, samples, Trip, validMoneyExposure } from "../model";
+import { day, samples, type Trip, validMoneyExposure } from "../model";
 import { configuration, db } from "./supabase/browser";
 import { tripMutation } from "./api/mutation";
 import { versionEtag } from "./api/snapshot";
@@ -35,12 +35,12 @@ export class ApiRequestError extends Error {
 const UNCERTAIN_MUTATION =
   "Chưa xác nhận được kết quả lưu. Thao tác có thể đã thành công. Vui lòng kiểm tra dữ liệu trước khi thử lại.";
 async function requestApi<T>(
+  expectedUser: string,
   path: string,
   method = "GET",
   body?: unknown,
   version?: number,
   cached?: { version: number; value: T },
-  expectedUser?: string,
 ): Promise<T> {
   if (!db) throw Error("Supabase chưa được cấu hình.");
   const {
@@ -65,8 +65,11 @@ async function requestApi<T>(
   if (error || !session?.access_token)
     throw new ApiRequestError(401, "Cần đăng nhập lại.");
   // Never pair an earlier verified account/cache with a new account's token.
-  if (expectedUser !== undefined && session.user.id !== expectedUser)
-    throw new ApiRequestError(401, "Tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
+  if (!expectedUser || session.user.id !== expectedUser)
+    throw new ApiRequestError(
+      401,
+      "Tài khoản đã thay đổi. Vui lòng đăng nhập lại.",
+    );
   const reading = method === "GET";
   const { res, result } = await withRequestDeadline(
     async (signal) => {
@@ -119,63 +122,77 @@ async function requestApi<T>(
 }
 export async function api<Op extends TravelOperation>(
   op: Op,
-  payload: unknown = {},
-  expectedUser?: string,
+  payload: unknown,
+  expectedUser: string,
 ): Promise<TravelResults[Op]> {
   const p = payload as Record<string, unknown>;
   const trip = "/api/trips/" + encodeURIComponent(String(p.id));
   const invite = "/api/invites/" + encodeURIComponent(String(p.token));
   switch (op) {
     case "list":
-      return requestApi("/api/trips", "GET", undefined, undefined, undefined, expectedUser);
+      return requestApi(expectedUser, "/api/trips");
     case "preview":
-      return requestApi(invite, "GET", undefined, undefined, undefined, expectedUser);
+      return requestApi(expectedUser, invite);
     case "join":
-      return requestApi(invite + "/accept", "POST", p.member ? { member: p.member } : {});
+      return requestApi(expectedUser, invite + "/accept", "POST", p.member ? { member: p.member } : {});
     case "invite":
-      return requestApi(trip + "/invites", "POST", {});
+      return requestApi(expectedUser, trip + "/invites", "POST", {});
     case "revoke":
-      return requestApi(trip + "/invites/current", "DELETE");
+      return requestApi(expectedUser, trip + "/invites/current", "DELETE");
     case "remove":
       return requestApi(
+        expectedUser,
         trip + "/members/" + encodeURIComponent(String(p.member)),
         "DELETE",
       );
     // Legacy endpoint remains available for older clients.
     default:
-      return requestApi("/api/travel", "POST", { op, payload });
+      return requestApi(expectedUser, "/api/travel", "POST", { op, payload });
   }
 }
+
 export async function getTripSnapshot(
   id: string,
-  old?: Trip,
-  expectedUser?: string,
+  old: Trip | undefined,
+  expectedUser: string,
 ): Promise<Trip | null> {
   try {
     return await requestApi<Trip>(
+      expectedUser,
       "/api/trips/" + encodeURIComponent(id),
       "GET",
       undefined,
       undefined,
       old && old.id === id ? { version: old.version, value: old } : undefined,
-      expectedUser,
     );
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;
   }
 }
-export function addGuestMembers(trip: Trip, guestNames: string[]) {
-  return requestApi<Trip>("/api/trips/"+encodeURIComponent(trip.id)+"/members","POST",{guestNames},trip.version);
+export function addGuestMembers(
+  trip: Trip,
+  guestNames: string[],
+  expectedUser: string,
+) {
+  return requestApi<Trip>(
+    expectedUser,
+    "/api/trips/" + encodeURIComponent(trip.id) + "/members",
+    "POST",
+    { guestNames },
+    trip.version,
+  );
 }
-export function leaveTrip(trip: Trip) {
+export function leaveTrip(trip: Trip, expectedUser: string) {
   return requestApi<null>(
+    expectedUser,
     "/api/trips/" + encodeURIComponent(trip.id) + "/members/me",
     "DELETE",
   );
 }
-export function deleteTrip(trip: Trip) {
+export function deleteTrip(trip: Trip, expectedUser: string) {
   return requestApi<null>(
+    expectedUser,
     "/api/trips/" + encodeURIComponent(trip.id),
     "DELETE",
     undefined,
@@ -201,7 +218,12 @@ export function readDemo(): Trip[] {
   return samples();
 }
 
-export async function persistTrip(trips: Trip[], data: Trip, create = false, expectedUser?: string) {
+export async function persistTrip(
+  trips: Trip[],
+  data: Trip,
+  create: boolean,
+  expectedUser: string,
+) {
   if (configuration.mode === "invalid") throw Error(configuration.message);
   if (!validMoneyExposure(data))
     throw Error("Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
@@ -218,12 +240,11 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false, exp
     );
     if (!mutation) return trips;
     updated = await requestApi<Trip>(
+      expectedUser,
       mutation.path,
       mutation.method,
       mutation.body,
       mutation.version,
-      undefined,
-      expectedUser,
     );
     if (
       !updated ||

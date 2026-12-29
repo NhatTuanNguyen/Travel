@@ -1112,6 +1112,14 @@ body {
   scroll-padding-top: 72px;
   gap: 14px;
 }
+.dialog-fields {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
 .dialog-header {
   display: flex;
   align-items: center;

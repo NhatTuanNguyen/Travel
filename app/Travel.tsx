@@ -82,7 +82,15 @@ const TravelDialog = dynamic(
 export default function Travel({ path }: { path: string[] }) {
   const [root, id] = path;
   const data = useTravel(root, id);
-  return <TravelView key={root + ":" + (id ?? "")} path={path} data={data} />;
+  // Trip dialogs and form state belong to the displayed account, even
+  // when a new account can access the same trip URL.
+  return (
+    <TravelView
+      key={root + ":" + (id ?? "") + ":" + data.user}
+      path={path}
+      data={data}
+    />
+  );
 }
 
 function TravelView({
@@ -292,6 +300,7 @@ function TravelView({
                 run={run}
                 id={id}
                 who={who}
+                user={user}
                 busy={busy}
               />
             ) : (

@@ -9,12 +9,14 @@ export function Invitation({
   run,
   id,
   who,
+  user,
   busy,
 }: {
   preview?: InvitePreview;
   run: Run;
   id: string;
   who: string;
+  user: string;
   busy: boolean;
 }) {
   const router = useRouter();
@@ -90,13 +92,17 @@ export function Invitation({
               run(async () => {
                 router.push(
                   "/trips/" +
-                    (await api("join", {
-                      token: id,
-                      name: who,
-                      ...(needsChoice && choice !== "new"
-                        ? { member: choice }
-                        : {}),
-                    })) +
+                    (await api(
+                      "join",
+                      {
+                        token: id,
+                        name: who,
+                        ...(needsChoice && choice !== "new"
+                          ? { member: choice }
+                          : {}),
+                      },
+                      user,
+                    )) +
                     "/itinerary",
                 );
               })

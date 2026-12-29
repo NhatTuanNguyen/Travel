@@ -6,10 +6,12 @@ import type { Run } from "../hooks/useTravel";
 
 export function InviteFields({
   id,
+  user,
   run,
   close,
 }: {
   id: string;
+  user: string;
   run: Run;
   close: () => void;
 }) {
@@ -31,7 +33,9 @@ export function InviteFields({
           run(async () => {
             setNotice("");
             setLink(
-              location.origin + "/invite/" + (await api("invite", { id })),
+              location.origin +
+                "/invite/" +
+                (await api("invite", { id }, user)),
             );
           })
         }
@@ -76,7 +80,7 @@ export function InviteFields({
         onClick={() => {
           if (!confirm("Thu hồi link mời hiện tại?")) return;
           void run(async () => {
-            await api("revoke", { id });
+            await api("revoke", { id }, user);
             setLink("");
             close();
           });
