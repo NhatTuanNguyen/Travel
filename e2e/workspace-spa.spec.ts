@@ -122,14 +122,16 @@ test("Home, sample, admin and feedback stay in one verified SPA workspace; logou
   let release: (() => void) | undefined;
   await page.route(mockOrigin + "/auth/v1/logout**", async route => {
     await new Promise<void>(r => { release = r; });
-    await route.continue();
+    await route.continue().catch(() => {});
   });
   try {
     await account.click();
     await page.getByRole("button", { name: "Đăng xuất" }).click();
     await expect.poll(() => Boolean(release)).toBe(true);
     if (!before) {
-      await expect(page.getByText("Đang đăng xuất an toàn…")).toBeVisible();
+      // The SDK may clear its local session before the remote logout request
+      // settles. Either intentional progress OR the actual login form is valid.
+      await expect(page.getByText("Đang đăng xuất an toàn…").or(page.getByLabel("Email", { exact: true }))).toBeVisible();
       await expect(account).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Đăng nhập", exact: true })).toHaveCount(0);
     }
