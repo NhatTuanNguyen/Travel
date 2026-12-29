@@ -120,6 +120,14 @@ test("Today defaults to today and title edits preserve historical split and cate
 
   await page.goto("/trips/" + trip.id + "/expenses");
   await expect(page.getByText(/Minh → Lan · 51 ₫/)).toBeVisible();
+  // Noncanonical display text and saved value survive, but its icon follows
+  // the same "Khác" grouping used by the chart and filter.
+  await expect(
+    page
+      .locator(".expense-entry")
+      .filter({ hasText: "Taxi cũ" })
+      .locator('[data-expense-category-icon="Khác"] svg'),
+  ).toBeVisible();
   await page
     .locator(".expense-entry")
     .filter({ hasText: "Taxi cũ" })
@@ -130,6 +138,9 @@ test("Today defaults to today and title edits preserve historical split and cate
   await expect(
     form.getByRole("combobox", { name: "Danh mục", exact: true }),
   ).toHaveValue("Phí tham quan");
+  await expect(
+    form.locator('[data-expense-category-icon="Khác"] svg'),
+  ).toBeVisible();
   await expect(
     form.getByText("50 ₫ mỗi người · 1 người đầu thêm 1 ₫"),
   ).toBeVisible();

@@ -717,16 +717,11 @@ body {
 }
 .spending-legend > div {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
   font-size: 12px;
-}
-.spending-legend i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
 }
 .spending-legend b {
   text-align: right;

@@ -1,9 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { expensePeopleOrder, tripFromForm, withExpense } from "../app/lib/editTrip.ts";
+import {
+  expensePeopleOrder,
+  tripFromForm,
+  withExpense,
+} from "../app/lib/editTrip.ts";
 import {
   expenseCategories,
   expenseCategoryOptions,
+  expenseCategoryGroup,
+  spendingTotals,
 } from "../app/lib/spending.ts";
 import { balances, samples } from "../app/model.ts";
 
@@ -49,18 +55,35 @@ test("expense category options preserve noncanonical historical values", () => {
   assert.deepEqual(expenseCategoryOptions(""), [...expenseCategories, ""]);
 });
 
-
 test("trip budget accepts safe whole VND and rejects invalid local input", () => {
   const trip = samples()[0];
   const form = new FormData();
   for (const field of ["name", "place", "start", "end", "cover"])
     form.set(field, trip[field] ?? "");
   form.set("budget", String(Number.MAX_SAFE_INTEGER));
-  assert.equal(tripFromForm(form, "Lan", "Lan", trip).budget, Number.MAX_SAFE_INTEGER);
+  assert.equal(
+    tripFromForm(form, "Lan", "Lan", trip).budget,
+    Number.MAX_SAFE_INTEGER,
+  );
   form.set("budget", "");
   assert.equal(tripFromForm(form, "Lan", "Lan").budget, 0);
   for (const amount of ["-1", "1.5", "9007199254740992", "Infinity", "abc"]) {
     form.set("budget", amount);
     assert.throws(() => tripFromForm(form, "Lan", "Lan"), /Ngân sách/);
   }
+});
+
+test("expense groups preserve every preset and fallback safely for historical categories", () => {
+  for (const category of expenseCategories)
+    assert.equal(expenseCategoryGroup(category), category);
+  for (const category of [undefined, "", "Phí tham quan", "all", "__proto__"])
+    assert.equal(expenseCategoryGroup(category), "Khác");
+  const amounts = [
+    ...expenseCategories.map((category) => ({ category, amount: 1 })),
+    { category: "Phí tham quan", amount: 2 },
+    { amount: 3 },
+  ];
+  const { totals, total } = spendingTotals(amounts);
+  assert.equal(totals["Khác"], 6);
+  assert.equal(total, 10);
 });

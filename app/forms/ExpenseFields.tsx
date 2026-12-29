@@ -4,6 +4,7 @@ import { active, money } from "../lib/trips";
 import { expenseCategories, expenseCategoryOptions } from "../lib/spending";
 import { expensePeopleOrder } from "../lib/editTrip";
 import { equalShares, validCustomShares } from "../lib/expense-split.mjs";
+import { ExpenseCategorySelect } from "../components/ExpenseCategoryIcon";
 export function ExpenseFields({
   trip: t,
   expense: cost,
@@ -16,6 +17,7 @@ export function ExpenseFields({
   user: string;
 }) {
   const [amount, setAmount] = useState(cost?.amount || 0);
+  const [category, setCategory] = useState(cost?.category ?? "Khác");
   const [selected, setSelected] = useState(
     cost?.people ?? active(t).map((m) => m.id),
   );
@@ -79,7 +81,11 @@ export function ExpenseFields({
       </label>
       <label>
         Danh mục
-        <select name="category" defaultValue={cost?.category ?? "Khác"}>
+        <ExpenseCategorySelect
+          name="category"
+          value={category}
+          onChange={setCategory}
+        >
           {expenseCategoryOptions(cost?.category).map((c) => (
             <option key={c} value={c}>
               {c || "Không phân loại"}
@@ -88,7 +94,7 @@ export function ExpenseFields({
                 : " (cũ)"}
             </option>
           ))}
-        </select>
+        </ExpenseCategorySelect>
       </label>
       <label>
         Số tiền (₫)

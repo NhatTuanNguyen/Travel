@@ -10,6 +10,11 @@ import {
 } from "lucide-react";
 import styles from "./Expenses.module.css";
 import { Spending, categories } from "../components/Spending";
+import {
+  ExpenseCategoryIcon,
+  ExpenseCategorySelect,
+} from "../components/ExpenseCategoryIcon";
+import { expenseCategoryGroup } from "../lib/spending";
 import { matchesSearch } from "../lib/search";
 import { balances, memberFinances, type Trip } from "../model";
 import { expenseShares } from "../lib/expense-split.mjs";
@@ -48,7 +53,7 @@ export function Expenses({
     const name = (uid: string) => membersById.get(uid)?.name ?? "Thành viên";
     return t.expenses
       .filter((e) => {
-        const group = categories.find((c) => c === e.category) ?? "Khác";
+        const group = expenseCategoryGroup(e.category);
         if (category !== "all" && group !== category) return false;
         return (
           !query.trim() ||
@@ -220,15 +225,18 @@ export function Expenses({
             </label>
             <label>
               Danh mục chi phí
-              <select
+              <ExpenseCategorySelect
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={setCategory}
+                all={category === "all"}
               >
                 <option value="all">Tất cả</option>
                 {categories.map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
-              </select>
+              </ExpenseCategorySelect>
             </label>
             {(query || category !== "all") && (
               <button
@@ -270,9 +278,10 @@ export function Expenses({
           {filtered.map((e) => (
             <section className="expense-entry" key={e.id}>
               <div className="expense-entry-heading">
-                <span className="entry-icon">
-                  <ReceiptText />
-                </span>
+                <ExpenseCategoryIcon
+                  category={e.category}
+                  className="entry-icon"
+                />
                 <div>
                   <strong>{e.name}</strong>
                   <small>{e.category || "Khác"}</small>
