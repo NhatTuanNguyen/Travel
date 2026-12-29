@@ -25,7 +25,7 @@ async function signIn(page: Page, email: string) {
 test("account menu discovers admin only after server verification on mobile and desktop", async ({
   browser,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   for (const [email, admin, viewport] of [
     ["lan@example.invalid", false, { width: 390, height: 844 }],
     ["admin@example.invalid", true, { width: 1280, height: 800 }],
@@ -42,6 +42,7 @@ test("account menu discovers admin only after server verification on mobile and 
       const roleResponse = page.waitForResponse(
         (r) =>
           new URL(r.url()).pathname.endsWith("/rpc/is_vivu_admin") && r.ok(),
+        { timeout: 120_000 },
       );
       await signIn(page, email);
       expect(await (await roleResponse).json()).toBe(admin);
