@@ -4,7 +4,7 @@ ViVu dùng ảnh chụp thật để tham khảo cách tạo dáng và bố cụ
 
 Kiểm tra từng trang nguồn ngày 29/12/2026. Hai ảnh Wikimedia Commons có giấy phép CC0 1.0 của ảnh Unsplash phát hành trước 05/06/2017. Sáu ảnh Pexels được trang gốc ghi là miễn phí sử dụng theo [Pexels License](https://www.pexels.com/license/), cho phép dùng trong ứng dụng và thay đổi kích thước. Chúng chỉ được dùng như lớp phủ hỗ trợ chụp ảnh, không bán, không cung cấp tải ảnh stock riêng, không ghép vào ảnh cuối. Không ngụ ý tác giả hay người trong ảnh xác nhận/quảng cáo cho ViVu; quyền hình ảnh cá nhân, thương hiệu và quyền khác có thể tách biệt với bản quyền tác phẩm.
 
-Tất cả ảnh lưu cục bộ dưới dạng WebP đã thu nhỏ, nén lại, cắt khung theo tỷ lệ ảnh iPhone 3:4 dọc hoặc 4:3 ngang (giữ nguyên tỷ lệ điểm ảnh, không kéo giãn) và bỏ EXIF/metadata. Tên tác giả, trang nguồn và liên kết giấy phép có trong nút **Nguồn ảnh** trên camera.
+Tất cả ảnh lưu cục bộ dưới dạng WebP đã thu nhỏ, nén lại, cắt khung theo tỷ lệ ảnh iPhone 3:4 dọc (giữ nguyên tỷ lệ điểm ảnh, không kéo giãn) và bỏ EXIF/metadata. Tất cả 8 ảnh tham khảo có kích thước 810 × 1080 px; ảnh thu nhỏ 156 × 208 px. Hai ảnh trước đây là khung ngang (cặp đôi bên biển và bên cửa sổ Seoul) được cắt lại trực tiếp từ ảnh nguồn đã cấp phép, giữ nguyên dáng người và không phóng to. Tên tác giả, trang nguồn và liên kết giấy phép có trong nút **Nguồn ảnh** trên camera.
 
 | Tệp trong `public/poses/photos/` (và bản `-thumb`) | Nguồn | Tác giả | Giấy phép |
 | --- | --- | --- | --- |

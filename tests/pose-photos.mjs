@@ -11,7 +11,6 @@ test("all real-reference images are optimized local WebPs with traceable license
     posePhotos.flatMap((p) => [p.src, p.thumb].map((path) => path.split("/").at(-1))).sort());
   assert.equal(new Set(posePhotos.map((p) => p.id)).size, posePhotos.length);
   let thumbnailBytes = 0;
-  let portrait = 0, landscape = 0;
   // Pillow writes lossy VP8 WebPs. Walk RIFF chunks so metadata cannot
   // shift the frame-header assumption.
   function dimensions(bytes) {
@@ -44,20 +43,18 @@ test("all real-reference images are optimized local WebPs with traceable license
       assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
       assert.ok(bytes.length < 110_000);
       const [w, h] = dimensions(bytes);
-      assert.ok(w * 4 === h * 3 || w * 3 === h * 4, "must be exact 3:4 / 4:3");
+      assert.equal(w * 4, h * 3, "every preset must be exact 3:4 portrait");
       if (path === p.thumb) {
         thumbnailBytes += bytes.length;
         assert.equal(w / h, referenceRatio);
-        assert.ok(w <= 168 && h <= 210);
+        assert.deepEqual([w, h], [156, 208]);
       } else {
         referenceRatio = w / h;
-        if (w < h) portrait++; else landscape++;
-        assert.ok(w <= 1080 && h <= 1080);
+        assert.deepEqual([w, h], [810, 1080]);
       }
     }
   }
   assert.ok(thumbnailBytes < 40_000);
-  assert.ok(portrait > 0 && landscape > 0);
 });
 test("the destination hint always resolves to an actual photo, never an old vector", () => {
   for (const hint of ["/poses/cafe.svg", "/poses/beach.svg", "/poses/street.svg", "", "/other"]) {

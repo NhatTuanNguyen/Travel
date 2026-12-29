@@ -14,7 +14,7 @@ export function PosePhotoGallery({ reference, select, upload }: {
         <strong>Mẫu ảnh phong cách Hàn</strong>
         <details className={styles.credits}>
           <summary>Nguồn ảnh</summary>
-          <p>Ảnh chụp thật, gợi ý phong cách Hàn Quốc. ViVu cắt khung tỷ lệ ảnh iPhone 3:4 hoặc 4:3, giảm kích thước và nén WebP, không làm méo ảnh.</p>
+          <p>Ảnh chụp thật, gợi ý phong cách Hàn Quốc. Tất cả 8 ảnh mẫu dọc theo khung ảnh iPhone 3:4, giảm kích thước và nén WebP, không làm méo ảnh.</p>
           <ul>
             {posePhotos.map((p) => (
               <li key={p.id}>
@@ -45,7 +45,7 @@ export function PosePhotoGallery({ reference, select, upload }: {
             onClick={() => select(p.src)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.thumb} alt={p.alt} width={168} height={210} decoding="async" loading="lazy" />
+            <img src={p.thumb} alt={p.alt} width={156} height={208} decoding="async" loading="lazy" />
             <span>{p.name}</span>
           </button>
         ))}

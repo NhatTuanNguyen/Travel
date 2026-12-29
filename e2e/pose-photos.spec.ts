@@ -10,10 +10,12 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
   });
   try {
     const external: string[] = [];
+    let observeCameraNetwork = false;
     await context.route("**/*", (route) => {
       const url = route.request().url();
       if ([appOrigin, mockOrigin].includes(new URL(url).origin)) return route.continue();
-      external.push(url);
+      // An itinerary can load its own map before this camera journey.
+      if (observeCameraNetwork) external.push(url);
       return route.abort();
     });
     const page = await context.newPage();
@@ -35,17 +37,24 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     await dialog.getByRole("button", { name: "Lưu", exact: true }).click();
     await expect(page).toHaveURL(/\/itinerary$/);
     await page.getByRole("link", { name: "Album", exact: true }).click();
+    await expect(page).toHaveURL(/\/album$/);
+    await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(0);
+    observeCameraNetwork = true;
     await page.getByRole("link", { name: "Mở camera Pose Overlay" }).click();
 
     const gallery = page.getByTestId("pose-photo-gallery");
     const overlay = page.getByTestId("pose-overlay").locator("img");
     await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(8);
     await expect(gallery.locator("img")).toHaveCount(8);
+    for (const thumb of await gallery.locator("img").all()) {
+      await expect(thumb).toHaveAttribute("width", "156");
+      await expect(thumb).toHaveAttribute("height", "208");
+    }
     for (const old of ["Biển", "Quán cafe", "Đường phố", "Cặp đôi"])
       await expect(gallery.getByRole("button", { name: old, exact: true })).toHaveCount(0);
     await expect(gallery.getByRole("button", { name: "Mẫu ảnh: Cafe nhẹ nhàng" })).toHaveAttribute("aria-pressed", "true");
     await expect(overlay).toHaveAttribute("src", "/poses/photos/quiet-cafe.webp");
-    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => [im.naturalWidth, im.naturalHeight])).toEqual([810, 1080]);
     expect([...refs]).toEqual(["/poses/photos/quiet-cafe.webp"]);
 
     await page.getByRole("button", { name: "Bật camera" }).click();
@@ -62,7 +71,7 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     await beach.click();
     await expect(beach).toHaveAttribute("aria-pressed", "true");
     await expect(overlay).toHaveAttribute("src", "/poses/photos/sea-gaze.webp");
-    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => [im.naturalWidth, im.naturalHeight])).toEqual([810, 1080]);
     expect(refs.has("/poses/photos/sea-gaze.webp")).toBe(true);
     expect(refs.size).toBe(2);
 
@@ -76,9 +85,13 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
       await couple.click();
       await expect(couple).toHaveAttribute("aria-pressed", "true");
       await expect(overlay).toHaveAttribute("src", `/poses/photos/${src}.webp`);
-      await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
+      await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => [im.naturalWidth, im.naturalHeight])).toEqual([810, 1080]);
     }
     expect(refs.size).toBe(4);
+    const windowPose = gallery.getByRole("button", { name: "Mẫu ảnh: Bên cửa sổ Seoul" });
+    await windowPose.click();
+    await expect(overlay).toHaveAttribute("src", "/poses/photos/window-seoul.webp");
+    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => [im.naturalWidth, im.naturalHeight])).toEqual([810, 1080]);
 
     // The personal upload remains first-class, and the gallery can restore a
     // real reference afterwards without reloading the camera.
@@ -96,7 +109,7 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     await steps.click();
     await expect(steps).toHaveAttribute("aria-pressed", "true");
     await expect(overlay).toHaveAttribute("src", "/poses/photos/seoul-rooftop.webp");
-    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
+    await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => [im.naturalWidth, im.naturalHeight])).toEqual([810, 1080]);
 
     const focus = page.getByRole("button", { name: "Chế độ tập trung" });
     await focus.click();
