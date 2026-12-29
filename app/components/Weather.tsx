@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Thermometer, CloudOff } from "lucide-react";
+import styles from "./Weather.module.css";
 import { foldVietnamese } from "../lib/search";
 import {
   createWeatherClient,
@@ -85,7 +87,9 @@ export function Weather({ place }: { place: string }) {
   const current =
     view?.key === key && view.attempt === attempt ? view : undefined;
   const reading =
-    current?.reading ?? (!current?.error ? weather.cached(key) : undefined);
+    (current?.reading && isFreshWeather(current.reading, Date.now())
+      ? current.reading
+      : undefined) ?? (!current?.error ? weather.cached(key) : undefined);
   if (reading) {
     const time = new Intl.DateTimeFormat("vi-VN", {
       hour: "2-digit",
@@ -94,22 +98,30 @@ export function Weather({ place }: { place: string }) {
     }).format(reading.observedAt);
     return (
       <a
+        className={styles.reading}
         href="https://open-meteo.com/"
         target="_blank"
         rel="noreferrer"
         title={`Nhiệt độ hiện tại ước tính theo mô hình lúc ${time} (giờ Việt Nam), không phải dự báo ngày chuyến đi`}
       >
-        {location.label} ·{" "}
-        {reading.temperature.toLocaleString("vi-VN", {
-          maximumFractionDigits: 1,
-        })}{" "}
-        °C · {time} · Open-Meteo
+        <Thermometer aria-hidden="true" />
+        <span className={styles.details}>
+          <strong>
+            {location.label} ·{" "}
+            {reading.temperature.toLocaleString("vi-VN", {
+              maximumFractionDigits: 1,
+            })}{" "}
+            °C
+          </strong>
+          <small>{time} · Open-Meteo · Hiện tại</small>
+        </span>
       </a>
     );
   }
   if (current?.error)
     return (
-      <div role="status" className="flex flex-wrap items-center gap-2">
+      <div role="status" className={styles.status}>
+        <CloudOff aria-hidden="true" />
         <small>Chưa tải được thời tiết.</small>{" "}
         <button
           type="button"
@@ -121,5 +133,10 @@ export function Weather({ place }: { place: string }) {
       </div>
     );
 
-  return <small role="status">Đang cập nhật thời tiết…</small>;
+  return (
+    <div role="status" className={styles.status}>
+      <Thermometer aria-hidden="true" />
+      <small>Đang cập nhật thời tiết…</small>
+    </div>
+  );
 }

@@ -13,9 +13,8 @@ test("day map previews the selected venue and safely opens links in both schedul
     const url = new URL(route.request().url());
     if ([appOrigin, mockOrigin].includes(url.origin)) return route.continue();
     if (
-      (url.origin === "https://www.google.com" && url.pathname === "/maps") ||
-      (url.origin === "https://www.openstreetmap.org" &&
-        url.pathname === "/export/embed.html")
+      url.origin === "https://www.openstreetmap.org" &&
+      url.pathname === "/export/embed.html"
     ) {
       requests.push(url.href);
       // Browser integration test uses a deterministic map provider fixture,
@@ -102,10 +101,11 @@ test("day map previews the selected venue and safely opens links in both schedul
   }
 
   await add("Cà phê sáng", "08:00", "Túi Mơ To", "31 Sào Nam");
+  await add("Chợ", "08:30", "Chợ Đà Lạt", "Nguyễn Thị Minh Khai");
   await add("Hồ Xuân Hương", "09:00", "", "11.94, 108.44");
   await add("Điểm hẹn", "11:00", "", "https://maps.app.goo.gl/Test123");
   await add("Nghỉ ngơi", "12:00", "", "");
-  await expect(select.locator("option")).toHaveCount(4);
+  await expect(select.locator("option")).toHaveCount(5);
   await expect(select.locator("option:checked")).toHaveText(
     "08:00 · Cà phê sáng",
   );
@@ -120,13 +120,24 @@ test("day map previews the selected venue and safely opens links in both schedul
   await show.click();
   await expect(frame).toHaveAttribute(
     "src",
-    "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(search),
+    /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?/,
   );
   await expect(
     page
       .frameLocator('iframe[title="Bản đồ điểm đến"]')
       .getByText("Map preview fixture"),
   ).toBeVisible();
+  const areaUrl = await frame.getAttribute("src");
+  const requestsBeforeTextSelect = requests.length;
+  await expect(map.getByText(/chưa xác định chính xác địa điểm/)).toBeVisible();
+  expect(new URL(areaUrl!).searchParams.has("marker")).toBe(false);
+  await select.selectOption({ label: "08:30 · Chợ" });
+  await expect(frame).toHaveAttribute("src", areaUrl!);
+  await expect(direct).toHaveAttribute(
+    "href",
+    /Nguy%E1%BB%85n%20Th%E1%BB%8B%20Minh%20Khai/,
+  );
+  expect(requests.length).toBe(requestsBeforeTextSelect);
   await select.selectOption({ label: "09:00 · Hồ Xuân Hương" });
   await expect(frame).toHaveAttribute("src", /marker=11.94%2C108.44$/);
   await select.selectOption({ label: "11:00 · Điểm hẹn" });
@@ -151,7 +162,7 @@ test("day map previews the selected venue and safely opens links in both schedul
     "Điểm đến của chuyến đi · Đà Lạt",
   );
   await page.getByRole("link", { name: "Hôm nay", exact: true }).click();
-  await expect(select.locator("option")).toHaveCount(4);
+  await expect(select.locator("option")).toHaveCount(5);
   await select.selectOption({ label: "08:00 · Cà phê sáng" });
   await expect(direct).toHaveAttribute(
     "href",
@@ -160,7 +171,7 @@ test("day map previews the selected venue and safely opens links in both schedul
   );
   await expect(frame).toHaveAttribute(
     "src",
-    "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(search),
+    /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?/,
   );
   await expect(hide).toHaveAttribute("aria-expanded", "true");
   await expect(map).toBeVisible();

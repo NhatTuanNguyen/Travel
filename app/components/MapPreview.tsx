@@ -50,14 +50,15 @@ export function MapPreview({
     ) ||
     options[0];
 
-  const area =
-    selected?.id === "destination"
-      ? weatherLocation(foldVietnamese(place))
-      : undefined;
+  // Text venues do not supply coordinates. Reuse a known destination-wide
+  // map instead of sending private address text to an unsupported iframe.
+  const area = weatherLocation(foldVietnamese(place));
   const frameUrl = selected?.target.query
     ? mapEmbedUrl(selected.target.query, area)
     : null;
-  const osm = frameUrl?.startsWith("https://www.openstreetmap.org/");
+  const precise = frameUrl
+    ? new URL(frameUrl).searchParams.has("marker")
+    : false;
 
   return (
     <div className="map" role="region" aria-labelledby={headingId}>
@@ -85,10 +86,10 @@ export function MapPreview({
             </select>
           </label>
           {selected.target.query && (
-            <p className="map-query">Vị trí: {selected.target.query}</p>
+            <p className="map-query">Điểm tìm kiếm: {selected.target.query}</p>
           )}
           <div className="map-actions">
-            {selected.target.query && (
+            {frameUrl && (
               <button
                 type="button"
                 className="light"
@@ -107,17 +108,15 @@ export function MapPreview({
               <ExternalLink /> Mở bản đồ
             </a>
           </div>
-          {selected.target.query ? (
+          {frameUrl ? (
             <>
               <small className="map-help">
-                {selected.target.approximate
-                  ? "Xem trước theo tên địa điểm; chọn Mở bản đồ để mở link gốc."
-                  : area
-                    ? "Xem khu vực điểm đến, không phải vị trí chính xác của một hoạt động."
-                    : "Bản đồ tìm theo địa điểm đã nhập, không phải tuyến đường tự động."}{" "}
+                {precise
+                  ? "Vị trí từ tọa độ đã nhập; không phải tuyến đường tự động."
+                  : `Bản đồ khu vực ${area?.label ?? place}, chưa xác định chính xác địa điểm. Mở bản đồ để tìm địa điểm đã nhập.`}{" "}
                 Nếu bản đồ không tải, chọn Mở bản đồ để xem bên ngoài.
               </small>
-              {shown && frameUrl && (
+              {shown && (
                 <>
                   <iframe
                     title="Bản đồ điểm đến"
@@ -125,25 +124,27 @@ export function MapPreview({
                     referrerPolicy="no-referrer"
                     src={frameUrl}
                   />
-                  {osm && (
-                    <small className="map-help">
-                      <a
-                        href="https://www.openstreetmap.org/copyright"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        © OpenStreetMap contributors
-                      </a>
-                    </small>
-                  )}
+                  <small className="map-help">
+                    <a
+                      href="https://www.openstreetmap.org/copyright"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      © OpenStreetMap contributors
+                    </a>
+                  </small>
                 </>
               )}
             </>
           ) : (
-            <small className="map-help">
-              Link này chỉ hỗ trợ mở bản đồ bên ngoài. Thêm tên hoặc địa chỉ nếu
-              muốn xem trước trong ViVu.
-            </small>
+            <div className="map-placeholder">
+              <MapPin />
+              <p>
+                {selected.target.query
+                  ? "Chưa có tọa độ để xem bản đồ chính xác trong ViVu. Mở bản đồ để tìm địa điểm, hoặc nhập tọa độ (vĩ độ, kinh độ) vào hoạt động."
+                  : "Link này chỉ hỗ trợ mở bản đồ bên ngoài. Thêm tọa độ để xem trước trong ViVu."}
+              </p>
+            </div>
           )}
         </>
       ) : (

@@ -26,6 +26,12 @@ test("weather validates provider data, retries errors and reuses fresh location 
       status: 200,
       headers: { "access-control-allow-origin": "*" },
       json: {
+        latitude: Number(
+          new URL(route.request().url()).searchParams.get("latitude"),
+        ),
+        longitude: Number(
+          new URL(route.request().url()).searchParams.get("longitude"),
+        ),
         current: {
           temperature_2m:
             locations.length === 1 || (hoiAn && hoiAnRequests === 2)

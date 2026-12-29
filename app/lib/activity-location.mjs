@@ -142,7 +142,8 @@ export function activityMapUrl(activity, tripPlace = "") {
 
 /**
  * For precise coordinates (or a known city-wide area) use the standard
- * OpenStreetMap embed, avoiding Google's keyless text-search redirect.
+ * OpenStreetMap export embed. Google's supported Embed API requires a key;
+ * never rely on the unofficial text-search redirect.
  * Never infer a venue coordinate from a trip-city center.
  * @param {string} query
  * @param {{lat: number, lon: number} | undefined} [area]
@@ -169,7 +170,5 @@ export function mapEmbedUrl(query, area) {
       return "https://www.openstreetmap.org/export/embed.html?" + params;
     }
   }
-  return (
-    "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(query)
-  );
+  return null;
 }

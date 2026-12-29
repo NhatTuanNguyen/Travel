@@ -130,11 +130,21 @@ test("map embeds use a known city area only without a fake venue marker", () => 
   const city = new URL(mapEmbedUrl("Đà Lạt", { lat: 11.94, lon: 108.44 }));
   assert.equal(city.origin, "https://www.openstreetmap.org");
   assert.equal(city.searchParams.has("marker"), false);
-  const venue = new URL(mapEmbedUrl("Túi Mơ To, Đà Lạt"));
-  assert.equal(venue.origin, "https://www.google.com");
-  assert.equal(venue.searchParams.get("q"), "Túi Mơ To, Đà Lạt");
-  assert.equal(venue.searchParams.get("output"), "embed");
-  assert.equal(new URL(mapEmbedUrl("90,180")).origin, "https://www.google.com");
+  // No unsupported Google text embed; use the known city area without pins.
+  const area = { lat: 11.94, lon: 108.44 };
+  const previews = [
+    "Túi Mơ To, Đà Lạt",
+    "Chợ Đà Lạt",
+    "Quảng trường Lâm Viên",
+  ].map((query) => mapEmbedUrl(query, area));
+  assert.equal(
+    new Set(previews).size,
+    1,
+    "same city map reused across venue selections",
+  );
+  assert.equal(previews[0], city.href);
+  assert.equal(mapEmbedUrl("Túi Mơ To, Đà Lạt"), null);
+  assert.equal(mapEmbedUrl("90,180", area), null);
 });
 
 test("short or opaque provider links remain usable without misleading map preview", () => {
