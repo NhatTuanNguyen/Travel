@@ -616,6 +616,16 @@ body {
   min-height: 94px;
   margin-bottom: 14px;
 }
+.schedule-day-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 4px 0 12px;
+}
+.schedule-day-summary h2 { margin: 0; font-size: 16px; }
+.schedule-day-summary span { color: var(--muted-ink); font-size: 12px; }
 .plan {
   gap: 16px;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -641,6 +651,14 @@ body {
   flex: 1;
   min-width: 0;
 }
+.timeline .activity-title { display: grid; gap: 6px; align-self: flex-start; }
+.activity-title .activity-time {
+  display: inline-flex; align-items: center; justify-self: start; gap: 5px;
+  border-radius: 8px; padding: 5px 8px; background: var(--teal-soft);
+  color: var(--teal); font-size: 12px; font-weight: 600;
+}
+.activity-time svg { width: 15px; height: 15px; }
+.activity-time-separator { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .timeline-empty {
   min-height: 160px;
 }
@@ -1656,6 +1674,10 @@ textarea {
   margin: 0;
   padding: 0;
 }
+.expense-members-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.expense-members-heading > div { display: grid; gap: 3px; }
+.expense-members-heading small { color: var(--muted-ink); }
+.expense-members-heading button { min-height: 44px; }
 .expense-split-members { display: grid; gap: 6px; }
 .expense-split-member { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .expense-share-input { padding-left: 24px; }
@@ -1718,7 +1740,13 @@ textarea {
 .timeline-empty p { max-width: 36ch; }
 .travel-dialog .dialog-header h3:focus { outline: none; }
 @media (max-width: 580px) {
-  .dashboard-heading { border-radius: 16px; }
+  .dashboard-heading { border-radius: 16px; gap: 10px; }
+  .dashboard-heading h1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
   .dashboard-heading > button { width: 100%; }
   .trip-date-fields input { padding-inline: 7px; }
 }

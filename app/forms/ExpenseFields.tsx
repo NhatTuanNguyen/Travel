@@ -149,7 +149,33 @@ export function ExpenseFields({
           </label>
         </div>
       </fieldset>
-      <b>{mode === "equal" ? "Chia đều cho" : "Chọn người chia"}</b>
+      <div className="expense-members-heading">
+        <div>
+          <b>{mode === "equal" ? "Chia đều cho" : "Chọn người chia"}</b>
+          <small>
+            {count}/{orderedPeople.length} đã chọn
+          </small>
+        </div>
+        <button
+          type="button"
+          className="light"
+          onClick={() => {
+            if (count === orderedPeople.length) {
+              setSelected([]);
+            } else {
+              setSelected(orderedPeople.map((m) => m.id));
+              if (mode === "custom") {
+                setManual((previous) => ({
+                  ...Object.fromEntries(orderedPeople.map((m) => [m.id, "0"])),
+                  ...previous,
+                }));
+              }
+            }
+          }}
+        >
+          {count === orderedPeople.length ? "Bỏ chọn tất cả" : "Chọn tất cả"}
+        </button>
+      </div>
       <div className="expense-split-members">
         {orderedPeople.map((m) => (
           <div className="expense-split-member" key={m.id}>
@@ -201,6 +227,9 @@ export function ExpenseFields({
           </div>
         ))}
       </div>
+      {mode === "equal" && count === 0 && (
+        <p aria-live="polite">Chọn ít nhất một thành viên.</p>
+      )}
       {mode === "equal" && count > 0 && ready && (
         <span>
           {money(Math.floor(amount / count))} mỗi người

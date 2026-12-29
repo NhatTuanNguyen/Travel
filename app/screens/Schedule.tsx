@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Navigation, CalendarDays, Clock3 } from "lucide-react";
+import { Navigation, CalendarDays, Clock3, Plus, Pencil } from "lucide-react";
 import { Weather } from "../components/Weather";
 import { ActivityLocation } from "../components/ActivityLocation";
 import { activityMapUrl } from "../lib/activity-location.mjs";
+import { TravelLink } from "../components/TravelLink";
+import { DEMO_TRIP_PATH } from "../lib/demo-trip/preview";
 import { MapPreview } from "../components/MapPreview";
 import { cover } from "../components/TripVisuals";
 import { statusOf, date } from "../lib/trips";
@@ -38,10 +40,13 @@ export function Schedule({
     t?.events
       .filter((e) => e.date === dateShown)
       .sort((a, b) => (a.time || "99").localeCompare(b.time || "99")) || [];
+  const itineraryPath =
+    (readOnly ? DEMO_TRIP_PATH : "/trips/" + t.id) + "/itinerary";
+  const status = statusOf(t, today);
+  const canAdd = !readOnly && (tab === "itinerary" || status === 0);
   const next = events.find(
     (e) => e.time >= new Date(+now + 25200000).toISOString().slice(11, 16),
   );
-  const status = statusOf(t, today);
   const dayList = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (tab !== "itinerary") return;
@@ -140,7 +145,7 @@ export function Schedule({
               {next.note && <p>{next.note}</p>}
               {direction(next)}
             </section>
-          ) : events.length || status !== 0 ? (
+          ) : events.length ? (
             <div className="empty-state today-empty">
               <Clock3 />{" "}
               <p>
@@ -154,17 +159,42 @@ export function Schedule({
           ) : null}
         </>
       )}
+      <div className="schedule-day-summary">
+        <h2>
+          {tab === "today" ? "Lịch hôm nay" : "Lịch ngày " + date(dateShown)}
+        </h2>
+        <span>{events.length} hoạt động</span>
+      </div>
       <div className="plan">
         <div className="timeline">
           {!events.length && (
             <div className="empty-state timeline-empty">
               <CalendarDays />
-              <h3>Chưa có hoạt động trong ngày.</h3>
+              <h3>
+                {tab === "today" && status !== 0
+                  ? status === 1
+                    ? "Chuyến đi chưa bắt đầu"
+                    : "Chuyến đi đã kết thúc"
+                  : "Chưa có hoạt động trong ngày."}
+              </h3>
               <p>
-                {!readOnly && (tab === "itinerary" || status === 0)
-                  ? "Bấm Thêm hoạt động để bắt đầu lên lịch cho ngày này."
+                {canAdd
+                  ? "Bắt đầu lên lịch cho ngày này."
                   : "Mở Lịch trình để xem kế hoạch các ngày trong chuyến đi."}
               </p>
+              {canAdd ? (
+                <button
+                  className="light"
+                  type="button"
+                  onClick={() => open("addActivity")}
+                >
+                  <Plus aria-hidden="true" /> Lên lịch ngày này
+                </button>
+              ) : tab === "today" ? (
+                <TravelLink className="button light" href={itineraryPath}>
+                  Xem lịch trình
+                </TravelLink>
+              ) : null}
             </div>
           )}
           {events.map((e) => (
@@ -176,15 +206,22 @@ export function Schedule({
               }
             >
               <div className="bar">
-                <strong>
-                  {e.time || "Chưa chốt giờ"} · {e.name}
+                <strong className="activity-title">
+                  <span className="activity-time">
+                    <Clock3 aria-hidden="true" /> {e.time || "Chưa chốt giờ"}
+                  </span>
+                  <span className="activity-time-separator" aria-hidden="true">
+                    {" "}
+                    ·{" "}
+                  </span>
+                  <span>{e.name}</span>
                 </strong>
                 {!readOnly && (
                   <button
                     className="light"
                     onClick={() => open("editActivity", e.id)}
                   >
-                    Sửa
+                    <Pencil aria-hidden="true" /> Sửa
                   </button>
                 )}
               </div>

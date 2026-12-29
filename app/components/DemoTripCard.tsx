@@ -142,6 +142,9 @@ export function DemoTripCopy({
 
 export function DemoTripCard({ user }: { user: string }) {
   const { record, failed, reload } = useDemoTrip(user);
+  const [copyExpanded, setCopyExpanded] = useState(() =>
+    Boolean(pendingDemoCopy(user)),
+  );
   if (!record)
     return failed ? (
       <section className={styles.card} aria-label="Chuyến đi mẫu">
@@ -160,8 +163,8 @@ export function DemoTripCard({ user }: { user: string }) {
           <span className={styles.kicker}>THỬ VI VU TRƯỚC KHI ĐI</span>
           <h2>{template.name}</h2>
           <p>
-            Khám phá lịch trình, chia chi phí, thành viên và thanh toán với dữ
-            liệu minh họa.
+            Thử lịch trình, chia tiền và quản lý thành viên với dữ liệu minh
+            họa.
           </p>
           <div className={styles.facts}>
             <span>
@@ -181,14 +184,28 @@ export function DemoTripCard({ user }: { user: string }) {
       </div>
       <div className={styles.body}>
         <p>
-          Ngân sách tham khảo:{" "}
-          <strong>{formatDemoMoney(template.budget)}</strong>. Giá tiền, người
-          tham gia và thanh toán đều là dữ liệu minh họa.
+          Ngân sách minh họa:{" "}
+          <strong>{formatDemoMoney(template.budget)}</strong>.
         </p>
-        <TravelLink className="button" href={DEMO_TRIP_PATH + "/itinerary"}>
+        <TravelLink
+          className={"button " + styles.viewLink}
+          href={DEMO_TRIP_PATH + "/itinerary"}
+        >
           Xem chuyến đi mẫu <ArrowRight />
         </TravelLink>
-        <DemoTripCopy key={user} user={user} record={record} reload={reload} />
+        <details
+          className={styles.quickCopy}
+          open={copyExpanded}
+          onToggle={(event) => setCopyExpanded(event.currentTarget.open)}
+        >
+          <summary>Sao chép nhanh</summary>
+          <DemoTripCopy
+            key={user}
+            user={user}
+            record={record}
+            reload={reload}
+          />
+        </details>
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Trip } from "../model";
 import styles from "../screens/Expenses.module.css";
 import { Wallet, Target } from "lucide-react";
@@ -66,7 +67,9 @@ export function Spending({ trip }: { trip: Trip }) {
             <div
               className={styles.donut}
               aria-hidden="true"
-              style={{ background: `conic-gradient(${segments.join(", ")})` }}
+              style={
+                { "--spending-segments": segments.join(", ") } as CSSProperties
+              }
             >
               <span>{data.length} mục</span>
             </div>

@@ -74,6 +74,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
+  background: conic-gradient(var(--spending-segments));
 }
 .donut span {
   width: 82px;
@@ -85,4 +86,19 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--muted-ink);
+}
+
+/* On phones show the same distribution as a proportional bar. A tall donut
+   pushes receipts and settlements below the fold while repeating its legend. */
+@media (max-width: 580px) {
+  .donut {
+    width: 100%;
+    height: 12px;
+    aspect-ratio: auto;
+    border-radius: 8px;
+    background: linear-gradient(to right, var(--spending-segments));
+  }
+  .donut span {
+    display: none;
+  }
 }

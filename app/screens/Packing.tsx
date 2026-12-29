@@ -42,6 +42,9 @@ export function Packing({
     mounted = useRef(true),
     requestEpoch = useRef(0),
     retryLoad = useRef<(() => void) | null>(null);
+  // A lost write response may still mean the add was committed. Keep its
+  // identity until a fresh authoritative read can reconcile the user's draft.
+  const pendingAdd = useRef<{ id: string; form: HTMLFormElement } | null>(null);
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
@@ -57,6 +60,10 @@ export function Packing({
           setItems(result);
           setLoadError("");
           if (uncertainWrite.current) {
+            const draft = pendingAdd.current;
+            if (draft && result.some((item) => item.id === draft.id))
+              draft.form.reset();
+            pendingAdd.current = null;
             uncertainWrite.current = false;
             setNeedsReload(false);
             setError("");
@@ -201,7 +208,9 @@ export function Packing({
           )}
           <div className="packing-actions">
             <button
-              disabled={loading || busy || needsReload || !missingSuggestions.length}
+              disabled={
+                loading || busy || needsReload || !missingSuggestions.length
+              }
               onClick={() =>
                 void change({
                   op: "add",
@@ -233,23 +242,29 @@ export function Packing({
           </div>
           <form
             className="packing-add"
+            aria-busy={busy}
             onSubmit={(e) => {
               e.preventDefault();
+              if (busy || loading || needsReload || pending.current) return;
               const form = e.currentTarget;
               const data = new FormData(form);
               const label = String(data.get("label") ?? "").trim();
               if (!label) return;
+              const draft = { id: crypto.randomUUID(), form };
+              pendingAdd.current = draft;
               void change({
                 op: "add",
                 items: [
                   {
-                    id: crypto.randomUUID(),
+                    id: draft.id,
                     label,
                     category: String(data.get("category")) as PackingCategory,
                   },
                 ],
               }).then((ok) => {
                 if (ok) form.reset();
+                if (!uncertainWrite.current && pendingAdd.current === draft)
+                  pendingAdd.current = null;
               });
             }}
           >
@@ -257,6 +272,7 @@ export function Packing({
               Tên món đồ
               <input
                 name="label"
+                disabled={loading || busy || needsReload}
                 required
                 maxLength={120}
                 placeholder="Ví dụ: kính râm"
@@ -264,7 +280,11 @@ export function Packing({
             </label>
             <label>
               Nhóm
-              <select name="category" defaultValue="other">
+              <select
+                name="category"
+                defaultValue="other"
+                disabled={loading || busy || needsReload}
+              >
                 {Object.entries(packingCategories).map(([key, value]) => (
                   <option key={key} value={key}>
                     {value}
