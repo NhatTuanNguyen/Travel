@@ -51,11 +51,14 @@ export function TravelDialog({
         : null;
     const frame = requestAnimationFrame(() => {
       const form = formRef.current;
-      form
-        ?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]),textarea,button:not([disabled])',
-        )
-        ?.focus();
+      // Avoid opening the software keyboard immediately on phones. Desktop
+      // users can type directly into the first field; invite sheets focus title.
+      const input = window.matchMedia("(pointer: fine)").matches
+        ? form?.querySelector<HTMLElement>(
+            'input:not([type="hidden"]):not([disabled]),textarea',
+          )
+        : null;
+      (input ?? form?.querySelector<HTMLElement>(".dialog-header h3"))?.focus();
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -133,7 +136,7 @@ export function TravelDialog({
         onSubmit={submit}
       >
         <div className="dialog-header">
-          <h3>{modal}</h3>
+          <h3 tabIndex={-1}>{modal}</h3>
           <button
             type="button"
             className="light"
@@ -174,6 +177,7 @@ export function TravelDialog({
             ) : (
               <TripFields trip={trip} today={today} />
             )}
+            {warning}
             <div className="dialog-footer">
               <button disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>
               {item && (
@@ -189,7 +193,7 @@ export function TravelDialog({
             </div>
           </>
         )}
-        {warning}
+        {kind === "invite" && warning}
       </form>
     </div>
   );

@@ -3,6 +3,13 @@ import { Trip } from "../model";
 import { CoverChoice } from "../components/TripVisuals";
 export function TripFields({ trip: t, today }: { trip?: Trip; today: string }) {
   const [guestNames, setGuestNames] = useState<string[]>([]);
+  const [start, setStart] = useState(t?.start || today);
+  const [end, setEnd] = useState(t?.end || today);
+  const endLimit = new Date(Date.parse(start) + 365 * 86400000);
+  const latestEnd =
+    Number.isFinite(+endLimit) && endLimit.getUTCFullYear() <= 9999
+      ? endLimit.toISOString().slice(0, 10)
+      : undefined;
   return (
     <>
       {" "}
@@ -10,30 +17,49 @@ export function TripFields({ trip: t, today }: { trip?: Trip; today: string }) {
         Điểm đến
         <input name="place" required maxLength={120} defaultValue={t?.place} />
       </label>
-      <CoverChoice trip={t} />
+      <div className="trip-date-fields">
+        <label>
+          Ngày đi
+          <input
+            name="start"
+            type="date"
+            required
+            value={start}
+            onChange={(e) => {
+              const value = e.target.value;
+              setStart(value);
+              // A future departure should not leave a past return date.
+              if (value && (!end || end < value)) setEnd(value);
+            }}
+          />
+        </label>
+        <label>
+          Ngày về
+          <input
+            name="end"
+            type="date"
+            required
+            min={start || undefined}
+            max={latestEnd}
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+          />
+        </label>
+        <small>Tối đa 366 ngày. Có thể chỉnh lịch trình sau.</small>
+      </div>
       <label>
         Ngân sách (₫)
         <input
           name="budget"
           type="number"
+          inputMode="numeric"
           min="0"
           max={Number.MAX_SAFE_INTEGER}
+          placeholder="Không bắt buộc"
           defaultValue={t?.budget || ""}
         />
       </label>
-      <label>
-        Ngày đi
-        <input
-          name="start"
-          type="date"
-          required
-          defaultValue={t?.start || today}
-        />
-      </label>
-      <label>
-        Ngày về
-        <input name="end" type="date" required defaultValue={t?.end || today} />
-      </label>
+      <CoverChoice trip={t} />
       {!t && (
         <fieldset className="guest-members-fields">
           <legend>Thành viên chưa có tài khoản (không bắt buộc)</legend>

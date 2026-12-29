@@ -110,6 +110,7 @@ export function Members({
               </div>
               {owner && m.id !== user && (
                 <button
+                  disabled={busy}
                   className="light compact-action"
                   onClick={() =>
                     confirm("Gỡ " + m.name + " và thu hồi link mời?") &&
@@ -154,6 +155,7 @@ export function Members({
           {owner ? (
             <button
               className="danger-button"
+              disabled={busy}
               onClick={() => {
                 if (
                   !confirm(
@@ -174,6 +176,7 @@ export function Members({
           ) : (
             <button
               className="danger-button"
+              disabled={busy}
               onClick={() => {
                 if (
                   !confirm(

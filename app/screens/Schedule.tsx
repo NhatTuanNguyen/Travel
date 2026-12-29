@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Navigation, CalendarDays, Clock3 } from "lucide-react";
 import { Weather } from "../components/Weather";
 import { ActivityLocation } from "../components/ActivityLocation";
@@ -39,6 +40,19 @@ export function Schedule({
     (e) => e.time >= new Date(+now + 25200000).toISOString().slice(11, 16),
   );
   const status = statusOf(t, today);
+  const dayList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tab !== "itinerary") return;
+    const list = dayList.current;
+    const selected = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!list || !selected) return;
+    const outer = list.getBoundingClientRect(),
+      inner = selected.getBoundingClientRect();
+    if (inner.left < outer.left || inner.right > outer.right) {
+      list.scrollLeft +=
+        inner.left - outer.left - (outer.width - inner.width) / 2;
+    }
+  }, [tab, current, t.id]);
 
   const direction = (e: Activity) => {
     const href = activityMapUrl(e, t.place);
@@ -60,7 +74,12 @@ export function Schedule({
   return (
     <>
       {tab === "itinerary" && (
-        <div className="days" aria-label="Chọn ngày lịch trình">
+        <div
+          ref={dayList}
+          className="days"
+          role="group"
+          aria-label="Chọn ngày lịch trình"
+        >
           {Array.from(
             {
               length: 1 + (Date.parse(t.end) - Date.parse(t.start)) / 86400000,
@@ -72,6 +91,7 @@ export function Schedule({
                   key={d}
                   className={"day-chip" + (d === current ? " selected" : "")}
                   aria-pressed={d === current}
+                  aria-current={d === today ? "date" : undefined}
                   onClick={() => pick(d)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(event) => {
@@ -136,7 +156,12 @@ export function Schedule({
           {!events.length && (
             <div className="empty-state timeline-empty">
               <CalendarDays />
-              <p>Chưa có hoạt động trong ngày.</p>
+              <h3>Chưa có hoạt động trong ngày.</h3>
+              <p>
+                {tab === "itinerary" || status === 0
+                  ? "Bấm Thêm hoạt động để bắt đầu lên lịch cho ngày này."
+                  : "Mở Lịch trình để xem kế hoạch các ngày trong chuyến đi."}
+              </p>
             </div>
           )}
           {events.map((e) => (

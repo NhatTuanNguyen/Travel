@@ -118,7 +118,7 @@ export function Dashboard({
           <h1>
             Xin chào, {who} <span>👋</span>
           </h1>
-          <p>Lên kế hoạch và lưu giữ những hành trình của bạn.</p>
+          <p>Lên kế hoạch, chia chi phí và lưu giữ hành trình cùng bạn bè.</p>
         </div>
         <button onClick={create}>
           <Plus /> Tạo chuyến đi

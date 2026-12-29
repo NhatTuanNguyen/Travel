@@ -9,6 +9,7 @@ import {
   validNewPassword,
 } from "../lib/supabase/auth-flow";
 import styles from "./Auth.module.css";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function ResetPassword({ next = "/trips" }: { next?: string }) {
   const destination = safeReturnTo(next);
@@ -61,12 +62,10 @@ export function ResetPassword({ next = "/trips" }: { next?: string }) {
         </div>
         <h1>Đặt mật khẩu mới</h1>
         <p>Chọn một mật khẩu mạnh để bảo vệ tài khoản của bạn.</p>
-        <label>
-          Mật khẩu mới
-          <input
+        <div className={styles.passwordField}>
+          <PasswordInput
+            label="Mật khẩu mới"
             name="password"
-            aria-label="Mật khẩu mới"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             maxLength={256}
@@ -76,18 +75,15 @@ export function ResetPassword({ next = "/trips" }: { next?: string }) {
           <small id="reset-password-help" className={styles.fieldHint}>
             Tối thiểu 8 ký tự.
           </small>
-        </label>
-        <label>
-          Nhập lại mật khẩu mới
-          <input
-            name="confirmation"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={256}
-            required
-          />
-        </label>
+        </div>
+        <PasswordInput
+          label="Nhập lại mật khẩu mới"
+          name="confirmation"
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={256}
+          required
+        />
         {error && <p role="alert">{error}</p>}
         <button disabled={busy}>
           {busy ? "Đang lưu…" : "Lưu mật khẩu mới"}
