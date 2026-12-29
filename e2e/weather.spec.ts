@@ -15,17 +15,25 @@ test("weather validates provider data, retries errors and reuses fresh location 
       : route.abort(),
   );
   const locations: string[] = [];
+  let hoiAnRequests = 0;
   await context.route("https://api.open-meteo.com/**", async (route) => {
     locations.push(
       new URL(route.request().url()).searchParams.get("latitude") ?? "",
     );
+    const hoiAn = locations.at(-1) === "15.88";
+    if (hoiAn) hoiAnRequests++;
     await route.fulfill({
       status: 200,
       headers: { "access-control-allow-origin": "*" },
       json: {
         current: {
-          temperature_2m: locations.length === 1 ? "invalid" : 23.5,
-          time: Math.floor(Date.now() / 1000),
+          temperature_2m:
+            locations.length === 1 || (hoiAn && hoiAnRequests === 2)
+              ? "invalid"
+              : 23.5,
+          time:
+            Math.floor(Date.now() / 1000) -
+            (hoiAn && hoiAnRequests === 1 ? 3590 : 0),
         },
         current_units: { temperature_2m: "°C" },
       },
@@ -69,4 +77,22 @@ test("weather validates provider data, retries errors and reuses fresh location 
   await create("No weather support", "Nơi chưa hỗ trợ");
   await expect(page.getByRole("link", { name: /Open-Meteo/ })).toHaveCount(0);
   expect(locations).toEqual(["11.94", "11.94"]);
+
+  await page
+    .getByRole("link", { name: "Tất cả chuyến đi", exact: true })
+    .click();
+  await create("Weather expires while open", "Hội An");
+  const currentWeather = page.getByRole("link", {
+    name: /Hội An · 23,5 °C.*Open-Meteo/,
+  });
+  await expect(currentWeather).toBeVisible();
+  // At the source timestamp's freshness deadline, refresh even if the
+  // regular 10-minute cache TTL hasn’t expired. Do not keep displaying old data.
+  await expect(page.getByText("Chưa tải được thời tiết.")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(currentWeather).toHaveCount(0);
+  await page.getByRole("button", { name: "Thử lại", exact: true }).click();
+  await expect(currentWeather).toBeVisible();
+  expect(hoiAnRequests).toBe(3);
 });
