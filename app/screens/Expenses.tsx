@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { ReceiptText, CheckCircle2, Pencil, CalendarDays } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  ReceiptText,
+  CheckCircle2,
+  Pencil,
+  CalendarDays,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Plus,
+} from "lucide-react";
+import styles from "./Expenses.module.css";
 import { Spending, categories } from "../components/Spending";
 import { matchesSearch } from "../lib/search";
 import { balances, memberFinances, type Trip } from "../model";
@@ -14,90 +23,52 @@ export function Expenses({
   open,
   run,
   save,
+  busy,
 }: {
   trip: Trip;
   user: string;
   open: Open;
   run: Run;
   save: Save;
+  busy: boolean;
 }) {
   const owner = t.owner === user;
-  const finances = memberFinances(t);
-  const debts = balances(t, finances);
-  const membersById = new Map(t.members.map((m) => [m.id, m]));
-  const person = (uid: string) => membersById.get(uid)?.name ?? uid;
+  const { finances, debts, membersById } = useMemo(() => {
+    const finances = memberFinances(t);
+    return {
+      finances,
+      debts: balances(t, finances),
+      membersById: new Map(t.members.map((m) => [m.id, m])),
+    };
+  }, [t]);
+  const person = (uid: string) => membersById.get(uid)?.name ?? "Thành viên";
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState("all");
-  const filtered = t.expenses
-    .filter((e) => {
-      const group = categories.find((c) => c === e.category) ?? "Khác";
-      return (
-        (category === "all" || group === category) &&
-        matchesSearch(
-          query,
-          e.name,
-          e.category ?? "Khác",
-          e.date,
-          date(e.date),
-          person(e.payer),
-          ...e.people.map(person),
-        )
-      );
-    })
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const filtered = useMemo(() => {
+    const name = (uid: string) => membersById.get(uid)?.name ?? "Thành viên";
+    return t.expenses
+      .filter((e) => {
+        const group = categories.find((c) => c === e.category) ?? "Khác";
+        if (category !== "all" && group !== category) return false;
+        return (
+          !query.trim() ||
+          matchesSearch(
+            query,
+            e.name,
+            e.category ?? "Khác",
+            group,
+            e.date,
+            date(e.date),
+            name(e.payer),
+            ...e.people.map(name),
+          )
+        );
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }, [category, membersById, query, t.expenses]);
   return (
     <div className="expenses-page">
       <Spending trip={t} />
-      <div className="screen-group">
-        <h2>Chi tiêu từng thành viên</h2>
-        <div className="expense-member-summary">
-          {finances.map((f) => (
-            <section className="expense-member-card" key={f.id}>
-              <h3>
-                {person(f.id)}
-                {f.id === user ? " (Bạn)" : ""}
-                {membersById.get(f.id)?.removed ? " (đã rời)" : ""}
-              </h3>
-              <dl>
-                <div>
-                  <dt>Đã trả khoản chi</dt>
-                  <dd>{money(f.paid)}</dd>
-                </div>
-                <div>
-                  <dt>Phần chi của mình</dt>
-                  <dd>{money(f.share)}</dd>
-                </div>
-                <div>
-                  <dt>Đã chuyển</dt>
-                  <dd>{money(f.sent)}</dd>
-                </div>
-                <div>
-                  <dt>Đã nhận</dt>
-                  <dd>{money(f.received)}</dd>
-                </div>
-                <div>
-                  <dt
-                    className={
-                      f.net < BigInt(0)
-                        ? "expense-net-debt"
-                        : f.net > BigInt(0)
-                          ? "expense-net-credit"
-                          : ""
-                    }
-                  >
-                    {f.net < BigInt(0)
-                      ? "Còn phải trả"
-                      : f.net > BigInt(0)
-                        ? "Còn được nhận"
-                        : "Đã cân bằng"}
-                  </dt>
-                  <dd>{money(f.net < BigInt(0) ? -f.net : f.net)}</dd>
-                </div>
-              </dl>
-            </section>
-          ))}
-        </div>
-      </div>
       {t.members.length > 1 && (
         <div className="screen-group">
           <h2>Cần thanh toán</h2>
@@ -124,6 +95,7 @@ export function Expenses({
                 {(owner || p.from === user) && (
                   <button
                     className="light"
+                    disabled={busy}
                     onClick={() =>
                       confirm(
                         "Xác nhận " +
@@ -137,7 +109,7 @@ export function Expenses({
                       run(() => save({ ...t, payments: [...t.payments, p] }))
                     }
                   >
-                    Đã chuyển
+                    {busy ? "Đang lưu…" : "Đã chuyển"}
                   </button>
                 )}
               </section>
@@ -145,6 +117,79 @@ export function Expenses({
           </div>
         </div>
       )}
+      <div className="screen-group">
+        <h2>Chi tiêu từng thành viên</h2>
+        <p className={styles.helper}>
+          Số dư sau khi tính các khoản chi và khoản đã chuyển.
+        </p>
+        <div className={"expense-member-summary " + styles.memberSummary}>
+          {finances.map((f) => (
+            <section
+              className={"expense-member-card " + styles.memberCard}
+              key={f.id}
+            >
+              <h3>
+                {person(f.id)}
+                {f.id === user ? " (Bạn)" : ""}
+                {membersById.get(f.id)?.removed ? " (đã rời)" : ""}
+              </h3>
+              <dl>
+                <div className={styles.netRow}>
+                  <dt
+                    className={
+                      f.net < BigInt(0)
+                        ? "expense-net-debt"
+                        : f.net > BigInt(0)
+                          ? "expense-net-credit"
+                          : ""
+                    }
+                  >
+                    {f.net < BigInt(0) ? (
+                      <ArrowUpRight aria-hidden="true" />
+                    ) : f.net > BigInt(0) ? (
+                      <ArrowDownLeft aria-hidden="true" />
+                    ) : (
+                      <CheckCircle2 aria-hidden="true" />
+                    )}
+                    {f.net < BigInt(0)
+                      ? "Cần trả"
+                      : f.net > BigInt(0)
+                        ? "Cần được nhận"
+                        : "Đã cân bằng"}
+                  </dt>
+                  <dd
+                    className={
+                      f.net < BigInt(0)
+                        ? styles.debit
+                        : f.net > BigInt(0)
+                          ? styles.credit
+                          : styles.neutral
+                    }
+                  >
+                    {money(f.net < BigInt(0) ? -f.net : f.net)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Đã trả khoản chi</dt>
+                  <dd>{money(f.paid)}</dd>
+                </div>
+                <div>
+                  <dt>Phần chi của mình</dt>
+                  <dd>{money(f.share)}</dd>
+                </div>
+                <div>
+                  <dt>Đã chuyển</dt>
+                  <dd>{money(f.sent)}</dd>
+                </div>
+                <div>
+                  <dt>Đã nhận</dt>
+                  <dd>{money(f.received)}</dd>
+                </div>
+              </dl>
+            </section>
+          ))}
+        </div>
+      </div>
       {t.payments.length > 0 && (
         <div className="screen-group">
           <h2>Lịch sử thanh toán</h2>
@@ -209,6 +254,16 @@ export function Expenses({
                 ? "Không tìm thấy khoản chi phù hợp."
                 : "Chưa có khoản chi. Ghi khoản chi đầu tiên để bắt đầu."}
             </p>
+            {!t.expenses.length && (
+              <button
+                type="button"
+                className="light"
+                disabled={busy}
+                onClick={() => open("addExpense")}
+              >
+                <Plus aria-hidden="true" /> Thêm khoản đầu tiên
+              </button>
+            )}
           </div>
         )}
         <div className="entry-list">
@@ -242,6 +297,7 @@ export function Expenses({
               {(owner || user === e.author) && (
                 <button
                   className="light compact-action"
+                  disabled={busy}
                   onClick={() => open("editExpense", e.id)}
                 >
                   <Pencil /> Sửa

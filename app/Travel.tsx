@@ -390,6 +390,7 @@ function TravelView({
                     open={open}
                     run={run}
                     save={save}
+                    busy={busy}
                   />
                 )}
                 {tab === "album" && (

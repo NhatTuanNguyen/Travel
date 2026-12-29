@@ -114,19 +114,47 @@ test("manual split validates exact amounts, edits safely, exports details and me
     .locator(".expense-member-card")
     .filter({ hasText: "Lan (Bạn)" });
   const minh = page.locator(".expense-member-card").filter({ hasText: "Minh" });
-  await expect(lan.getByText("Còn được nhận", { exact: true })).toBeVisible();
+  await expect(lan.getByText("Cần được nhận", { exact: true })).toBeVisible();
   await expect(lan.getByText("900 ₫", { exact: true })).toBeVisible();
-  await expect(minh.getByText("Còn phải trả", { exact: true })).toBeVisible();
+  await expect(minh.getByText("Cần trả", { exact: true })).toBeVisible();
   await expect(
     minh
       .locator("dl div")
-      .filter({ hasText: "Còn phải trả" })
+      .filter({ hasText: "Cần trả" })
       .getByText("900 ₫", { exact: true }),
   ).toBeVisible();
   if (process.env.VIVU_EXPENSE_SUMMARY_SCREENSHOT)
     await page.screenshot({
       path: process.env.VIVU_EXPENSE_SUMMARY_SCREENSHOT,
     });
+
+  // Narrow mobile devices must retain readable amounts and the action,
+  // without a horizontal page scroll or hiding the category legend.
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(lan.getByText("Cần được nhận", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Chi theo danh mục", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".spending-legend")).toContainText("1.000 ₫");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    if (width < 480) {
+      const spacing = await page
+        .locator(".expense-member-card")
+        .evaluateAll(
+          (cards) =>
+            cards[1].getBoundingClientRect().top -
+            cards[0].getBoundingClientRect().bottom,
+        );
+      expect(spacing).toBeGreaterThanOrEqual(8);
+      expect(spacing).toBeLessThanOrEqual(16);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   const entry = page
     .locator(".expense-entry")

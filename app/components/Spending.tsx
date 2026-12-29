@@ -1,5 +1,5 @@
 import type { Trip } from "../model";
-import { PieChart, Pie, Cell } from "recharts";
+import styles from "../screens/Expenses.module.css";
 import { Wallet, Target } from "lucide-react";
 import { expenseCategories, spendingTotals } from "../lib/spending";
 import { money } from "../lib/trips";
@@ -10,6 +10,13 @@ export function Spending({ trip }: { trip: Trip }) {
   const data = categories
     .map((name, i) => ({ name, color: palette[i], value: totals[name] }))
     .filter((x) => x.value);
+  let offset = 0;
+  const segments: string[] = [];
+  for (const [index, d] of data.entries()) {
+    const start = offset;
+    offset = index === data.length - 1 ? 100 : offset + (d.value / total) * 100;
+    segments.push(d.color + " " + start + "% " + offset + "%");
+  }
   return (
     <section className="spending-overview">
       <div className="spending-total">
@@ -49,20 +56,13 @@ export function Spending({ trip }: { trip: Trip }) {
         <div className="spending-breakdown">
           <h3>Chi theo danh mục</h3>
           <div className="spending-chart">
-            <PieChart width={136} height={136}>
-              <Pie
-                data={data}
-                dataKey="value"
-                innerRadius={42}
-                outerRadius={61}
-                paddingAngle={2}
-                isAnimationActive={false}
-              >
-                {data.map((d) => (
-                  <Cell key={d.name} fill={d.color} />
-                ))}
-              </Pie>
-            </PieChart>
+            <div
+              className={styles.donut}
+              aria-hidden="true"
+              style={{ background: `conic-gradient(${segments.join(", ")})` }}
+            >
+              <span>{data.length} mục</span>
+            </div>
             <div className="spending-legend">
               {data.map((d) => (
                 <div key={d.name}>

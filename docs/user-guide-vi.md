@@ -159,7 +159,7 @@ Nếu số tiền không chia hết, chế độ chia đều phân bổ phần l
 
 ### Theo dõi và sửa tiền
 - Khu vực **Tổng đã chi**, **Ngân sách**, **Còn lại/Vượt ngân sách** và **Chi theo danh mục** giúp biết nhóm đã chi bao nhiêu.
-- **Chi tiêu từng thành viên:** xem số đã trả cho nhóm, phần chi của mình, số đã chuyển/đã nhận và số còn phải trả hoặc được nhận. Số dư 0₫ nghĩa là đã cân bằng.
+- **Chi tiêu từng thành viên:** xem số đã trả cho nhóm, phần chi của mình, số đã chuyển/đã nhận và số **Cần trả** hoặc **Cần được nhận**. Số dư 0₫ nghĩa là đã cân bằng.
 - **Lịch sử chi tiêu:** xem kiểu chia và số tiền từng người, tìm theo tên, ngày, người trả/người chia, lọc danh mục và **Xóa lọc** khi cần.
 - Nhấn **Sửa** để cập nhật khoản chi, hoặc **Sửa → Xóa** rồi xác nhận. Thành viên chỉ sửa/xóa khoản do mình ghi; chủ chuyến có thể quản lý khoản của nhóm.
 
