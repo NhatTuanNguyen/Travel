@@ -2,60 +2,58 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Copy, MapPin, Users, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Copy,
+  MapPin,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { day } from "../model";
 import {
   cloneDemoTrip,
   DemoRequestError,
-  getDemoTrip,
   pendingDemoCopy,
   rememberDemoCopy,
 } from "../lib/demo-trip/client";
 import {
-  demoDays,
   formatDemoMoney,
   type CloneRequest,
   type DemoTemplateRecord,
 } from "../lib/demo-trip/model";
 import styles from "./DemoTrip.module.css";
+import { useDemoTrip } from "../hooks/useDemoTrip";
+import { DEMO_TRIP_PATH } from "../lib/demo-trip/preview";
+import { TravelLink } from "./TravelLink";
 
-export function DemoTripCard({ user }: { user: string }) {
+export function DemoTripCopy({
+  user,
+  record,
+  reload,
+}: {
+  user: string;
+  record: DemoTemplateRecord;
+  reload: () => void;
+}) {
   const router = useRouter();
-  const [record, setRecord] = useState<DemoTemplateRecord | null>(null);
-  const [start, setStart] = useState(() => day(1));
+  const [attempt, setAttempt] = useState<CloneRequest | null>(() =>
+    pendingDemoCopy(user),
+  );
+  const [start, setStart] = useState(() => attempt?.start ?? day(1));
   const [failed, setFailed] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [attempt, setAttempt] = useState<CloneRequest | null>(null);
   const pending = useRef(false);
   const mounted = useRef(true);
-
   useEffect(() => {
     mounted.current = true;
-    let active = true;
-    void getDemoTrip(user)
-      .then((value) => {
-        if (!active) return;
-        setRecord(value);
-        const saved = pendingDemoCopy(user);
-        if (saved) {
-          setAttempt(saved);
-          setStart(saved.start);
-        }
-        setFailed("");
-      })
-      .catch((e) => {
-        if (active)
-          setFailed(e instanceof Error ? e.message : "Không thể tải mẫu.");
-      });
     return () => {
-      active = false;
       mounted.current = false;
     };
-  }, [user, loadAttempt]);
+  }, []);
 
   const copy = async () => {
-    if (!record || pending.current) return;
+    if (pending.current) return;
     if (!start || start < "2000-01-01" || start > "2100-12-28") {
       setFailed("Chọn ngày bắt đầu hợp lệ.");
       return;
@@ -95,8 +93,7 @@ export function DemoTripCard({ user }: { user: string }) {
       ) {
         rememberDemoCopy(user, null);
         setAttempt(null);
-        if (error.status === 409 || error.status === 404)
-          setLoadAttempt((n) => n + 1);
+        if (error.status === 409 || error.status === 404) reload();
       }
     } finally {
       pending.current = false;
@@ -104,24 +101,58 @@ export function DemoTripCard({ user }: { user: string }) {
     }
   };
 
+  return (
+    <div>
+      <form
+        className={styles.copy}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void copy();
+        }}
+      >
+        <label>
+          Ngày bắt đầu bản sao
+          <input
+            type="date"
+            value={start}
+            min="2000-01-01"
+            max="2100-12-28"
+            required
+            disabled={busy || Boolean(attempt)}
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={busy}>
+          <Copy />{" "}
+          {busy
+            ? "Đang sao chép…"
+            : attempt
+              ? "Thử lại sao chép"
+              : "Sao chép chuyến đi mẫu"}
+        </button>
+      </form>
+      <small>
+        Bản sao thuộc về bạn, gồm bạn và 5 thành viên thủ công. Bạn có thể sửa,
+        mời bạn bè hoặc xóa bản sao mà không ảnh hưởng mẫu gốc.
+      </small>
+      {failed && <p role="alert">{failed}</p>}
+    </div>
+  );
+}
+
+export function DemoTripCard({ user }: { user: string }) {
+  const { record, failed, reload } = useDemoTrip(user);
   if (!record)
     return failed ? (
       <section className={styles.card} aria-label="Chuyến đi mẫu">
         <p role="status">{failed}</p>
-        <button
-          type="button"
-          className="light"
-          onClick={() => setLoadAttempt((n) => n + 1)}
-        >
+        <button type="button" className="light" onClick={reload}>
           Tải lại mẫu
         </button>
       </section>
     ) : null;
-
   const { template } = record;
   const total = template.expenses.reduce((sum, e) => sum + e.amount, 0);
-  const memberName = (id: string) =>
-    template.members.find((m) => m.id === id)?.name ?? "Thành viên";
   return (
     <section className={styles.card} aria-label="Chuyến đi mẫu">
       <div className={styles.hero}>
@@ -130,7 +161,7 @@ export function DemoTripCard({ user }: { user: string }) {
           <h2>{template.name}</h2>
           <p>
             Khám phá lịch trình, chia chi phí, thành viên và thanh toán với dữ
-            liệu giả lập.
+            liệu minh họa.
           </p>
           <div className={styles.facts}>
             <span>
@@ -152,98 +183,12 @@ export function DemoTripCard({ user }: { user: string }) {
         <p>
           Ngân sách tham khảo:{" "}
           <strong>{formatDemoMoney(template.budget)}</strong>. Giá tiền, người
-          tham gia và thanh toán đều là dữ liệu minh họa, không phải giao dịch
-          thực tế.
+          tham gia và thanh toán đều là dữ liệu minh họa.
         </p>
-        <details className={styles.preview}>
-          <summary>Xem lịch trình và chi phí mẫu</summary>
-          <div className={styles.previewColumns}>
-            <div>
-              <h3>Lịch trình</h3>
-              {demoDays.map((d) => (
-                <div key={d} className={styles.day}>
-                  <strong>Ngày {d}</strong>
-                  <ul>
-                    {template.events
-                      .filter((e) => e.day === d)
-                      .sort((a, b) => a.time.localeCompare(b.time))
-                      .map((e) => (
-                        <li key={e.id}>
-                          <b>{e.time || "Linh hoạt"}</b> · {e.name}
-                          <small>
-                            {[e.placeName, e.place].filter(Boolean).join(" · ")}
-                          </small>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            <div>
-              <h3>Chi phí và chia tiền</h3>
-              <ul className={styles.costs}>
-                {template.expenses.map((e) => (
-                  <li key={e.id}>
-                    <span>
-                      {e.name}
-                      <small>
-                        {memberName(e.payer)} trả · {e.people.length} người
-                        {e.shares ? " · Chia riêng" : " · Chia đều"}
-                      </small>
-                    </span>
-                    <b>{formatDemoMoney(e.amount)}</b>
-                  </li>
-                ))}
-              </ul>
-              <h3>Thanh toán minh họa</h3>
-              {template.payments.length ? (
-                <ul>
-                  {template.payments.map((p, i) => (
-                    <li key={i}>
-                      {memberName(p.from)} → {memberName(p.to)}:{" "}
-                      {formatDemoMoney(p.amount)}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Chưa có thanh toán.</p>
-              )}
-            </div>
-          </div>
-        </details>
-        <form
-          className={styles.copy}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void copy();
-          }}
-        >
-          <label>
-            Ngày bắt đầu bản sao
-            <input
-              type="date"
-              value={start}
-              min="2000-01-01"
-              max="2100-12-28"
-              required
-              disabled={busy || Boolean(attempt)}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            <Copy />{" "}
-            {busy
-              ? "Đang sao chép…"
-              : attempt
-                ? "Thử lại sao chép"
-                : "Sao chép chuyến đi mẫu"}
-          </button>
-        </form>
-        <small>
-          Bản sao thuộc về bạn, gồm bạn và 5 thành viên thủ công. Bạn có thể
-          sửa, mời bạn bè hoặc xóa bản sao mà không ảnh hưởng mẫu gốc.
-        </small>
-        {failed && <p role="alert">{failed}</p>}
+        <TravelLink className="button" href={DEMO_TRIP_PATH + "/itinerary"}>
+          Xem chuyến đi mẫu <ArrowRight />
+        </TravelLink>
+        <DemoTripCopy key={user} user={user} record={record} reload={reload} />
       </div>
     </section>
   );

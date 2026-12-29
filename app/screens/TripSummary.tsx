@@ -1,3 +1,4 @@
+import { DEMO_TRIP_PATH } from "../lib/demo-trip/preview";
 import { useState } from "react";
 import { TravelLink as Link } from "../components/TravelLink";
 import {
@@ -22,7 +23,13 @@ import {
 import { downloadFile } from "../lib/browser-file";
 import { ActivityLocation } from "../components/ActivityLocation";
 
-export function TripSummary({ trip }: { trip: Trip }) {
+export function TripSummary({
+  trip,
+  readOnly = false,
+}: {
+  trip: Trip;
+  readOnly?: boolean;
+}) {
   const [costs, setCosts] = useState(false),
     [notice, setNotice] = useState(""),
     [showText, setShowText] = useState(false);
@@ -113,13 +120,19 @@ export function TripSummary({ trip }: { trip: Trip }) {
             onFocus={(e) => e.currentTarget.select()}
           />
         )}
-        <Link href={"/trips/" + trip.id + "/itinerary"}>
+        <Link
+          href={
+            (readOnly ? DEMO_TRIP_PATH : "/trips/" + trip.id) + "/itinerary"
+          }
+        >
           Quay lại lịch trình
         </Link>
       </div>
       <div className="export-document">
         <header>
-          <small>ViVu · Lịch trình chuyến đi</small>
+          <small>
+            ViVu · {readOnly ? "Lịch trình minh họa" : "Lịch trình chuyến đi"}
+          </small>
           <h1>{trip.name}</h1>
           <p>
             <MapPin />

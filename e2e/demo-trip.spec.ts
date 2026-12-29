@@ -61,26 +61,120 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await card
-    .getByText("Xem lịch trình và chi phí mẫu", { exact: true })
-    .click();
+  await card.getByRole("link", { name: "Xem chuyến đi mẫu" }).click();
+  await expect(page).toHaveURL(/\/demo-trip\/dalat\/itinerary$/);
   await expect(
-    card.getByText("Khởi hành từ TP.HCM", { exact: false }),
+    page.getByText("Chuyến đi mẫu · Chỉ xem", { exact: true }),
   ).toBeVisible();
+  await expect(page.getByText(/Khởi hành từ TP.HCM/).first()).toBeVisible();
   await expect(
-    card.getByRole("heading", { name: "Thanh toán minh họa" }),
-  ).toBeVisible();
-  await card
-    .getByText("Xem lịch trình và chi phí mẫu", { exact: true })
-    .scrollIntoViewIfNeeded();
+    page.getByRole("button", { name: "Thêm hoạt động", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Sửa", exact: true }),
+  ).toHaveCount(0);
+  const nav = page.getByRole("navigation", { name: "Điều hướng chuyến đi" });
+  const navigate = async (name: string, tab: string) => {
+    await nav.getByRole("link", { name, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp("/demo-trip/dalat/" + tab + "$"));
+    await expect(
+      page.getByRole("heading", { name, exact: true, level: 1 }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  };
+  const observed: string[] = [];
+  const observe = (r: import("@playwright/test").Request) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith("/api/")) observed.push(r.method() + " " + path);
+  };
+  page.on("request", observe);
+  await page.evaluate(() => {
+    document.documentElement.dataset.demoNavigation = "same-page";
+  });
+  await page.getByRole("button", { name: /Ngày 4/ }).click();
+  await expect(page.getByRole("button", { name: /Ngày 4/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.screenshot({ path: "test-results/demo-trip-preview-mobile.png" });
-  await card.getByLabel("Ngày bắt đầu bản sao").fill("2027-02-18");
+  await navigate("Hôm nay", "today");
+  await expect(page.getByText(/Khởi hành từ TP.HCM/).first()).toBeVisible();
+  await navigate("Chi phí", "expenses");
+  await expect(
+    page.getByRole("heading", { name: "19.410.000 ₫", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Lịch sử thanh toán" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Đã chuyển", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Ghi khoản chi", exact: true }),
+  ).toHaveCount(0);
+  await page.screenshot({ path: "test-results/demo-trip-expenses-mobile.png" });
+  await navigate("Thành viên", "members");
+  await expect(
+    page.getByRole("heading", { name: "6 thành viên" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: /Gỡ|Rời chuyến đi|Xóa chuyến đi|Thêm thành viên|Mời bạn/,
+    }),
+  ).toHaveCount(0);
+  await navigate("Album", "album");
+  await expect(
+    page.getByRole("heading", { name: "Album chuyến đi mẫu" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Mở camera Pose Overlay" }),
+  ).toHaveCount(0);
+  await navigate("Lịch trình", "itinerary");
+  await expect(page.getByRole("button", { name: /Ngày 4/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("link", { name: "Chuẩn bị hành lý" }).click();
+  await expect(page).toHaveURL(/\/checklist$/);
+  await expect(
+    page.getByRole("heading", { name: "Checklist hành lý" }),
+  ).toBeVisible();
+  await expect(page.getByRole("checkbox").first()).toBeDisabled();
+  await nav.getByRole("link", { name: "Lịch trình", exact: true }).click();
+  await page.getByRole("link", { name: "Tổng hợp & xuất" }).click();
+  await expect(page).toHaveURL(/\/summary$/);
+  await expect(page.getByText("ViVu · Lịch trình minh họa")).toBeVisible();
+  await page.getByRole("link", { name: "Quay lại lịch trình" }).click();
+  expect(
+    await page.evaluate(() => document.documentElement.dataset.demoNavigation),
+  ).toBe("same-page");
+  expect(observed.filter((value) => value.includes("/api/demo-trip"))).toEqual(
+    [],
+  );
+  expect(
+    observed.filter((value) =>
+      /^(POST|PATCH|DELETE|PUT) |demo-preview-dalat/.test(value),
+    ),
+  ).toEqual([]);
+  page.off("request", observe);
+  // Deep-link refresh should resolve a template independently of any real trip.
+  await page.goto("/demo-trip/dalat/expenses");
+  await expect(
+    page.getByRole("heading", { name: "19.410.000 ₫", exact: true }),
+  ).toBeVisible();
+  await page.getByText("Sao chép thành chuyến riêng", { exact: true }).click();
+  const copyForm = page.getByRole("region", { name: "Chuyến đi mẫu chỉ xem" });
+  await copyForm.getByLabel("Ngày bắt đầu bản sao").fill("2027-02-18");
   const copyResponse = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === "/api/demo-trip" &&
       r.request().method() === "POST",
   );
-  await card
+  await copyForm
     .getByRole("button", { name: "Sao chép chuyến đi mẫu", exact: true })
     .click();
   const copied = await copyResponse;
@@ -150,6 +244,13 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
         ).json()
       ).data,
     ).toBeNull();
+    await page.goto("/demo-trip/dalat/expenses");
+    await expect(
+      page.getByRole("heading", { name: "Chuyến đi mẫu hiện chưa khả dụng" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Chi phí", exact: true }),
+    ).toHaveCount(0);
     const old = await request.get(api, { headers: ownerHeaders });
     expect((await old.json()).data.name).toBe(snapshot.data.name);
     // Old successful clone request still resolves when hidden.

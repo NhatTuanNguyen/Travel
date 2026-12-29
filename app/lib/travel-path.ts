@@ -16,6 +16,13 @@ export function validTravelPath(path: string[]) {
       path.length === 1 ||
       (path.length === 3 && Boolean(id) && tabs.includes(tab))
     );
+  if (root === "demo-trip")
+    return (
+      path.length === 3 &&
+      id === "dalat" &&
+      tab !== "pose" &&
+      tabs.includes(tab)
+    );
   if (root === "invite") return path.length === 2 && Boolean(id);
   return path.length === 1 && (root === "profile" || root === "settings");
 }

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { safeReturnTo, loginPath, authErrorMessage, profileName, profileAvatar, resetPasswordPath, validNewPassword, passwordAuthErrorMessage, emailVerificationAccepted } from "../app/lib/supabase/auth-flow.ts";
 
 test("allow only known ViVu return destinations", () => {
-  for (const url of ["/trips", "/trips/abc-123/expenses", "/trips/abc-123/pose", "/trips/abc-123/album", "/invite/aBc_1", "/profile", "/settings", "/feedback", "/admin", "/admin/feedback", "/admin/demo-trips"]) assert.equal(safeReturnTo(url), url);
-  for (const url of ["https://evil.example", "//evil.example", "/\\evil", "/%2f%2fevil", "/trips?next=//evil", "/trips/../login", "/trips/x/unknown", "/invite/x/extra", "/api/travel", "/admin/unknown", "/admin/../trips", "/admin%2ffeedback", "/admin?next=//evil.example", "", null, undefined]) assert.equal(safeReturnTo(url), "/trips");
+  for (const url of ["/trips", "/demo-trip/dalat/itinerary", "/demo-trip/dalat/expenses", "/trips/abc-123/expenses", "/trips/abc-123/pose", "/trips/abc-123/album", "/invite/aBc_1", "/profile", "/settings", "/feedback", "/admin", "/admin/feedback", "/admin/demo-trips"]) assert.equal(safeReturnTo(url), url);
+  for (const url of ["/demo-trip/dalat/pose", "/demo-trip/other/expenses", "/demo-trip/dalat/../expenses", "https://evil.example", "//evil.example", "/\\evil", "/%2f%2fevil", "/trips?next=//evil", "/trips/../login", "/trips/x/unknown", "/invite/x/extra", "/api/travel", "/admin/unknown", "/admin/../trips", "/admin%2ffeedback", "/admin?next=//evil.example", "", null, undefined]) assert.equal(safeReturnTo(url), "/trips");
   assert.equal(loginPath("/invite/abc"), "/login?next=%2Finvite%2Fabc");
 });
 test("OTP errors give actionable guidance without provider internals", () => {

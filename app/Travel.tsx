@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TravelLink } from "./components/TravelLink";
 import {
   Plus,
@@ -20,6 +20,11 @@ import { day, type Trip } from "./model";
 import { configuration, db } from "./lib/storage";
 import { date, orderTrips, statusOf } from "./lib/trips";
 import { useTravel } from "./hooks/useTravel";
+import { useDemoTrip } from "./hooks/useDemoTrip";
+import { DEMO_TRIP_PATH, previewTrip } from "./lib/demo-trip/preview";
+import { DemoTripCopy } from "./components/DemoTripCard";
+import { DemoAlbum, DemoPacking } from "./screens/DemoTripExtras";
+import demoStyles from "./components/DemoTrip.module.css";
 
 // The dashboard is the common entry page; keep heavy features out of
 // its initial bundle until the corresponding screen/dialog is opened.
@@ -114,13 +119,27 @@ function TravelView({
     retry,
     forgetTrip,
   } = data;
+  const isDemo = root === "demo-trip";
+  const demo = useDemoTrip(user, isDemo && Boolean(db));
+  const [demoStart] = useState(() => day());
+  const demoTrip = useMemo(
+    () => (demo.record ? previewTrip(demo.record, demoStart) : undefined),
+    [demo.record, demoStart],
+  );
+  const tripPath = isDemo ? DEMO_TRIP_PATH : "/trips/" + id;
+  const screenSave: typeof save = isDemo
+    ? async () => {
+        throw Error("Chuyến đi mẫu chỉ xem.");
+      }
+    : save;
+  const screenRun: typeof run = isDemo ? async () => {} : run;
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [dialogSnapshot, setDialogSnapshot] = useState<Trip>();
   const [selected, pick] = useState("");
   // Warm frequently-used screen code only after the first usable render.
   // The camera, album data, and export code stay on demand.
   useEffect(() => {
-    if (!ready || !user || root !== "trips") return;
+    if (!ready || !user || (root !== "trips" && !isDemo)) return;
     const network = (
       navigator as Navigator & {
         connection?: { saveData?: boolean; effectiveType?: string };
@@ -132,8 +151,9 @@ function TravelView({
       if (id) void import("./screens/Expenses").catch(() => {});
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [ready, user, root, id]);
+  }, [ready, user, root, id, isDemo]);
   const open: Open = (kind, item) => {
+    if (isDemo) return;
     setError("");
     setDialog({ kind, item });
     setDialogSnapshot(
@@ -181,7 +201,7 @@ function TravelView({
         </section>
       </main>
     );
-  const t = trips.find((x) => x.id === id);
+  const t = isDemo ? demoTrip : trips.find((x) => x.id === id);
   if (root === "trips" && tab === "pose" && t)
     return (
       <PoseCamera
@@ -192,7 +212,7 @@ function TravelView({
         userId={user}
       />
     );
-  const owner = t?.owner === user;
+  const owner = !isDemo && t?.owner === user;
   const activeDialog =
     dialog && (dialog.kind === "create" || (t && dialogSnapshot?.id === t.id));
   const staleDialog = Boolean(
@@ -205,14 +225,15 @@ function TravelView({
     polling: "Đồng bộ định kỳ",
     stale: "Mất kết nối · dữ liệu có thể cũ",
   }[syncStatus];
-  const today = day(0, now);
+  const today = isDemo ? demoStart : day(0, now);
+  const screenNow = isDemo ? new Date(demoStart + "T01:00:00Z") : now;
   const current =
     (t && selected >= t.start && selected <= t.end ? selected : "") ||
     (t && today >= t.start && today <= t.end ? today : t?.start) ||
     today;
 
   const ordered = orderTrips(trips, today);
-  const selectedTrip = root === "trips" && id ? t : undefined;
+  const selectedTrip = (root === "trips" || isDemo) && id ? t : undefined;
   const addCost = (
     <button onClick={() => open("addExpense")}>
       <Plus />
@@ -277,7 +298,14 @@ function TravelView({
             />
           ) : root === "invite" ? (
             routeReady ? (
-              <Invitation key={id+":"+user} preview={preview} run={run} id={id} who={who} busy={busy} />
+              <Invitation
+                key={id + ":" + user}
+                preview={preview}
+                run={run}
+                id={id}
+                who={who}
+                busy={busy}
+              />
             ) : (
               pendingPanel
             )
@@ -293,6 +321,27 @@ function TravelView({
               who={who}
               create={() => open("create")}
             />
+          ) : isDemo && !t ? (
+            demo.loading ? (
+              <PanelLoading />
+            ) : (
+              <section className="empty-state">
+                <h2>
+                  {demo.failed
+                    ? "Không thể tải chuyến đi mẫu"
+                    : "Chuyến đi mẫu hiện chưa khả dụng"}
+                </h2>
+                <p>{demo.failed || "Mẫu có thể đã được quản trị viên tắt."}</p>
+                {demo.failed && (
+                  <button className="light" onClick={demo.reload}>
+                    Thử lại
+                  </button>
+                )}
+                <TravelLink href="/trips">
+                  Quay lại danh sách chuyến đi
+                </TravelLink>
+              </section>
+            )
           ) : !t && !routeReady ? (
             pendingPanel
           ) : !t ? (
@@ -324,6 +373,29 @@ function TravelView({
                         : date(t.start) + " – " + date(t.end)}
                     </span>
                   </div>
+                  {isDemo && demo.record && (
+                    <section
+                      className={demoStyles.readOnlyBanner}
+                      aria-label="Chuyến đi mẫu chỉ xem"
+                    >
+                      <div>
+                        <strong>Chuyến đi mẫu · Chỉ xem</strong>
+                        <p>
+                          Dữ liệu minh họa, không phải giao dịch thật. Tab Hôm
+                          nay mô phỏng lúc 8:00 ngày đầu tiên.
+                        </p>
+                      </div>
+                      <details className={demoStyles.copyDetails}>
+                        <summary>Sao chép thành chuyến riêng</summary>
+                        <DemoTripCopy
+                          key={user}
+                          user={user}
+                          record={demo.record}
+                          reload={demo.reload}
+                        />
+                      </details>
+                    </section>
+                  )}
                   <div className="trip-page-title">
                     <h1>
                       {tab === "checklist"
@@ -332,10 +404,11 @@ function TravelView({
                           ? "Tổng hợp"
                           : labels[tabs.indexOf(tab)]}
                     </h1>
-                    {tab === "itinerary" ||
-                    (tab === "today" && statusOf(t, today) === 0) ? (
+                    {!isDemo &&
+                    (tab === "itinerary" ||
+                      (tab === "today" && statusOf(t, today) === 0)) ? (
                       addActivity
-                    ) : tab === "expenses" ? (
+                    ) : !isDemo && tab === "expenses" ? (
                       addCost
                     ) : tab === "members" && owner ? (
                       <button onClick={() => open("invite")}>
@@ -349,40 +422,46 @@ function TravelView({
                   <div className="trip-tool-row">
                     <TravelLink
                       className="button light"
-                      href={"/trips/" + t.id + "/checklist"}
+                      href={tripPath + "/checklist"}
                     >
                       <ListChecks />
                       Chuẩn bị hành lý
                     </TravelLink>
                     <TravelLink
                       className="button light"
-                      href={"/trips/" + t.id + "/summary"}
+                      href={tripPath + "/summary"}
                     >
                       <FileText />
                       Tổng hợp & xuất
                     </TravelLink>
                   </div>
                 )}
-                {tab === "checklist" && (
-                  <Packing
-                    key={user + ":" + t.id}
-                    tripId={t.id}
-                    userId={user}
-                    place={t.place}
-                  />
+                {tab === "checklist" &&
+                  (isDemo ? (
+                    <DemoPacking place={t.place} />
+                  ) : (
+                    <Packing
+                      key={user + ":" + t.id}
+                      tripId={t.id}
+                      userId={user}
+                      place={t.place}
+                    />
+                  ))}
+                {tab === "summary" && (
+                  <TripSummary trip={t} readOnly={isDemo} />
                 )}
-                {tab === "summary" && <TripSummary trip={t} />}
                 {(tab === "today" || tab === "itinerary") && (
                   <Schedule
                     trip={t}
                     tab={tab}
                     current={current}
                     pick={pick}
-                    now={now}
+                    now={screenNow}
                     today={today}
                     open={open}
-                    run={run}
-                    save={save}
+                    run={screenRun}
+                    save={screenSave}
+                    readOnly={isDemo}
                   />
                 )}
                 {tab === "expenses" && (
@@ -390,28 +469,33 @@ function TravelView({
                     trip={t}
                     user={user}
                     open={open}
-                    run={run}
-                    save={save}
+                    run={screenRun}
+                    save={screenSave}
                     busy={busy}
+                    readOnly={isDemo}
                   />
                 )}
-                {tab === "album" && (
-                  <Album
-                    key={user + ":" + t.id}
-                    tripId={t.id}
-                    userId={user}
-                    owner={owner}
-                  />
-                )}
+                {tab === "album" &&
+                  (isDemo ? (
+                    <DemoAlbum />
+                  ) : (
+                    <Album
+                      key={user + ":" + t.id}
+                      tripId={t.id}
+                      userId={user}
+                      owner={owner}
+                    />
+                  ))}
                 {tab === "members" && (
                   <Members
                     trip={t}
                     user={user}
                     open={open}
-                    run={run}
-                    save={save}
-                    forgetTrip={forgetTrip}
+                    run={screenRun}
+                    save={screenSave}
+                    forgetTrip={isDemo ? () => {} : forgetTrip}
                     busy={busy}
+                    readOnly={isDemo}
                   />
                 )}
               </article>
