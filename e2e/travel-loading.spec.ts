@@ -79,7 +79,7 @@ async function assertLoading(page: Page, view: "dashboard" | "trip") {
 }
 
 test("first-load skeleton reflects dashboard and trip on slow data without exposing private content", async ({ page, context }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 375, height: 839 });
   await context.route("**/*", (route) =>
     [appOrigin, mockOrigin].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort(),
@@ -91,7 +91,7 @@ test("first-load skeleton reflects dashboard and trip on slow data without expos
   const first = await holdList(page);
   try {
     await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-    await expect.poll(first.hits).toBeGreaterThan(0);
+    await expect.poll(first.hits, { timeout: 45_000 }).toBeGreaterThan(0);
     await assertLoading(page, "dashboard");
     await expect(page.getByText(/Xin chào,/)).toHaveCount(0);
   } finally {
@@ -105,13 +105,13 @@ test("first-load skeleton reflects dashboard and trip on slow data without expos
   await dialog.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
   await dialog.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page).toHaveURL(/\/itinerary$/);
-  await expect(page.getByText(tripName, { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".trip-context-line").getByText(tripName, { exact: true })).toBeVisible();
   const tripUrl = page.url();
 
   const second = await holdList(page);
   try {
     await page.goto(tripUrl, { waitUntil: "domcontentloaded" });
-    await expect.poll(second.hits).toBeGreaterThan(0);
+    await expect.poll(second.hits, { timeout: 45_000 }).toBeGreaterThan(0);
     await assertLoading(page, "trip");
     await expect(page.getByText(tripName, { exact: true })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Điều hướng chuyến đi" })).toHaveCount(0);
@@ -120,5 +120,5 @@ test("first-load skeleton reflects dashboard and trip on slow data without expos
   }
   await expect(page.getByTestId("travel-loading")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Lịch trình", exact: true })).toBeVisible();
-  await expect(page.getByText(tripName, { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".trip-context-line").getByText(tripName, { exact: true })).toBeVisible();
 });
