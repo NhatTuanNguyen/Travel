@@ -66,8 +66,9 @@ nhật hồ sơ, user metadata, URL hoặc token cũ.
 - Cấu hình: bật/tắt nhận góp ý mới và khả năng xem/sao chép chuyến mẫu toàn hệ
   thống. Dữ liệu đã lưu và chuyến riêng đã tạo không bị xóa. Trang quản lý
   góp ý và mẫu vẫn truy cập được bởi Admin khi cờ tính năng tắt.
-- Nhật ký quản trị: các thay đổi rà soát/cấu hình gần đây, người thao tác,
-  thời gian và đối tượng; không lưu nội dung ghi chú trong nhật ký.
+- Chuyến đi mẫu và Góp ý có mục quản lý nội dung riêng. Nhật ký quản trị đã
+  ngừng từ migration 017; dữ liệu lịch sử cũ không bị xóa, chỉ người vận hành
+  database có quyền mới có thể xem.
 
 Khi xử lý dữ liệu người dùng, chỉ ghi chú phục vụ hỗ trợ. Không nhập bí mật
 hoặc dữ liệu cá nhân không cần thiết; không chụp hoặc chia sẻ danh sách email
@@ -78,8 +79,13 @@ quản trị ra ngoài phạm vi vận hành.
 - Role nằm trong bảng nội bộ `vivu.admin_users`, không đọc bằng anon key
   hoặc authenticated role, không dựa vào `user_metadata`.
 - UI được server gate qua Auth getUser và role hiện tại. API quản trị chỉ nhận
-  Bearer hợp lệ, kiểm tra qua Auth và RPC `is_vivu_admin`. RPC đặc quyền
-  lại kiểm tra `require_vivu_admin` độc lập, kể cả gọi PostgREST trực tiếp.
+  Bearer hợp lệ, kiểm tra qua Auth. Mọi RPC đặc quyền kiểm tra
+  `require_vivu_admin` ngay trong SQL, kể cả gọi PostgREST trực tiếp. Endpoint
+  phiên quản trị kiểm tra `is_vivu_admin` riêng; không query role trùng với RPC.
+- Một layout SPA giữ trạng thái tối đa sáu mục đã mở trong bộ nhớ của phiên.
+  Có nút làm mới dữ liệu từng mục; sau khi sửa rà soát, tổng quan sẽ cập nhật
+  khi quay lại. Đổi tài khoản, đăng xuất hoặc phản hồi 401/403 xóa dữ liệu
+  cached; role được kiểm tra định kỳ mỗi phút khi tab hiển thị.
 - Bảng quản trị có RLS, không có truy cập bảng trực tiếp cho các role trình
   duyệt. RPC dùng security definer với search_path rỗng, giới hạn thao tác,
   validation, phân trang, kiểm tra phiên bản khi cập nhật. Phản hồi API là

@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ArrowLeft,
-  LayoutDashboard,
-  MessageSquare,
-  ShieldCheck,
-  Map,
-} from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { adminPageState } from "../lib/admin/server";
 import styles from "./admin.module.css";
 import { AdminSessionGuard } from "./AdminSessionGuard";
+import { AdminShell } from "./AdminShell";
 
 export const metadata: Metadata = {
   title: "Quản trị · ViVu",
@@ -46,31 +41,7 @@ export default async function AdminLayout({
     );
   return (
     <AdminSessionGuard userId={state.userId}>
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <div className={styles.brand}>
-            <ShieldCheck aria-hidden="true" />
-            <strong>ViVu · Quản trị</strong>
-          </div>
-          <Link className={styles.back} href="/trips">
-            <ArrowLeft aria-hidden="true" /> Về ViVu
-          </Link>
-        </header>
-        <div className={styles.workspace}>
-          <nav className={styles.nav} aria-label="Quản trị viên">
-            <Link prefetch={false} href="/admin">
-              <LayoutDashboard aria-hidden="true" /> Tổng quan
-            </Link>
-            <Link prefetch={false} href="/admin/demo-trips">
-              <Map aria-hidden="true" /> Chuyến đi mẫu
-            </Link>
-            <Link prefetch={false} href="/admin/feedback">
-              <MessageSquare aria-hidden="true" /> Góp ý
-            </Link>
-          </nav>
-          <main className={styles.content}>{children}</main>
-        </div>
-      </div>
+      <AdminShell>{children}</AdminShell>
     </AdminSessionGuard>
   );
 }

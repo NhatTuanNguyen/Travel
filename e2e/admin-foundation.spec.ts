@@ -125,7 +125,14 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await p.getByRole("button", { name: "Người dùng", exact: true }).click();
+    const roleNav = p.getByRole("navigation", { name: "Quản trị viên" });
+    const recorded: string[] = [];
+    p.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.pathname.startsWith("/api/admin/") && u.pathname !== "/api/admin/session" && r.method() === "GET")
+        recorded.push(u.pathname + u.search);
+    });
+    await p.getByRole("link", { name: "Người dùng", exact: true }).click();
     const search = p.getByRole("textbox", { name: "Tìm kiếm" });
     await search.fill("lan@example.invalid");
     await p.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
@@ -140,7 +147,26 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
     await p.getByRole("button", { name: "Lưu rà soát" }).click();
     await expect(p.getByText("Đã lưu rà soát.")).toBeVisible();
     await expect(p.getByText("Ghi chú: Kiểm tra hỗ trợ")).toBeVisible();
-    await p.getByRole("button", { name: "Chuyến đi", exact: true }).click();
+    // A review mutates only its list; defer overview stats until revisited.
+    expect(recorded.filter((url) => url.includes("op=overview"))).toHaveLength(
+      0,
+    );
+    const refreshedStats = p.waitForResponse(
+      (r) => r.ok() && new URL(r.url()).searchParams.get("op") === "overview",
+    );
+    await roleNav.getByRole("link", { name: "Tổng quan", exact: true }).click();
+    await refreshedStats;
+    await expect(
+      p.getByRole("heading", { name: "Mức sử dụng tính năng" }),
+    ).toBeVisible();
+    const beforeReturn = recorded.length;
+    await roleNav
+      .getByRole("link", { name: "Người dùng", exact: true })
+      .click();
+    await expect(search).toHaveValue("lan@example.invalid");
+    await expect(p.getByText("Ghi chú: Kiểm tra hỗ trợ")).toBeVisible();
+    expect(recorded.length).toBe(beforeReturn);
+    await p.getByRole("link", { name: "Chuyến đi", exact: true }).click();
     await p
       .getByRole("textbox", { name: "Tìm kiếm" })
       .fill("Chuyến riêng kiểm tra Admin");
@@ -149,7 +175,7 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
       p.getByRole("heading", { name: "Chuyến riêng kiểm tra Admin" }),
     ).toBeVisible();
 
-    await p.getByRole("button", { name: "Cấu hình", exact: true }).click();
+    await p.getByRole("link", { name: "Cấu hình", exact: true }).click();
     const feedback = p.getByRole("checkbox", { name: /Nhận góp ý/ });
     const samples = p.getByRole("checkbox", { name: /Chuyến đi mẫu/ });
     await expect(feedback).toBeChecked();
@@ -173,7 +199,14 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
     await expect(p.getByText("Đã lưu.", { exact: true })).toBeVisible();
     await expect(
       p.getByRole("heading", { name: "Nhật ký quản trị gần đây" }),
-    ).toBeVisible();
+    ).toHaveCount(0);
+    expect(
+      (
+        await context.request.get(appOrigin + "/api/admin/manage?op=audit", {
+          headers: adminHeaders,
+        })
+      ).status(),
+    ).toBe(400);
     expect(
       await p.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,

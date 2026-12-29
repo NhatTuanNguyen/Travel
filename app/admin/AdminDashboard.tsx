@@ -1,18 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity,
-  ArrowRight,
   CheckCircle2,
   ClipboardList,
-  Settings2,
   Users,
   MapPin,
   Briefcase,
   RefreshCw,
 } from "lucide-react";
-import Link from "next/link";
 import { adminFetch } from "../lib/admin/client";
 import styles from "./admin.module.css";
 
@@ -70,39 +67,44 @@ type Settings = {
   demoTripsEnabled: boolean;
   revision: number;
 };
-type Audit = {
-  id: string;
-  actorId: string | null;
-  action: string;
-  targetId: string | null;
-  createdAt: string;
-};
-
-function useAdminData<T>(url: string) {
+// A panel mounts only on its first visit. Keep its result and its local form
+// state during navigation; refresh only on an explicit reload or a relevant
+// mutation. Overview invalidations are deferred until it is visible again.
+function useAdminData<T>(url: string, visible = true, revision = 0) {
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<{
     key: string;
     data?: T;
     error?: string;
+    updatedAt?: number;
   }>();
-  const key = url + ":" + String(tick);
+  const settledKey = useRef("");
+  const key = url + ":" + String(tick) + ":" + String(revision);
   useEffect(() => {
+    if (!visible || settledKey.current === key) return;
     let current = true;
     adminFetch<T>(url).then(
       (data) => {
-        if (current) setState({ key, data });
+        if (current) {
+          settledKey.current = key;
+          setState({ key, data, updatedAt: Date.now() });
+        }
       },
       (error: Error) => {
-        if (current) setState({ key, error: error.message });
+        if (current) {
+          settledKey.current = key;
+          setState({ key, error: error.message });
+        }
       },
     );
     return () => {
       current = false;
     };
-  }, [key, url]);
+  }, [key, url, visible]);
   return {
     data: state?.key === key ? state.data : undefined,
     error: state?.key === key ? state.error : undefined,
+    updatedAt: state?.key === key ? state.updatedAt : undefined,
     reload: () => setTick((value) => value + 1),
   };
 }
@@ -131,8 +133,18 @@ function Badge({ state }: { state: State }) {
   );
 }
 
-function OverviewPanel() {
-  const view = useAdminData<Overview>(endpoint + "?op=overview");
+export const OverviewPanel = memo(function OverviewPanel({
+  visible,
+  revision,
+}: {
+  visible: boolean;
+  revision: number;
+}) {
+  const view = useAdminData<Overview>(
+    endpoint + "?op=overview",
+    visible,
+    revision,
+  );
   if (!view.data) return <FetchState error={view.error} retry={view.reload} />;
   const d = view.data;
   const stats = [
@@ -150,6 +162,20 @@ function OverviewPanel() {
   ] as const;
   return (
     <>
+      <div className={styles.dataToolbar}>
+        <small>
+          {view.updatedAt
+            ? "Cập nhật " +
+              new Date(view.updatedAt).toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : ""}
+        </small>
+        <button type="button" className="light" onClick={view.reload}>
+          <RefreshCw /> Làm mới thống kê
+        </button>
+      </div>
       <div className={styles.stats}>
         {stats.map(([Icon, label, value]) => (
           <div className={styles.stat} key={label}>
@@ -192,20 +218,9 @@ function OverviewPanel() {
           ))}
         </div>
       </section>
-      <section className={styles.panel}>
-        <h2>Quản lý nội dung</h2>
-        <div className={styles.actions}>
-          <Link prefetch={false} className="button" href="/admin/demo-trips">
-            Chuyến đi mẫu <ArrowRight />
-          </Link>
-          <Link prefetch={false} className="button" href="/admin/feedback">
-            Góp ý người dùng <ArrowRight />
-          </Link>
-        </div>
-      </section>
     </>
   );
-}
+});
 
 function ReviewForm({
   item,
@@ -216,7 +231,7 @@ function ReviewForm({
   item: Review;
   kind: "users" | "trips";
   close: () => void;
-  saved: () => void;
+  saved: (overviewChanged: boolean) => void;
 }) {
   const [state, setState] = useState<State>(item.state);
   const [note, setNote] = useState(item.note);
@@ -235,7 +250,7 @@ function ReviewForm({
           payload: { id: item.id, state, note, revision: item.revision },
         }),
       });
-      saved();
+      saved((state === "follow_up") !== (item.state === "follow_up"));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Không thể lưu.");
       setBusy(false);
@@ -286,7 +301,13 @@ function ReviewForm({
 }
 
 const pageSize = 20;
-function ReviewList({ kind }: { kind: "users" | "trips" }) {
+export const ReviewList = memo(function ReviewList({
+  kind,
+  onOverviewChanged,
+}: {
+  kind: "users" | "trips";
+  onOverviewChanged: () => void;
+}) {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [state, setState] = useState("all");
@@ -310,7 +331,14 @@ function ReviewList({ kind }: { kind: "users" | "trips" }) {
   };
   return (
     <section className={styles.panel}>
-      <h2>{kind === "users" ? "Người dùng" : "Chuyến đi"}</h2>
+      <div className={styles.dataToolbar}>
+        <h2>
+          {kind === "users" ? "Danh sách người dùng" : "Danh sách chuyến đi"}
+        </h2>
+        <button type="button" className="light" onClick={list.reload}>
+          <RefreshCw /> Làm mới
+        </button>
+      </div>
       <p>
         Rà soát để hỗ trợ người dùng. Trạng thái chỉ dùng nội bộ, không khóa tài
         khoản, không xóa chuyến đi và không mở quyền xem nội dung riêng tư.
@@ -361,10 +389,11 @@ function ReviewList({ kind }: { kind: "users" | "trips" }) {
           item={edit}
           kind={kind}
           close={() => setEdit(undefined)}
-          saved={() => {
+          saved={(overviewChanged) => {
             setEdit(undefined);
             setSuccess(true);
             list.reload();
+            if (overviewChanged) onOverviewChanged();
           }}
         />
       )}
@@ -474,15 +503,14 @@ function ReviewList({ kind }: { kind: "users" | "trips" }) {
       )}
     </section>
   );
-}
+});
+
 function SettingsEditor({
   settings,
   reload,
-  savedAudit,
 }: {
   settings: Settings;
   reload: () => void;
-  savedAudit: () => void;
 }) {
   const [current, setCurrent] = useState(settings);
   const [draft, setDraft] = useState(settings);
@@ -509,7 +537,6 @@ function SettingsEditor({
       setCurrent(updated);
       setDraft(updated);
       setSaved(true);
-      savedAudit();
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Không thể lưu cấu hình.",
@@ -539,10 +566,10 @@ function SettingsEditor({
       </label>
       <label className={styles.setting}>
         <span>
-          <strong>Chuyến đi mẫu</strong>
+          <strong>Tính năng chuyến đi mẫu</strong>
           <small>
-            Cho phép xem và sao chép các mẫu đã bật. Chuyến riêng đã sao chép
-            không thay đổi.
+            Công tắc toàn hệ thống. Cho phép xem và sao chép các mẫu đã bật;
+            chuyến riêng đã sao chép không thay đổi.
           </small>
         </span>
         <input
@@ -558,9 +585,6 @@ function SettingsEditor({
       {error && (
         <div role="alert" className={styles.alert}>
           {error}
-          <button type="button" onClick={reload}>
-            Tải lại cấu hình
-          </button>
         </div>
       )}
       {saved && (
@@ -568,103 +592,42 @@ function SettingsEditor({
           <CheckCircle2 /> Đã lưu.
         </p>
       )}
-      <button type="submit" disabled={busy || !dirty}>
-        {busy ? "Đang lưu…" : "Lưu cấu hình"}
-      </button>
+      <div className={styles.actions}>
+        <button type="submit" disabled={busy || !dirty}>
+          {busy ? "Đang lưu…" : "Lưu cấu hình"}
+        </button>
+        <button
+          type="button"
+          className="light"
+          disabled={busy}
+          onClick={() => {
+            if (!dirty || window.confirm("Bỏ thay đổi chưa lưu?")) reload();
+          }}
+        >
+          <RefreshCw /> Tải lại cấu hình
+        </button>
+      </div>
     </form>
   );
 }
-function SettingsPanel() {
+export const SettingsPanel = memo(function SettingsPanel() {
   const settings = useAdminData<Settings>(endpoint + "?op=settings");
-  const recent = useAdminData<Audit[]>(endpoint + "?op=audit");
   return (
-    <>
-      <section className={styles.panel}>
-        <h2>Cấu hình hệ thống</h2>
-        <p>Chỉ cấu hình tính năng, không chứa khóa API hoặc mật khẩu.</p>
-        {!settings.data ? (
-          <FetchState error={settings.error} retry={settings.reload} />
-        ) : (
-          <SettingsEditor
-            key={settings.data.revision}
-            settings={settings.data}
-            reload={settings.reload}
-            savedAudit={recent.reload}
-          />
-        )}
-      </section>
-      <section className={styles.panel}>
-        <h2>Nhật ký quản trị gần đây</h2>
-        {!recent.data ? (
-          <FetchState error={recent.error} retry={recent.reload} />
-        ) : recent.data.length ? (
-          <div className={styles.cards}>
-            {recent.data.map((a) => (
-              <article className={styles.card} key={a.id}>
-                <div>
-                  <h3>
-                    {a.action === "settings"
-                      ? "Đổi cấu hình"
-                      : a.action === "review_user"
-                        ? "Rà soát tài khoản"
-                        : "Rà soát chuyến đi"}
-                  </h3>
-                  <p>
-                    <small>Admin: {a.actorId || "Đã xóa tài khoản"}</small>
-                  </p>
-                  {a.targetId && (
-                    <p>
-                      <small>Đối tượng: {a.targetId}</small>
-                    </p>
-                  )}
-                </div>
-                <small>{formatDate(a.createdAt)}</small>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className={styles.empty}>Chưa có thay đổi quản trị.</p>
-        )}
-      </section>
-    </>
+    <section className={styles.panel}>
+      <h2>Tính năng toàn hệ thống</h2>
+      <p>
+        Dữ liệu đã có vẫn được giữ lại. Quản lý nội dung từng mẫu và phản hồi
+        tại mục tương ứng.
+      </p>
+      {!settings.data ? (
+        <FetchState error={settings.error} retry={settings.reload} />
+      ) : (
+        <SettingsEditor
+          key={settings.data.revision}
+          settings={settings.data}
+          reload={settings.reload}
+        />
+      )}
+    </section>
   );
-}
-
-export function AdminDashboard() {
-  const [tab, setTab] = useState<"overview" | "users" | "trips" | "settings">(
-    "overview",
-  );
-  const tabs = [
-    ["overview", "Tổng quan", Activity],
-    ["users", "Người dùng", Users],
-    ["trips", "Chuyến đi", Briefcase],
-    ["settings", "Cấu hình", Settings2],
-  ] as const;
-  return (
-    <>
-      <div className={styles.heading}>
-        <h1>Quản trị ViVu</h1>
-        <p>Quản lý hệ thống và hỗ trợ cộng đồng ViVu.</p>
-      </div>
-      <div className={styles.tabs} role="group" aria-label="Mục quản trị">
-        {tabs.map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-          >
-            <Icon aria-hidden="true" />
-            {label}
-          </button>
-        ))}
-      </div>
-      <div style={{ marginTop: 16 }}>
-        {tab === "overview" && <OverviewPanel />}
-        {tab === "users" && <ReviewList key="users" kind="users" />}
-        {tab === "trips" && <ReviewList key="trips" kind="trips" />}
-        {tab === "settings" && <SettingsPanel />}
-      </div>
-    </>
-  );
-}
+});

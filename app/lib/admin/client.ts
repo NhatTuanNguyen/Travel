@@ -14,6 +14,10 @@ export class AdminRequestError extends Error {
   }
 }
 
+export const ADMIN_ACCESS_LOST = "vivu:admin-access-lost";
+const reportAccessLost = () =>
+  window.dispatchEvent(new Event(ADMIN_ACCESS_LOST));
+
 const uncertain =
   "Chưa xác nhận được kết quả lưu. Hãy tải lại dữ liệu trước khi thử lại.";
 
@@ -39,8 +43,10 @@ export async function adminFetch<T>(
       "Dịch vụ đăng nhập phản hồi quá lâu. Vui lòng thử lại.",
     );
   });
-  if (error || !session?.access_token)
+  if (error || !session?.access_token) {
+    reportAccessLost();
     throw new AdminRequestError(401, "Cần đăng nhập lại.");
+  }
   const reading = (init.method ?? "GET").toUpperCase() === "GET";
   const headers = new Headers(init.headers);
   headers.set("Authorization", "Bearer " + session.access_token);
@@ -66,6 +72,7 @@ export async function adminFetch<T>(
     );
   });
   if (!res.ok) {
+    if (res.status === 401 || res.status === 403) reportAccessLost();
     throw new AdminRequestError(
       res.status,
       !reading && res.status >= 500
