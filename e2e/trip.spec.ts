@@ -33,11 +33,11 @@ test("two-account real browser trip workflow, authorization and settlement",asyn
   await page.getByRole("searchbox",{name:"Tìm chuyến đi"}).fill("hoi an");
   await expect(page.getByRole("heading",{name:"Chuyến test E2E",exact:true,level:3})).toBeVisible();
   await page.goto(tripUrl+"/itinerary");
-  await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(0);
-  await page.getByRole("button",{name:"Hiển thị bản đồ"}).click();
   await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(1);
   await page.getByRole("button",{name:"Ẩn bản đồ"}).click();
   await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(0);
+  await page.getByRole("button",{name:"Hiển thị bản đồ"}).click();
+  await expect(page.locator('iframe[title="Bản đồ điểm đến"]')).toHaveCount(1);
   await page.getByRole("button",{name:"Thêm hoạt động"}).first().click();
   dialog=page.getByRole("dialog");
   await dialog.getByRole("textbox",{name:"Tên hoạt động"}).fill("Cà phê E2E");
