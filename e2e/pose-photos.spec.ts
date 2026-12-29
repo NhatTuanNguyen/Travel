@@ -39,7 +39,7 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
 
     const gallery = page.getByTestId("pose-photo-gallery");
     const overlay = page.getByTestId("pose-overlay").locator("img");
-    await expect(gallery.getByRole("button")).toHaveCount(8);
+    await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(8);
     await expect(gallery.locator("img")).toHaveCount(8);
     for (const old of ["Biển", "Quán cafe", "Đường phố", "Cặp đôi"])
       await expect(gallery.getByRole("button", { name: old, exact: true })).toHaveCount(0);
@@ -97,10 +97,19 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     await focus.click();
     await expect(gallery).toBeVisible();
 
-    await page.setViewportSize({ width: 320, height: 568 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-    await page.setViewportSize({ width: 844, height: 390 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844);
+    const shutter = page.getByRole("button", { name: "Chụp ảnh" });
+    for (const [width, height] of [[320, 568], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expect.poll(async () => {
+        const box = await shutter.boundingBox();
+        return box ? box.y + box.height : Infinity;
+      }).toBeLessThanOrEqual(height + 1);
+      const box = (await shutter.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
     await page.screenshot({ path: "test-results/pose-photo-gallery-landscape.png" });
     expect(external).toEqual([]);
   } finally {

@@ -79,3 +79,28 @@
 .selection strong {
   color: #f5fafb;
 }
+
+/* Keep the shutter accessible while the taller reference strip and fine
+   controls scroll separately on short phone viewports. */
+@media (max-height: 650px) {
+  .controls:global(.pose-controls) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .controls .advanced {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .controls :global(.pose-shutter-row) {
+    flex: 0 0 auto;
+    border-top: 1px solid #405d65;
+    padding-block: 8px 4px;
+  }
+  .controls :global(.pose-hint) {
+    display: none;
+  }
+}

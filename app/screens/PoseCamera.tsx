@@ -38,6 +38,7 @@ import {
 } from "../lib/pose/album";
 import { db } from "../lib/supabase/browser";
 import styles from "../components/pose/PoseCamera.module.css";
+import photoStyles from "../components/pose/PosePhotoGallery.module.css";
 
 type Captured = {
   id: string;
@@ -448,7 +449,7 @@ export function PoseCamera({
           </span>
         )}
       </PoseStage>
-      <div className="pose-controls">
+      <div className={"pose-controls" + (!capture && !focusActive ? " " + photoStyles.controls : "")}>
         {error && (
           <p role="alert" className="pose-error">
             {error}
@@ -515,7 +516,7 @@ export function PoseCamera({
           </div>
         ) : (
           <>
-            <div className={styles.advanced} hidden={focusActive}>
+            <div className={styles.advanced + " " + photoStyles.advanced} hidden={focusActive}>
               <PosePhotoGallery reference={reference} select={selectPose} upload={(file) => void chooseFile(file)} />
               <div className="pose-opacity">
                 <label htmlFor="pose-opacity">Độ mờ {opacity}%</label>
