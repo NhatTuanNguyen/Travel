@@ -473,6 +473,22 @@ section,
   top: 14px;
   align-self: start;
 }
+.map-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.map-heading svg { color: var(--teal); }
+.map-description { margin: 10px 0 14px; }
+.map-query { font-size: 13px; margin: 10px 0 0; }
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.map-actions button, .map-actions a { min-height: 44px; }
+.map-help { display: block; margin-top: 10px; }
 .map iframe {
   margin-top: 15px;
   width: 100%;

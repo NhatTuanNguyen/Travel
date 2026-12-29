@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   activityLocation,
   activityMapUrl,
+  activityMapTarget,
+  mapEmbedUrl,
   ACTIVITY_PLACE_NAME_MAX,
 } from "../app/lib/activity-location.mjs";
 import { withActivity } from "../app/lib/editTrip.ts";
@@ -68,6 +70,105 @@ test("only explicit HTTPS map hosts and routes open as directions", () => {
     assert.equal(query({ placeName: "Túi Mơ To", place }), "Túi Mơ To, Đà Lạt");
     assert.equal(activityLocation({ place }).place, place);
   }
+});
+
+test("day map uses real activity searches and exact valid explicit coordinates", () => {
+  const venue = activityMapTarget(
+    { placeName: "Túi Mơ To", place: "31 Sào Nam" },
+    tripPlace,
+  );
+  assert.equal(venue.query, "Túi Mơ To, 31 Sào Nam, Đà Lạt");
+  const city = activityMapTarget({ place: "Đà Lạt" });
+  assert.equal(city.query, "Đà Lạt");
+  assert.equal(new URL(city.href).searchParams.get("query"), "Đà Lạt");
+  for (const place of [
+    "11.94, 108.44",
+    "https://maps.google.com/?q=11.94%2C108.44",
+    "https://www.google.com/maps/search/?api=1&query=11.94%2C108.44",
+    "https://maps.apple.com/?ll=11.94,108.44",
+    "https://www.openstreetmap.org/?mlat=11.94&mlon=108.44",
+  ]) {
+    const target = activityMapTarget(
+      { placeName: "Tên quán", place },
+      tripPlace,
+    );
+    assert.equal(target.query, "11.94,108.44", place);
+    const embed = new URL(mapEmbedUrl(target.query));
+    assert.equal(embed.origin, "https://www.openstreetmap.org");
+    assert.equal(embed.searchParams.get("marker"), target.query);
+    const [west, south, east, north] = embed.searchParams
+      .get("bbox")
+      .split(",")
+      .map(Number);
+    assert.ok(west < 108.44 && east > 108.44 && south < 11.94 && north > 11.94);
+  }
+  assert.equal(
+    activityMapTarget(
+      {
+        place: "https://www.google.com/maps/place/Qu%C3%A1n+C%C3%A0+Ph%C3%AA/",
+      },
+      tripPlace,
+    ).query,
+    "Quán Cà Phê",
+  );
+  assert.equal(activityMapTarget({ place: "91,181" }, tripPlace), null);
+  assert.equal(
+    activityMapTarget({ place: "https://maps.google.com/?q=91,181" }, tripPlace)
+      .query,
+    null,
+  );
+  assert.equal(
+    activityMapTarget(
+      { place: "https://www.google.com/maps/@11.94,108.44,12z" },
+      tripPlace,
+    ).query,
+    null,
+  );
+});
+
+test("map embeds use a known city area only without a fake venue marker", () => {
+  const city = new URL(mapEmbedUrl("Đà Lạt", { lat: 11.94, lon: 108.44 }));
+  assert.equal(city.origin, "https://www.openstreetmap.org");
+  assert.equal(city.searchParams.has("marker"), false);
+  const venue = new URL(mapEmbedUrl("Túi Mơ To, Đà Lạt"));
+  assert.equal(venue.origin, "https://www.google.com");
+  assert.equal(venue.searchParams.get("q"), "Túi Mơ To, Đà Lạt");
+  assert.equal(venue.searchParams.get("output"), "embed");
+  assert.equal(new URL(mapEmbedUrl("90,180")).origin, "https://www.google.com");
+});
+
+test("short or opaque provider links remain usable without misleading map preview", () => {
+  const href = "https://maps.app.goo.gl/Test123";
+  assert.deepEqual(activityMapTarget({ place: href }, tripPlace), {
+    href,
+    query: null,
+    approximate: false,
+  });
+  assert.deepEqual(
+    activityMapTarget({ placeName: "Tên quán", place: href }, tripPlace),
+    {
+      href,
+      query: "Tên quán, Đà Lạt",
+      approximate: true,
+    },
+  );
+  assert.equal(
+    activityMapTarget(
+      { place: "https://www.openstreetmap.org/node/123" },
+      tripPlace,
+    ).query,
+    null,
+  );
+  assert.equal(
+    activityMapTarget({ place: "https://example.invalid/foo" }, tripPlace),
+    null,
+  );
+  assert.equal(activityMapTarget({ place: "" }, tripPlace), null);
+  assert.equal(
+    activityMapTarget({ place: "Tên quán" }, "https://example.invalid/foo")
+      .query,
+    "Tên quán",
+  );
 });
 
 test("activity form preserves existing data, accepts and clears optional venue", () => {
