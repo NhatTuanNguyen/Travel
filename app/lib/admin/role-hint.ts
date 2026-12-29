@@ -9,7 +9,12 @@ let hint: Hint | undefined;
 let pending: { accountId: string; promise: Promise<boolean> } | undefined;
 
 export function cachedAdminRole(accountId: string) {
-  return hint?.accountId === accountId && hint.allowed;
+  return hint?.accountId === accountId ? hint.allowed : undefined;
+}
+
+export function denyAdminRole(accountId: string) {
+  hint = { accountId, allowed: false, checkedAt: Date.now() };
+  pending = undefined;
 }
 
 export function clearAdminRole() {

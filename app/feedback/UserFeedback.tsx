@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { TravelLink as Link } from "../components/TravelLink";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Send, RefreshCw, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { FeedbackCard, categoryIcons } from "../lib/feedback/FeedbackCard";
@@ -9,12 +9,11 @@ import {
   MAX_OFFSET, PAGE_SIZE, type FeedbackCategory, type UserFeedbackList,
 } from "../lib/feedback/model";
 import { feedbackFetch, FeedbackRequestError } from "../lib/feedback/client";
-import { db as browserDb } from "../lib/supabase/browser";
 import styles from "../lib/feedback/Feedback.module.css";
+import { FEEDBACK_CHANGED } from "../lib/demo-trip/invalidation";
 
-export function UserFeedback({ configured }: { configured: boolean }) {
+export function UserFeedback({ configured, accountId, visible }: { configured: boolean; accountId: string; visible: boolean }) {
   const [sessionChanged, setSessionChanged] = useState(false);
-  const [accountId, setAccountId] = useState<string | null>(null);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -28,6 +27,8 @@ export function UserFeedback({ configured }: { configured: boolean }) {
   const [reload, setReload] = useState(0);
   const pending = useRef<{ key: string; requestId: string } | null>(null);
   const busy = useRef(false);
+  const lastRead = useRef(0);
+  const reading = useRef(false);
 
   const clearSensitive = useCallback(() => {
     pending.current = null;
@@ -40,35 +41,15 @@ export function UserFeedback({ configured }: { configured: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!configured || !browserDb) return;
-    let observed: string | undefined;
-    let redirected = false;
-    const subscription = browserDb.auth.onAuthStateChange((event, session) => {
-      if (redirected) return;
-      const id = session?.user.id;
-      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !id) ||
-          (observed && id !== observed)) {
-        redirected = true;
-        // Nothing fetched for the previous account should survive a cross-tab
-        // session change. Never call another Auth method in this callback.
-        clearSensitive();
-        if (!id) location.replace("/login?next=%2Ffeedback");
-        else location.reload();
-        return;
-      }
-      if (id && !observed) { observed = id; setAccountId(id); }
-    }).data.subscription;
-    return () => subscription.unsubscribe();
-  }, [configured, clearSensitive]);
-
-  useEffect(() => {
     if (!configured || sessionChanged || !accountId) return;
     let active = true;
+    reading.current = true;
     void feedbackFetch<unknown>(accountId, "?" + new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) }))
       .then((data) => {
         if (!active) return;
         if (!isUserFeedbackList(data)) throw new Error("Dữ liệu góp ý không hợp lệ.");
         setHistory(data);
+        lastRead.current = Date.now();
         setHistoryError("");
       })
       .catch((error: unknown) => {
@@ -76,8 +57,8 @@ export function UserFeedback({ configured }: { configured: boolean }) {
         if (error instanceof FeedbackRequestError && error.status === 401) clearSensitive();
         else setHistoryError(error instanceof Error ? error.message : "Không thể tải góp ý.");
       })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+      .finally(() => { if (active) { reading.current = false; setLoading(false); } });
+    return () => { active = false; reading.current = false; };
   }, [configured, accountId, offset, reload, sessionChanged, clearSensitive]);
 
   const refresh = (nextOffset = offset) => {
@@ -86,6 +67,26 @@ export function UserFeedback({ configured }: { configured: boolean }) {
     setOffset(nextOffset);
     setReload((value) => value + 1);
   };
+  useEffect(() => {
+    const invalidate = () => { setLoading(true); setReload((value) => value + 1); };
+    window.addEventListener(FEEDBACK_CHANGED, invalidate);
+    return () => window.removeEventListener(FEEDBACK_CHANGED, invalidate);
+  }, []);
+  useEffect(() => {
+    if (!configured || !visible || sessionChanged) return;
+    const refreshStale = () => {
+      if (document.visibilityState === "hidden" || busy.current || reading.current ||
+          Date.now() - lastRead.current < 120_000 || !lastRead.current) return;
+      setReload(value => value + 1);
+    };
+    refreshStale();
+    const timer = window.setInterval(refreshStale, 120_000);
+    window.addEventListener("focus", refreshStale);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", refreshStale);
+    };
+  }, [configured, visible, sessionChanged]);
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!accountId || sessionChanged || busy.current || !history?.enabled || loading || historyError) return;

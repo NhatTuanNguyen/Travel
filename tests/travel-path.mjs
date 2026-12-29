@@ -4,6 +4,7 @@ import {
   navigateTravel,
   travelPath,
   validTravelPath,
+  validWorkspacePath,
 } from "../app/lib/travel-path.ts";
 
 test("persistent shell only renders recognized travel routes", () => {
@@ -69,11 +70,13 @@ test("imperative in-shell navigation changes history, not the document", () => {
     assert.equal(navigateTravel("/trips/a/itinerary"), true);
     assert.equal(navigateTravel("/trips/a/itinerary"), true); // no duplicate history entry
     assert.equal(navigateTravel("/trips", true), true);
+    assert.equal(navigateTravel("/admin"), true);
+    assert.equal(navigateTravel("/feedback"), true);
     for (const href of [
       "https://example.invalid/trips",
       "//trips",
       "/login",
-      "/admin",
+      "/admin/unknown",
       "/trips/a/itinerary?unexpected=1",
       "/trips/a/itinerary#hash",
       "/trips/../today",
@@ -88,9 +91,20 @@ test("imperative in-shell navigation changes history, not the document", () => {
       ["scroll", 0],
       ["replace", "/trips"],
       ["scroll", 0],
+      ["push", "/admin"],
+      ["scroll", 0],
+      ["push", "/feedback"],
+      ["scroll", 0],
     ]);
   } finally {
     if (oldWindow === undefined) delete globalThis.window;
     else globalThis.window = oldWindow;
   }
+});
+
+test("shared workspace accepts only canonical admin/feedback sections", () => {
+  for (const p of ["/admin", "/admin/users", "/admin/trips", "/admin/demo-trips", "/admin/feedback", "/admin/settings", "/feedback"])
+    assert.equal(validWorkspacePath(travelPath(p)), true, p);
+  for (const p of ["/admin/unknown", "/admin/users/extra", "/feedback/extra", "/admin%2Fusers", "/login", "/api/admin/session"])
+    assert.equal(validWorkspacePath(travelPath(p)), false, p);
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { invalidateDemo, invalidateFeedback } from "../lib/demo-trip/invalidation";
+
 import { memo, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity,
@@ -550,6 +552,8 @@ function SettingsEditor({
           payload: draft,
         }),
       });
+      if (updated.demoTripsEnabled !== current.demoTripsEnabled) invalidateDemo();
+      if (updated.feedbackEnabled !== current.feedbackEnabled) invalidateFeedback();
       setCurrent(updated);
       setDraft(updated);
       setSaved(true);

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   needFullList,
   travelReadMode,
+  reuseWorkspaceRoute,
   mergeTripSnapshot,
   versionEtag,
   matchesTripEtag,
@@ -75,4 +76,17 @@ test("read-only demo reuses only a fresh, verified same-account private list", (
   assert.equal(travelReadMode({ ...base, root: "settings" }, false), "none");
   assert.equal(travelReadMode(base, true), "snapshot");
   assert.equal(travelReadMode({ ...base, requested: 2 }, true), "list");
+});
+
+test("soft workspace return reuses verified snapshots, direct or stale entry does not", () => {
+  const state = { root: "trips", id: undefined, now: 2000, verifiedAt: 1000, lastFullAt: 1000 };
+  for (const root of ["trips", "demo-trip", "profile", "settings", "admin", "feedback"])
+    assert.equal(reuseWorkspaceRoute({ ...state, root }), true);
+  assert.equal(reuseWorkspaceRoute({ ...state, verifiedAt: 0 }), false);
+  assert.equal(reuseWorkspaceRoute({ ...state, lastFullAt: 0 }), false);
+  assert.equal(reuseWorkspaceRoute({ ...state, now: 121000 }), false);
+  assert.equal(reuseWorkspaceRoute({ ...state, id: "a" }), false);
+  assert.equal(reuseWorkspaceRoute({ ...state, root: "invite" }), false);
+  assert.equal(travelReadMode({ ...base, root: "admin" }, false), "none");
+  assert.equal(travelReadMode({ ...base, root: "feedback" }, false), "none");
 });

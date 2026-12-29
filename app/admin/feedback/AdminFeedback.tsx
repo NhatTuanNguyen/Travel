@@ -1,5 +1,7 @@
 "use client";
 
+import { invalidateFeedback } from "../../lib/demo-trip/invalidation";
+
 import { memo, useEffect, useState, useRef } from "react";
 import { RefreshCw, Search, Save } from "lucide-react";
 import { useAdminRequest } from "../../lib/admin/session";
@@ -234,6 +236,7 @@ function FeedbackPanel() {
                 <StatusEditor
                   item={item}
                   applied={() => {
+                    invalidateFeedback();
                     setNotice("Đã cập nhật trạng thái góp ý.");
                     refresh();
                   }}

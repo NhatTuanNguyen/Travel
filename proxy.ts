@@ -71,7 +71,10 @@ export async function proxy(request: NextRequest) {
     }
     if (data.user && authPage)
       return redirect(safeReturnTo(request.nextUrl.searchParams.get("next")));
-    return finish(NextResponse.next({ request }));
+    // Overwrite the internal entry hint; never trust a client-supplied header.
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-vivu-entry-path", request.nextUrl.pathname);
+    return finish(NextResponse.next({ request: { headers: requestHeaders } }));
   } catch {
     return finish(
       new NextResponse(
