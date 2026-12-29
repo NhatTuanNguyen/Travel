@@ -12,6 +12,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { Dashboard } from "./Dashboard";
+import { TravelLoading, TravelPanelLoading, travelLoadingView } from "./components/TravelLoading";
 import { Sidebar, tabs, labels } from "./components/Sidebar";
 import { loginPath } from "./lib/supabase/auth-flow";
 import { Members } from "./screens/Members";
@@ -23,12 +24,7 @@ import { useTravel } from "./hooks/useTravel";
 
 // The dashboard is the common entry page; keep heavy features out of
 // its initial bundle until the corresponding screen/dialog is opened.
-const PanelLoading = () => (
-  <section className="panel-loading" role="status" aria-busy="true">
-    <span className="loading-indicator" aria-hidden="true" />
-    Đang tải…
-  </section>
-);
+const PanelLoading = TravelPanelLoading;
 const CameraLoading = () => (
   <main className="auth auth-page" role="status" aria-busy="true">
     Đang chuẩn bị camera…
@@ -149,15 +145,7 @@ function TravelView({
   };
   const warning = error && <p role="alert">{error}</p>;
   const pendingPanel = refreshError ? null : <PanelLoading />;
-  if (!ready)
-    return (
-      <main className="auth auth-page" aria-busy="true">
-        <section className="panel-loading" role="status">
-          <span className="loading-indicator" aria-hidden="true" />
-          Đang tải chuyến đi…
-        </section>
-      </main>
-    );
+  if (!ready) return <TravelLoading view={travelLoadingView(root, id)} />;
 
   if (configuration.mode === "invalid" || loadFailed)
     return (
