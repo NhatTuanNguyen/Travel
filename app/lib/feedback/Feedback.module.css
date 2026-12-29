@@ -43,8 +43,27 @@
 }
 .panel h2 { margin: 0 0 8px; font-size: 20px; }
 .panel p { margin-block: 8px 16px; }
-.form { display: grid; gap: 18px; }
-.form label, .filterForm label, .editor label { display: block; margin: 0; }
+/* These are inline page forms, not the legacy floating trip dialog.
+   Let the containing card control width/scrolling, including on small phones. */
+.form,
+.filterForm {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.form label, .filterForm label, .editor label { display: block; min-width: 0; margin: 0; }
+.form input, .form textarea, .filterForm input, .filterForm select, .editor select {
+  min-width: 0;
+  max-width: 100%;
+}
 .form textarea { min-height: 154px; resize: vertical; }
 .counter { display: block; margin-top: 4px; color: var(--gray); font-size: 12px; text-align: right; }
 .form button, .panel button, .editor button, .filterForm button, .pagination button { min-height: 44px; }
@@ -54,12 +73,15 @@
   gap: 8px;
   color: var(--gray);
   font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .privateNote svg { color: var(--teal); margin-top: 2px; }
 .options {
   border: none;
   padding: 0;
   margin: 0;
+  min-width: 0;
 }
 .options legend { font-weight: 600; margin-bottom: 8px; }
 .optionList { display: grid; gap: 8px; }
@@ -85,6 +107,8 @@
   width: 19px;
   height: 19px;
   margin: 0;
+  padding: 0;
+  flex: none;
   accent-color: var(--teal);
 }
 .notice, .error, .success, .empty {
@@ -142,16 +166,21 @@
 }
 .filterForm button { width: 100%; }
 @media(min-width: 720px) {
+  .filterForm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media(min-width: 1080px) {
   .filterForm { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
 }
 .editor {
+  min-width: 0;
+  max-width: 100%;
   margin-top: 13px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
 .editorControls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .editorControls label { flex: 1 1 160px; min-width: 0; }
-.editorControls button { flex: 1 0 auto; padding: 8px 12px; }
+.editorControls button { flex: 1 1 auto; min-width: 0; max-width: 100%; padding: 8px 12px; }
 @media (prefers-reduced-motion: reduce) {
   .page button, .adminPage button { transition: none; }
   .page button:hover, .adminPage button:hover { transform: none; }
