@@ -222,3 +222,13 @@ test("manual member REST creation, owner and version checks, explicit link",asyn
   assert.equal(calls.at(-1).payload.member,guest);
   await rejects(run(outsider,"POST","invites/"+token+"/accept",{member:lan}),400);
 });
+
+test("long itinerary edit emits only the changed activity",()=>{
+  const events = Array.from({ length: 1500 }, (_,i)=>({ ...existingActivity, id:"event-"+i }));
+  const before = {...structuredClone(template),events};
+  const next = {...before,events:events.map(e=>e.id==="event-912"? {...e,name:"Updated location"}:e)};
+  assert.deepEqual(tripMutation(before,next), {
+    method:"PATCH", path:"/api/activities/event-912?tripId="+id,
+    body:next.events[912], version:0,
+  });
+});

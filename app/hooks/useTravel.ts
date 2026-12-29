@@ -14,6 +14,7 @@ import {
   readDemo,
   getTripSnapshot,
   ApiRequestError,
+  DEMO_STORAGE_KEY,
   type InvitePreview,
 } from "../lib/storage";
 import { createRefreshCoordinator } from "../lib/api/refresh";
@@ -128,18 +129,26 @@ export function useTravel(root: string, id: string) {
           });
         if (full) {
           fullStamp = fullRequested;
-          incoming = await api("list");
+          incoming = await api("list", {}, account.id);
         } else {
           const base = tripCache.current;
           const snapshot = await getTripSnapshot(
             id,
             base.find((trip) => trip.id === id),
+            account.id,
           );
           incoming = mergeTripSnapshot(base, id, snapshot);
         }
       }
       const preview =
-        root === "invite" ? await api("preview", { token: id }) : undefined;
+        root === "invite" && tripIdPattern.test(id ?? "")
+          ? await api("preview", { token: id }, account.id).catch((error) => {
+              // An expired/revoked link is not a failure of the trip list.
+              if (error instanceof ApiRequestError && error.status === 404)
+                return undefined;
+              throw error;
+            })
+          : undefined;
       return {
         user: account.id,
         name: profileName(account.user_metadata, account.email),
@@ -269,11 +278,15 @@ export function useTravel(root: string, id: string) {
       db && root === "trips"
         ? setInterval(() => requestRefresh(), 30000)
         : undefined;
+    // Demo mode also needs fresh snapshots when another tab writes.
+    const refreshOnStorage = (event: StorageEvent) => {
+      if (event.key === DEMO_STORAGE_KEY || event.key === null) requestRefresh();
+    };
+    window.addEventListener("focus", refreshOnFocus);
+    document.addEventListener("visibilitychange", refreshOnFocus);
     if (db) {
-      window.addEventListener("focus", refreshOnFocus);
       window.addEventListener("online", refreshOnFocus);
-      document.addEventListener("visibilitychange", refreshOnFocus);
-    }
+    } else window.addEventListener("storage", refreshOnStorage);
     const subscription = db?.auth.onAuthStateChange((event, session) => {
       if (cancelled) return;
       // Never call Supabase methods in the callback. Clear cached business data
@@ -306,6 +319,7 @@ export function useTravel(root: string, id: string) {
       if (debounce) clearTimeout(debounce);
       window.removeEventListener("focus", refreshOnFocus);
       window.removeEventListener("online", refreshOnFocus);
+      window.removeEventListener("storage", refreshOnStorage);
       document.removeEventListener("visibilitychange", refreshOnFocus);
       subscription?.unsubscribe();
       stopChannel();
@@ -333,7 +347,10 @@ export function useTravel(root: string, id: string) {
     setTrips(updated);
   }
   async function save(data: Trip, create = false) {
-    const updated = await persistTrip(tripCache.current, data, create);
+    const ownerAtStart = accountId.current;
+    if (!ownerAtStart || user !== ownerAtStart) throw Error("Tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
+    const updated = await persistTrip(tripCache.current, data, create, ownerAtStart);
+    if (ownerAtStart !== accountId.current) return;
     tripCache.current = updated;
     setTrips(updated);
     if (create) router.push("/trips/" + data.id + "/itinerary");

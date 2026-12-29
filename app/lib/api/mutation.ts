@@ -59,8 +59,12 @@ export function tripMutation(
     ["activities", old.events, next.events],
     ["expenses", old.expenses, next.expenses],
   ] as const) {
+    // Index each collection once: editing a single item in a long trip
+    // should not repeatedly scan every historical activity and expense.
+    const previousById = new Map(previous.map((item) => [item.id, item] as const));
+    const currentIds = new Set(current.map((item) => item.id));
     for (const value of current) {
-      const prior = previous.find((p) => p.id === value.id);
+      const prior = previousById.get(value.id);
       if (!prior)
         push({ method: "POST", path: base + "/" + collection, body: value });
       else if (!eq(prior, value))
@@ -77,7 +81,7 @@ export function tripMutation(
         });
     }
     for (const prior of previous)
-      if (!current.some((p) => p.id === prior.id))
+      if (!currentIds.has(prior.id))
         push({
           method: "DELETE",
           path:

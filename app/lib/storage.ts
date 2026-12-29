@@ -12,7 +12,8 @@ import { parseSavedTrips } from "./local-cache";
 import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
 
-const storage = "vivu-1";
+export const DEMO_STORAGE_KEY = "vivu-1";
+const storage = DEMO_STORAGE_KEY;
 export type InvitePreview = { name: string; host: string; alreadyMember?: boolean; guests?: { id:string; name:string }[] };
 type TravelResults = {
   list: Trip[];
@@ -39,6 +40,7 @@ async function requestApi<T>(
   body?: unknown,
   version?: number,
   cached?: { version: number; value: T },
+  expectedUser?: string,
 ): Promise<T> {
   if (!db) throw Error("Supabase chưa được cấu hình.");
   const {
@@ -62,6 +64,9 @@ async function requestApi<T>(
     throw new ApiRequestError(503, "Không thể kết nối dịch vụ đăng nhập.");
   if (error || !session?.access_token)
     throw new ApiRequestError(401, "Cần đăng nhập lại.");
+  // Never pair an earlier verified account/cache with a new account's token.
+  if (expectedUser !== undefined && session.user.id !== expectedUser)
+    throw new ApiRequestError(401, "Tài khoản đã thay đổi. Vui lòng đăng nhập lại.");
   const reading = method === "GET";
   const { res, result } = await withRequestDeadline(
     async (signal) => {
@@ -115,15 +120,16 @@ async function requestApi<T>(
 export async function api<Op extends TravelOperation>(
   op: Op,
   payload: unknown = {},
+  expectedUser?: string,
 ): Promise<TravelResults[Op]> {
   const p = payload as Record<string, unknown>;
   const trip = "/api/trips/" + encodeURIComponent(String(p.id));
   const invite = "/api/invites/" + encodeURIComponent(String(p.token));
   switch (op) {
     case "list":
-      return requestApi("/api/trips");
+      return requestApi("/api/trips", "GET", undefined, undefined, undefined, expectedUser);
     case "preview":
-      return requestApi(invite);
+      return requestApi(invite, "GET", undefined, undefined, undefined, expectedUser);
     case "join":
       return requestApi(invite + "/accept", "POST", p.member ? { member: p.member } : {});
     case "invite":
@@ -143,6 +149,7 @@ export async function api<Op extends TravelOperation>(
 export async function getTripSnapshot(
   id: string,
   old?: Trip,
+  expectedUser?: string,
 ): Promise<Trip | null> {
   try {
     return await requestApi<Trip>(
@@ -151,6 +158,7 @@ export async function getTripSnapshot(
       undefined,
       undefined,
       old && old.id === id ? { version: old.version, value: old } : undefined,
+      expectedUser,
     );
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) return null;
@@ -193,7 +201,7 @@ export function readDemo(): Trip[] {
   return samples();
 }
 
-export async function persistTrip(trips: Trip[], data: Trip, create = false) {
+export async function persistTrip(trips: Trip[], data: Trip, create = false, expectedUser?: string) {
   if (configuration.mode === "invalid") throw Error(configuration.message);
   if (!validMoneyExposure(data))
     throw Error("Tổng tiền chuyến đi vượt giới hạn số nguyên an toàn.");
@@ -214,6 +222,8 @@ export async function persistTrip(trips: Trip[], data: Trip, create = false) {
       mutation.method,
       mutation.body,
       mutation.version,
+      undefined,
+      expectedUser,
     );
     if (
       !updated ||
