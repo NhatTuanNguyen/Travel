@@ -153,8 +153,8 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     expect((await geometry()).aspect).toBeCloseTo(8, 2);
     await page.getByRole("button", { name: "Reset" }).click();
     await expect.poll(async () => (await geometry()).widthRatio).toBeGreaterThan(10);
-    // Resize the live synthetic camera stream itself, not just the viewport.
-    // The fit follows camera pixels even when the device viewport is unchanged.
+    // Resize the live synthetic camera source independently of the viewport.
+    // The composition remains 3:4 while the available capture pixels change.
     const resizeCamera = async (width: number, height: number) => {
       await page.evaluate(({ width, height }) => {
         const fixture = (window as Window & { poseFixture?: { canvas: HTMLCanvasElement } }).poseFixture!;
@@ -201,6 +201,10 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     async function assertFocusLayout(width: number, height: number) {
       await page.setViewportSize({ width, height });
       await expect.poll(async () => (await stage.boundingBox())?.height ?? 0).toBeGreaterThan(height - 5);
+      await expect.poll(async () => {
+        const b = (await frame.boundingBox())!;
+        return Math.abs(b.width / b.height - (width > height ? 4 / 3 : 3 / 4));
+      }).toBeLessThan(.015);
       const fitted = (await frame.boundingBox())!;
       const bounds = (await stage.boundingBox())!;
       const guide = (await page.getByTestId("pose-grid").boundingBox())!;
