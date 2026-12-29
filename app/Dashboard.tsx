@@ -119,7 +119,7 @@ export function Dashboard({
           <span className="eyebrow">
             <Plane /> Sẵn sàng lên đường
           </span>
-          <h1>
+          <h1 title={who}>
             Xin chào, {who} <span>👋</span>
           </h1>
           <p>Lên kế hoạch, chia chi phí và lưu giữ hành trình cùng bạn bè.</p>
@@ -133,39 +133,40 @@ export function Dashboard({
           <Plus /> Tạo chuyến đi
         </button>
       </header>
-      {live && <DemoTripCard key={user} user={user} />}
       <div className="dashboard-tools">
         <h2>
           Chuyến đi của tôi <small>{trips.length}</small>
         </h2>
-        <div className="dashboard-filters">
-          <div className="search">
-            <Search />
-            <input
-              type="search"
-              aria-label="Tìm chuyến đi"
-              placeholder="Tìm chuyến đi..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
+        {trips.length > 0 && (
+          <div className="dashboard-filters">
+            <div className="search">
+              <Search />
+              <input
+                type="search"
+                aria-label="Tìm chuyến đi"
+                placeholder="Tìm chuyến đi..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <label className="filter">
+              <select
+                aria-label="Lọc chuyến đi"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="all">Tất cả</option>
+                {states.map((s, i) => (
+                  <option key={s} value={i}>
+                    {s}
+                  </option>
+                ))}
+                <option value="saved">Đã lưu</option>
+              </select>
+              <ChevronDown />
+            </label>
           </div>
-          <label className="filter">
-            <select
-              aria-label="Lọc chuyến đi"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            >
-              <option value="all">Tất cả</option>
-              {states.map((s, i) => (
-                <option key={s} value={i}>
-                  {s}
-                </option>
-              ))}
-              <option value="saved">Đã lưu</option>
-            </select>
-            <ChevronDown />
-          </label>
-        </div>
+        )}
       </div>
       {!matches.length && (
         <div className="empty-state dashboard-empty">
@@ -235,7 +236,10 @@ export function Dashboard({
                     <div className="featured-next">
                       <Clock3 />
                       <div>
-                        <small>Hoạt động tiếp theo</small>
+                        <small>
+                          Hoạt động tiếp theo ·{" "}
+                          {next.date === today ? "Hôm nay" : date(next.date)}
+                        </small>
                         <b>
                           {next.time ? next.time + " · " : ""}
                           {next.name}
@@ -291,6 +295,7 @@ export function Dashboard({
           </div>
         );
       })}
+      {live && <DemoTripCard key={user} user={user} />}
     </article>
   );
 }

@@ -70,7 +70,7 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   page,
   context,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000); // Six responsive widths across all user flows.
   await page.setViewportSize({ width: 375, height: 839 });
   await context.grantPermissions(["camera"]);
   await context.route("**/*", (route) =>
@@ -143,6 +143,9 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await audit(page, "04-profile");
   await home(page);
   await audit(page, "00-dashboard-empty");
+  await expect(
+    page.getByRole("searchbox", { name: "Tìm chuyến đi" }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Tạo chuyến đi" }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
@@ -184,7 +187,10 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await expect(page.getByRole("heading", { name: "Lịch trình", exact: true })).toBeVisible();
   await page.unroute("**/api/trips");
   const tripUrl = page.url().replace(/\/itinerary$/, "");
-  await page.getByRole("button", { name: "Thêm hoạt động" }).click();
+  await expect(page.locator(".schedule-day-summary")).toContainText(
+    "0 hoạt động",
+  );
+  await page.getByRole("button", { name: "Lên lịch ngày này" }).click();
   const activity = page.getByRole("dialog");
   await activity
     .getByLabel("Tên hoạt động")
@@ -193,6 +199,10 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await audit(page, "05-activity-sheet");
   await activity.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByText(/23:45 · Ngắm hoàng hôn/)).toBeVisible();
+  await expect(page.locator(".schedule-day-summary")).toContainText(
+    "1 hoạt động",
+  );
+  await expect(page.locator(".activity-time")).toHaveText("23:45");
   await audit(page, "06-itinerary");
   await tab(page, "Hôm nay");
   await expect(page.getByText(/Ngắm hoàng hôn/).first()).toBeVisible();
@@ -283,6 +293,25 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await expect(
     page.getByRole("heading", { name: activeName, exact: true }),
   ).toHaveCount(1);
+  const tripsHeading = page.getByRole("heading", { name: /Chuyến đi của tôi/ });
+  const demo = page.getByRole("region", { name: "Chuyến đi mẫu" });
+  await expect(demo).toBeVisible();
+  await expect(demo.getByLabel("Ngày bắt đầu bản sao")).not.toBeVisible();
+  await demo.getByText("Sao chép nhanh", { exact: true }).click();
+  await expect(demo.getByLabel("Ngày bắt đầu bản sao")).toBeVisible();
+  await demo.getByText("Sao chép nhanh", { exact: true }).click();
+  expect(
+    await tripsHeading.evaluate((heading) => {
+      const sample = document.querySelector(
+        'section[aria-label="Chuyến đi mẫu"]',
+      );
+      return Boolean(
+        sample &&
+        heading.compareDocumentPosition(sample) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
   await audit(page, "15-dashboard-groups");
   await page
     .getByRole("searchbox", { name: "Tìm chuyến đi" })

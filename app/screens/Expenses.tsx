@@ -73,10 +73,11 @@ export function Expenses({
       })
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [category, membersById, query, t.expenses]);
+  const hasFinancialHistory = !!(t.expenses.length || t.payments.length);
   return (
     <div className="expenses-page">
       <Spending trip={t} />
-      {t.members.length > 1 && (
+      {hasFinancialHistory && t.members.length > 1 && (
         <div className="screen-group">
           <h2>Cần thanh toán</h2>
           {!!debts.length && (
@@ -120,94 +121,6 @@ export function Expenses({
                     {busy ? "Đang lưu…" : "Đã chuyển"}
                   </button>
                 )}
-              </section>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="screen-group">
-        <h2>Chi tiêu từng thành viên</h2>
-        <p className={styles.helper}>
-          Số dư sau khi tính các khoản chi và khoản đã chuyển.
-        </p>
-        <div className={"expense-member-summary " + styles.memberSummary}>
-          {finances.map((f) => (
-            <section
-              className={"expense-member-card " + styles.memberCard}
-              key={f.id}
-            >
-              <h3>
-                {person(f.id)}
-                {f.id === user ? " (Bạn)" : ""}
-                {membersById.get(f.id)?.removed ? " (đã rời)" : ""}
-              </h3>
-              <dl>
-                <div className={styles.netRow}>
-                  <dt
-                    className={
-                      f.net < BigInt(0)
-                        ? "expense-net-debt"
-                        : f.net > BigInt(0)
-                          ? "expense-net-credit"
-                          : ""
-                    }
-                  >
-                    {f.net < BigInt(0) ? (
-                      <ArrowUpRight aria-hidden="true" />
-                    ) : f.net > BigInt(0) ? (
-                      <ArrowDownLeft aria-hidden="true" />
-                    ) : (
-                      <CheckCircle2 aria-hidden="true" />
-                    )}
-                    {f.net < BigInt(0)
-                      ? "Cần trả"
-                      : f.net > BigInt(0)
-                        ? "Cần được nhận"
-                        : "Đã cân bằng"}
-                  </dt>
-                  <dd
-                    className={
-                      f.net < BigInt(0)
-                        ? styles.debit
-                        : f.net > BigInt(0)
-                          ? styles.credit
-                          : styles.neutral
-                    }
-                  >
-                    {money(f.net < BigInt(0) ? -f.net : f.net)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Đã trả khoản chi</dt>
-                  <dd>{money(f.paid)}</dd>
-                </div>
-                <div>
-                  <dt>Phần chi của mình</dt>
-                  <dd>{money(f.share)}</dd>
-                </div>
-                <div>
-                  <dt>Đã chuyển</dt>
-                  <dd>{money(f.sent)}</dd>
-                </div>
-                <div>
-                  <dt>Đã nhận</dt>
-                  <dd>{money(f.received)}</dd>
-                </div>
-              </dl>
-            </section>
-          ))}
-        </div>
-      </div>
-      {t.payments.length > 0 && (
-        <div className="screen-group">
-          <h2>Lịch sử thanh toán</h2>
-          <div className="entry-list">
-            {t.payments.map((p, i) => (
-              <section className="debt-row" key={i}>
-                <span>
-                  {person(p.from)} → {person(p.to)}
-                </span>
-                <strong>{money(p.amount)}</strong>
               </section>
             ))}
           </div>
@@ -319,6 +232,96 @@ export function Expenses({
           ))}
         </div>
       </div>
+      {hasFinancialHistory && (
+        <div className="screen-group">
+          <h2>Chi tiêu từng thành viên</h2>
+          <p className={styles.helper}>
+            Số dư sau khi tính các khoản chi và khoản đã chuyển.
+          </p>
+          <div className={"expense-member-summary " + styles.memberSummary}>
+            {finances.map((f) => (
+              <section
+                className={"expense-member-card " + styles.memberCard}
+                key={f.id}
+              >
+                <h3>
+                  {person(f.id)}
+                  {f.id === user ? " (Bạn)" : ""}
+                  {membersById.get(f.id)?.removed ? " (đã rời)" : ""}
+                </h3>
+                <dl>
+                  <div className={styles.netRow}>
+                    <dt
+                      className={
+                        f.net < BigInt(0)
+                          ? "expense-net-debt"
+                          : f.net > BigInt(0)
+                            ? "expense-net-credit"
+                            : ""
+                      }
+                    >
+                      {f.net < BigInt(0) ? (
+                        <ArrowUpRight aria-hidden="true" />
+                      ) : f.net > BigInt(0) ? (
+                        <ArrowDownLeft aria-hidden="true" />
+                      ) : (
+                        <CheckCircle2 aria-hidden="true" />
+                      )}
+                      {f.net < BigInt(0)
+                        ? "Cần trả"
+                        : f.net > BigInt(0)
+                          ? "Cần được nhận"
+                          : "Đã cân bằng"}
+                    </dt>
+                    <dd
+                      className={
+                        f.net < BigInt(0)
+                          ? styles.debit
+                          : f.net > BigInt(0)
+                            ? styles.credit
+                            : styles.neutral
+                      }
+                    >
+                      {money(f.net < BigInt(0) ? -f.net : f.net)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Đã trả khoản chi</dt>
+                    <dd>{money(f.paid)}</dd>
+                  </div>
+                  <div>
+                    <dt>Phần chi của mình</dt>
+                    <dd>{money(f.share)}</dd>
+                  </div>
+                  <div>
+                    <dt>Đã chuyển</dt>
+                    <dd>{money(f.sent)}</dd>
+                  </div>
+                  <div>
+                    <dt>Đã nhận</dt>
+                    <dd>{money(f.received)}</dd>
+                  </div>
+                </dl>
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+      {t.payments.length > 0 && (
+        <div className="screen-group">
+          <h2>Lịch sử thanh toán</h2>
+          <div className="entry-list">
+            {t.payments.map((p, i) => (
+              <section className="debt-row" key={i}>
+                <span>
+                  {person(p.from)} → {person(p.to)}
+                </span>
+                <strong>{money(p.amount)}</strong>
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

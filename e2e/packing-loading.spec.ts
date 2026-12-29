@@ -30,6 +30,9 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   let hangList = false;
   let malformedList = false;
   let loseWriteResponse = false;
+  let loseBeforeCommit = false;
+  let holdWrite = false;
+  let releaseWrite: (() => void) | undefined;
   let releaseList: (() => void) | undefined;
   let writes = 0;
   await page.route(mockOrigin + "/rest/v1/rpc/packing*", async (route) => {
@@ -50,6 +53,12 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
       return route.fulfill({ headers: { "access-control-allow-origin": appOrigin }, json: { unexpected: true } });
     if (body?.p_op && body.p_op !== "list") {
       writes++;
+      if (holdWrite) await new Promise<void>((resolve) => { releaseWrite = resolve; });
+      if (loseBeforeCommit) return route.fulfill({
+        status: 504,
+        headers: { "access-control-allow-origin": appOrigin },
+        json: { code: "fixture_timeout", message: "Lost before commit" },
+      });
       if (loseWriteResponse) {
         // Commit the mutation to the synthetic DB, but simulate losing the response.
         const committed = await route.fetch();
@@ -89,9 +98,21 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   await retry.click();
   await expect(packing.getByText("Thêm mẫu gợi ý hoặc tạo danh sách của riêng bạn.")).toBeVisible();
   await packing.getByLabel("Tên món đồ").fill("Kính râm riêng");
-  await packing.getByRole("button", { name: "Thêm", exact: true }).click();
+  holdWrite = true;
+  try {
+    await packing.getByRole("button", { name: "Thêm", exact: true }).click();
+    await expect.poll(() => Boolean(releaseWrite)).toBe(true);
+    await expect(packing.getByLabel("Tên món đồ")).toBeDisabled();
+    await expect(packing.getByRole("combobox", { name: "Nhóm", exact: true })).toBeDisabled();
+    await expect(packing.getByLabel("Tên món đồ")).toHaveValue("Kính râm riêng");
+  } finally {
+    holdWrite = false;
+    releaseWrite?.();
+  }
   const item = packing.getByRole("checkbox", { name: "Kính râm riêng" });
   await expect(item).toBeVisible();
+  await expect(packing.getByLabel("Tên món đồ")).toBeEnabled();
+  await expect(packing.getByLabel("Tên món đồ")).toHaveValue("");
   // Controlled checkbox commits state only after the RPC resolves.
   await item.click();
   await expect(item).toBeChecked();
@@ -123,4 +144,16 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
   await expect(packing.getByRole("button", { name: "Thêm", exact: true })).toBeEnabled();
   await expect(packing.getByRole("alert")).toHaveCount(0);
   expect(writes).toBe(writesBefore + 1);
+  await expect(packing.getByLabel("Tên món đồ")).toHaveValue("");
+
+  // When nothing was committed, reconciliation must not discard the draft.
+  loseBeforeCommit = true;
+  await packing.getByLabel("Tên món đồ").fill("Bình nước chưa lưu");
+  await packing.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(packing.getByRole("alert")).toContainText("Checklist có thể đã được lưu.");
+  loseBeforeCommit = false;
+  await retry.click();
+  await expect(packing.getByRole("alert")).toHaveCount(0);
+  await expect(packing.getByLabel("Tên món đồ")).toHaveValue("Bình nước chưa lưu");
+  await expect(packing.getByRole("checkbox", { name: "Bình nước chưa lưu" })).toHaveCount(0);
 });

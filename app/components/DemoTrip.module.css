@@ -4,6 +4,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   margin: 0 0 22px;
+  padding: 0;
 }
 .hero {
   overflow-wrap: anywhere;
@@ -258,5 +259,52 @@
   .copy button {
     max-width: none;
     width: 100%;
+  }
+}
+
+/* Dashboard sample is an invitation to explore; copying remains one tap away
+   without showing a second full editor on the home screen. */
+.body > p {
+  margin: 0 0 12px;
+  color: var(--muted-ink);
+  font-size: 13px;
+}
+.viewLink {
+  min-height: 44px;
+}
+.quickCopy {
+  margin-top: 12px;
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+}
+.quickCopy summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 580px) {
+  .hero {
+    padding: 16px;
+  }
+  .hero h2 {
+    font-size: 19px;
+  }
+  .hero p {
+    font-size: 13px;
+    margin-bottom: 9px;
+  }
+  .facts {
+    gap: 5px;
+  }
+  .facts span {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .viewLink {
+    width: 100%;
+    justify-content: center;
   }
 }

@@ -79,15 +79,28 @@ test("manual split validates exact amounts, edits safely, exports details and me
 
   const expensesPath = "/trips/" + trip.id + "/expenses";
   await page.goto(expensesPath);
-  await page.getByRole("button", { name: "Ghi khoản chi" }).click();
+  await expect(page.getByText("Chưa có khoản chi. Ghi khoản chi đầu tiên để bắt đầu.")).toBeVisible();
+  await expect(page.getByText("Đã cân bằng chi phí.", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".expense-member-card")).toHaveCount(0);
+  await page.getByRole("button", { name: "Thêm khoản đầu tiên" }).click();
   let form = page.getByRole("dialog");
   await form.getByLabel("Tên khoản chi").fill("Bữa ăn chia riêng");
   await form.getByLabel("Số tiền (₫)", { exact: true }).fill("1000");
+  await form.getByRole("button", { name: "Bỏ chọn tất cả" }).click();
+  await expect(form.getByText("0/2 đã chọn")).toBeVisible();
+  await expect(form.getByText("Chọn ít nhất một thành viên.")).toBeVisible();
+  await form.getByRole("button", { name: "Chọn tất cả", exact: true }).click();
+  await expect(form.getByText("2/2 đã chọn")).toBeVisible();
   await form.getByRole("radio", { name: "Nhập từng người" }).check();
   await expect(form.getByLabel("Số tiền của Lan (₫)")).toHaveValue("500");
   await expect(form.getByLabel("Số tiền của Minh (₫)")).toHaveValue("500");
   await form.getByLabel("Số tiền của Lan (₫)").fill("100");
   await form.getByLabel("Số tiền của Minh (₫)").fill("800");
+  await form.getByRole("button", { name: "Bỏ chọn tất cả" }).click();
+  await expect(form.getByText("0/2 đã chọn")).toBeVisible();
+  await form.getByRole("button", { name: "Chọn tất cả", exact: true }).click();
+  await expect(form.getByLabel("Số tiền của Lan (₫)")).toHaveValue("100");
+  await expect(form.getByLabel("Số tiền của Minh (₫)")).toHaveValue("800");
   await form.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(form.getByRole("alert")).toContainText(
     "Tổng tiền chia riêng phải bằng",
@@ -110,6 +123,11 @@ test("manual split validates exact amounts, edits safely, exports details and me
   await expect(
     page.getByText("Minh → Lan · 900 ₫", { exact: true }),
   ).toBeVisible();
+  const ledger = page.getByRole("heading", { name: "Lịch sử chi tiêu" });
+  expect(await ledger.evaluate((heading) => {
+    const member = document.querySelector(".expense-member-summary");
+    return Boolean(member && heading.compareDocumentPosition(member) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
   const lan = page
     .locator(".expense-member-card")
     .filter({ hasText: "Lan (Bạn)" });
@@ -137,6 +155,8 @@ test("manual split validates exact amounts, edits safely, exports details and me
       page.getByText("Chi theo danh mục", { exact: true }),
     ).toBeVisible();
     await expect(page.locator(".spending-legend")).toContainText("1.000 ₫");
+    const chart = await page.locator(".spending-chart [aria-hidden=true]").first().boundingBox();
+    expect(chart?.height).toBe(width <= 580 ? 12 : 136);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
