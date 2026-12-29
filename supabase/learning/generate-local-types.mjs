@@ -11,6 +11,7 @@ const require = createRequire(resolve(testRoot, "package.json"));
 const { PGlite } = require("@electric-sql/pglite");
 const db = new PGlite();
 const types = {
+  void: "undefined",
   uuid: "string",
   text: "string",
   boolean: "boolean",
@@ -69,7 +70,7 @@ try {
             from unnest(p.proargtypes::oid[]) with ordinality a(x,i) order by i) as arg_types,
       format_type(p.prorettype,null) as return_type
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where (n.nspname='public' and p.proname in ('travel','packing','trip_membership'))
+    where (n.nspname='public' and p.proname in ('travel','packing','trip_membership','is_vivu_admin','require_vivu_admin','vivu_feature_enabled','vivu_admin'))
       or (n.nspname='vivu' and p.proname in ('is_active_member','is_owner'))
     order by n.nspname,p.proname
   `);
@@ -107,8 +108,8 @@ try {
     }
     lines.push("    };","    Views: Record<never, never>;","    Functions: {");
     for (const f of routines.filter(r=>r.schema_name===schema)) {
-      const args=f.arg_names.map((name,i)=>`${name}: ${typeOf(f.arg_types[i])}`).join("; ");
-      lines.push(`      ${f.function_name}: { Args: { ${args} }; Returns: ${typeOf(f.return_type)} };`);
+      const args=(f.arg_names??[]).map((name,i)=>`${name}: ${typeOf(f.arg_types[i])}`).join("; ");
+      lines.push(`      ${f.function_name}: { Args: ${args ? "{ " + args + " }" : "Record<PropertyKey, never>"}; Returns: ${typeOf(f.return_type)} };`);
     }
     lines.push("    };","    Enums: Record<never, never>;","    CompositeTypes: Record<never, never>;","  };");
   }

@@ -89,6 +89,8 @@ export const config = {
     "/invite/:path*",
     "/profile",
     "/settings",
+    "/feedback",
+    "/admin/:path*",
     "/login",
     "/verify-otp",
     "/reset-password",

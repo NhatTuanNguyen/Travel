@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, LogOut, Settings, UserRound, Wifi } from "lucide-react";
+import { ChevronDown, LogOut, Settings, ShieldCheck, UserRound, Wifi } from "lucide-react";
 import { TravelLink as Link } from "./TravelLink";
 import { Face } from "./TripVisuals";
 
@@ -18,8 +18,21 @@ export function AccountMenu({
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const canUseAccount = Boolean(logout);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  // This is only a visibility hint. The server page, API and database enforce
+  // authorization independently. Do not delay the normal app on this lookup.
+  useEffect(() => {
+    if (!open || !canUseAccount) return;
+    let active = true;
+    void import("../lib/admin/client")
+      .then(({ adminFetch }) => adminFetch<{ isAdmin: boolean }>("/api/admin/session"))
+      .then((result) => { if (active) setIsAdmin(result.isAdmin === true); })
+      .catch(() => { if (active) setIsAdmin(false); });
+    return () => { active = false; };
+  }, [open, canUseAccount]);
   // A disclosure rather than an ARIA menu: links retain their native keyboard
   // behavior, and Tab moves through the actions without a custom focus trap.
   useEffect(() => {
@@ -63,7 +76,10 @@ export function AccountMenu({
         aria-label="Tài khoản"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setIsAdmin(false);
+          setOpen((value) => !value);
+        }}
       >
         {face}
         <span className="account-trigger-name">
@@ -101,6 +117,11 @@ export function AccountMenu({
           >
             <Settings /> Cài đặt
           </Link>
+          {logout && isAdmin && (
+            <Link className="account-menu-item" href="/admin" onClick={close}>
+              <ShieldCheck /> Quản trị
+            </Link>
+          )}
           {syncLabel && (
             <div className="account-sync">
               <Wifi size={14} />

@@ -2,7 +2,7 @@
 // slashes, credentials, query parameters or arbitrary callback destinations.
 export function safeReturnTo(input?: string | null): string {
   if (typeof input !== "string" || input.length > 250) return "/trips";
-  if (/^\/(?:trips(?:\/[A-Za-z0-9_-]+(?:\/(?:today|itinerary|expenses|members|album|pose|checklist|summary))?)?|invite\/[A-Za-z0-9_-]+|profile|settings)$/.test(input))
+  if (/^\/(?:trips(?:\/[A-Za-z0-9_-]+(?:\/(?:today|itinerary|expenses|members|album|pose|checklist|summary))?)?|invite\/[A-Za-z0-9_-]+|profile|settings|feedback|admin(?:\/(?:feedback|demo-trips))?)$/.test(input))
     return input;
   return "/trips";
 }

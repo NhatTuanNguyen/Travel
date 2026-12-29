@@ -233,6 +233,7 @@ function TravelView({
           trips={ordered}
           trip={selectedTrip}
           who={who}
+          accountId={user}
           avatar={avatar}
           tab={tab}
           root={root}
