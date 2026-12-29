@@ -57,7 +57,7 @@ export function Members({
               const name = guestName.trim();
               if (!name) return;
               void run(async () => {
-                if (db) await addGuestMembers(t, [name]);
+                if (db) await addGuestMembers(t, [name], user);
                 else
                   await save({
                     ...t,
@@ -117,7 +117,8 @@ export function Members({
                   onClick={() =>
                     confirm("Gỡ " + m.name + " và thu hồi link mời?") &&
                     run(async () => {
-                      if (db) await api("remove", { id: t.id, member: m.id });
+                      if (db)
+                        await api("remove", { id: t.id, member: m.id }, user);
                       else
                         await save({
                           ...t,
@@ -166,7 +167,7 @@ export function Members({
                 )
                   return;
                 void run(async () => {
-                  await deleteTrip(t);
+                  await deleteTrip(t, user);
                   forgetTrip(t.id);
                   router.replace("/trips");
                   router.refresh();
@@ -187,7 +188,7 @@ export function Members({
                 )
                   return;
                 void run(async () => {
-                  await leaveTrip(t);
+                  await leaveTrip(t, user);
                   forgetTrip(t.id);
                   router.replace("/trips");
                   router.refresh();

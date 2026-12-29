@@ -49,6 +49,15 @@ export function TravelDialog({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
+    const shell = formRef.current?.closest(
+      ".travel-dialog-overlay",
+    )?.previousElementSibling;
+    const background =
+      shell instanceof HTMLElement && shell.classList.contains("shell")
+        ? shell
+        : null;
+    const wasInert = background?.inert;
+    if (background) background.inert = true;
     const frame = requestAnimationFrame(() => {
       const form = formRef.current;
       // Avoid opening the software keyboard immediately on phones. Desktop
@@ -63,9 +72,13 @@ export function TravelDialog({
     return () => {
       cancelAnimationFrame(frame);
       document.body.style.overflow = previousOverflow;
+      if (background) background.inert = wasInert ?? false;
       if (previous?.isConnected) previous.focus();
     };
   }, []);
+  useEffect(() => {
+    if (busy) formRef.current?.focus({ preventScroll: true });
+  }, [busy]);
   const { kind, item } = dialog;
   const modal = titles[kind];
   const isActivity = kind === "editActivity" || kind === "addActivity";
@@ -79,6 +92,7 @@ export function TravelDialog({
   const name = activity?.name ?? expense?.name ?? trip?.name;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = new FormData(event.currentTarget);
     void run(async () => {
       if (kind === "invite") return;
@@ -108,19 +122,31 @@ export function TravelDialog({
     <div
       className="overlay travel-dialog-overlay"
       onKeyDown={(e) => {
-        if (e.key === "Escape") close();
+        if (e.key === "Escape" && !busy) close();
         if (e.key === "Tab") {
           const items = [
             ...(formRef.current?.querySelectorAll<HTMLElement>(
               'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]',
             ) ?? []),
-          ].filter((el) => el.getClientRects().length > 0);
+          ].filter(
+            (el) => !el.matches(":disabled") && el.getClientRects().length > 0,
+          );
           const first = items[0],
             last = items[items.length - 1];
-          if (e.shiftKey && document.activeElement === first) {
+          const within = items.includes(document.activeElement as HTMLElement);
+          if (!items.length) {
+            e.preventDefault();
+            formRef.current?.focus();
+          } else if (
+            e.shiftKey &&
+            (!within || document.activeElement === first)
+          ) {
             e.preventDefault();
             last?.focus();
-          } else if (!e.shiftKey && document.activeElement === last) {
+          } else if (
+            !e.shiftKey &&
+            (!within || document.activeElement === last)
+          ) {
             e.preventDefault();
             first?.focus();
           }
@@ -133,6 +159,8 @@ export function TravelDialog({
         role="dialog"
         aria-modal="true"
         aria-label={modal}
+        aria-busy={busy}
+        tabIndex={-1}
         onSubmit={submit}
       >
         <div className="dialog-header">
@@ -141,6 +169,7 @@ export function TravelDialog({
             type="button"
             className="light"
             aria-label="Đóng"
+            disabled={busy}
             onClick={() => close()}
           >
             <X />
@@ -148,35 +177,43 @@ export function TravelDialog({
         </div>
 
         {kind === "invite" ? (
-          <InviteFields id={trip.id} run={run} close={close} />
+          <fieldset className="dialog-fields" disabled={busy}>
+            <InviteFields id={trip.id} user={user} run={run} close={close} />
+          </fieldset>
         ) : (
           <>
-            <label>
-              Tên{" "}
-              {isExpense ? "khoản chi" : isActivity ? "hoạt động" : "chuyến đi"}
-              <input
-                required
-                name="name"
-                maxLength={90}
-                defaultValue={item || kind === "settings" ? name : ""}
-              />
-            </label>
-            {isActivity ? (
-              <ActivityFields
-                trip={trip}
-                current={current}
-                activity={activity}
-              />
-            ) : isExpense ? (
-              <ExpenseFields
-                trip={trip}
-                today={today}
-                expense={expense}
-                user={user}
-              />
-            ) : (
-              <TripFields trip={trip} today={today} />
-            )}
+            <fieldset className="dialog-fields" disabled={busy}>
+              <label>
+                Tên{" "}
+                {isExpense
+                  ? "khoản chi"
+                  : isActivity
+                    ? "hoạt động"
+                    : "chuyến đi"}
+                <input
+                  required
+                  name="name"
+                  maxLength={90}
+                  defaultValue={item || kind === "settings" ? name : ""}
+                />
+              </label>
+              {isActivity ? (
+                <ActivityFields
+                  trip={trip}
+                  current={current}
+                  activity={activity}
+                />
+              ) : isExpense ? (
+                <ExpenseFields
+                  trip={trip}
+                  today={today}
+                  expense={expense}
+                  user={user}
+                />
+              ) : (
+                <TripFields trip={trip} today={today} />
+              )}
+            </fieldset>
             {warning}
             <div className="dialog-footer">
               <button disabled={busy}>{busy ? "Đang lưu…" : "Lưu"}</button>

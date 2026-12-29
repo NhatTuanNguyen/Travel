@@ -144,11 +144,45 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   await home(page);
   await audit(page, "00-dashboard-empty");
   await page.getByRole("button", { name: "Tạo chuyến đi" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await expect(page.locator(".shell")).toHaveAttribute("inert", "");
+  await sheet.locator(".dialog-header h3").focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(sheet.getByRole("button", { name: "Lưu", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(sheet.getByRole("button", { name: "Đóng", exact: true })).toBeFocused();
   await audit(page, "00-create-trip-sheet");
   await page.getByRole("button", { name: "Đóng", exact: true }).click();
+  await expect(page.locator(".shell")).not.toHaveAttribute("inert", "");
   const activeName = "Đà Lạt - Chuyến đi mùa đông cùng những người bạn thân";
-  await createTrip(page, activeName);
+  // Hold the actual create request so controls can be checked mid-mutation.
+  let releaseCreate: (() => void) | undefined;
+  await page.route("**/api/trips", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise<void>((resolve) => { releaseCreate = resolve; });
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Tạo chuyến đi" }).click();
+  const create = page.getByRole("dialog");
+  await create.getByLabel("Tên chuyến đi").fill(activeName);
+  await create.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
+  await create.getByLabel("Ngân sách (₫)").fill("5000000");
+  try {
+    await create.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect.poll(() => Boolean(releaseCreate)).toBe(true);
+    await expect(create.getByLabel("Tên chuyến đi")).toBeDisabled();
+    await expect(create.getByRole("button", { name: "Đóng", exact: true })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(create).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(create).toBeFocused();
+  } finally {
+    releaseCreate?.();
+  }
+  await expect(page.getByRole("heading", { name: "Lịch trình", exact: true })).toBeVisible();
+  await page.unroute("**/api/trips");
   const tripUrl = page.url().replace(/\/itinerary$/, "");
   await page.getByRole("button", { name: "Thêm hoạt động" }).click();
   const activity = page.getByRole("dialog");
