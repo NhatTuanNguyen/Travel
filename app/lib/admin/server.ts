@@ -58,11 +58,12 @@ type AdminContext = {
 };
 
 // No role claim, local storage or user_metadata authorization. Bearer tokens
-// must be verified at Auth, then the current database role checked. Every
-// privileged SQL RPC independently repeats this check to cover revocation.
+// must be verified at Auth. Explicit admin RPC handlers enforce the current
+// database role inside the same SQL call; the session endpoint checks it here.
 export async function withAdminApi(
   request: Request,
   handler: (context: AdminContext) => Promise<Response>,
+  roleCheckedByRpc = false,
 ) {
   const config = readSupabaseConfig();
   if (config.mode !== "live")
@@ -84,12 +85,14 @@ export async function withAdminApi(
       );
     if (error || !data.user)
       return adminJson({ error: "Phiên đăng nhập không hợp lệ." }, 401);
-    const role = await db
-      .rpc("is_vivu_admin", {})
-      .abortSignal(AbortSignal.timeout(SERVER_AUTH_DEADLINE_MS));
-    if (role.error) throw adminRpcError(role.error, role.status);
-    if (role.data !== true)
-      return adminJson({ error: "Bạn không có quyền quản trị." }, 403);
+    if (!roleCheckedByRpc) {
+      const role = await db
+        .rpc("is_vivu_admin", {})
+        .abortSignal(AbortSignal.timeout(SERVER_AUTH_DEADLINE_MS));
+      if (role.error) throw adminRpcError(role.error, role.status);
+      if (role.data !== true)
+        return adminJson({ error: "Bạn không có quyền quản trị." }, 403);
+    }
     return await handler({ db, user: data.user });
   } catch (error) {
     return error instanceof AdminApiError

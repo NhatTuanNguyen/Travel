@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { equalShares } from "../../lib/expense-split.mjs";
 import { adminFetch, AdminRequestError } from "../../lib/admin/client";
@@ -75,7 +75,7 @@ function newId() {
   return crypto.randomUUID();
 }
 
-export default function AdminDemoTrips() {
+function AdminDemoTrips() {
   const [record, setRecord] = useState<DemoTemplateRecord | null>(null);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
@@ -148,7 +148,6 @@ export default function AdminDemoTrips() {
   if (!record)
     return (
       <section className={styles.editorHeading}>
-        <h1>Chuyến đi mẫu</h1>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -179,7 +178,6 @@ export default function AdminDemoTrips() {
       }}
     >
       <section className={styles.editorHeading}>
-        <h1>Chuyến đi mẫu</h1>
         <p>
           Mẫu Đà Lạt dành cho 6 thành viên và 4 ngày. Chỉ sử dụng dữ liệu giả
           lập; tuyệt đối không nhập thông tin riêng tư hoặc giao dịch thật.
@@ -197,8 +195,8 @@ export default function AdminDemoTrips() {
           Hiển thị mẫu cho người dùng
         </label>
         <p>
-          Trạng thái hiển thị còn phụ thuộc vào cấu hình hệ thống. Thay đổi chỉ
-          áp dụng cho bản sao tạo sau khi lưu.
+          Chỉ áp dụng cho mẫu Đà Lạt. Công tắc toàn hệ thống nằm ở Cấu hình. Bản
+          sao đã tạo không thay đổi.
         </p>
       </section>
       {typeof record.copies === "number" && (
@@ -649,3 +647,5 @@ export default function AdminDemoTrips() {
     </form>
   );
 }
+
+export default memo(AdminDemoTrips);

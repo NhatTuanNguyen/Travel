@@ -53,7 +53,8 @@ try {
       "insert into auth.users(id,email,raw_user_meta_data,encrypted_password) values($1,$2,$3::jsonb,'SYNTHETIC-SECRET-HASH')",
       [id, email, JSON.stringify({ display_name: name, ...meta })],
     );
-  for (const file of await listMigrationFiles())
+  const files = await listMigrationFiles();
+  for (const file of files.filter(file => Number(file.slice(0,3)) <= 16))
     await db.exec(
       await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"),
     );
@@ -185,6 +186,24 @@ try {
   );
   await denied(rpc("settings_update", settings), "40001");
   assert.equal((await rpc("audit")).length, 3);
+  // Upgrade an existing installation with old history. Retiring the feature
+  // preserves every historical record, removes the RPC, and stops new writes.
+  await db.exec("reset role");
+  const oldAudit = (await db.query("select * from vivu.admin_audit order by id")).rows;
+  for (const file of files.filter(file => Number(file.slice(0,3)) > 16))
+    await db.exec(await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"));
+  await become(admin);
+  await denied(rpc("audit"), "22023");
+  await denied(db.query("select * from vivu.admin_audit"), "42501");
+  const retainedSettings = await rpc("settings");
+  assert.equal(retainedSettings.feedbackEnabled, false);
+  assert.equal(retainedSettings.revision, 1);
+  const recheck = await rpc("review_user", {...review, revision: 1});
+  assert.equal(recheck.revision, 2);
+  assert.equal((await rpc("settings_update", retainedSettings)).revision, 2);
+  await db.exec("reset role");
+  assert.deepEqual((await db.query("select * from vivu.admin_audit order by id")).rows, oldAudit);
+
   await become(user);
   assert.equal(await flag("feedback_enabled"), false);
   assert.equal(await flag("demo_trips_enabled"), false);
@@ -203,7 +222,7 @@ try {
     "42501",
   );
   console.log(
-    "Admin foundation: grant/revoke, role spoofing, RLS, private data, aggregate stats, review concurrency, flags and audit passed",
+    "Admin foundation: grant/revoke, role spoofing, RLS, private data, aggregate stats, review concurrency, flags and audit retirement passed",
   );
 } finally {
   await db.close();
