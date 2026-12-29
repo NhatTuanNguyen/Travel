@@ -87,9 +87,7 @@ export function Weather({ place }: { place: string }) {
   const current =
     view?.key === key && view.attempt === attempt ? view : undefined;
   const reading =
-    (current?.reading && isFreshWeather(current.reading, Date.now())
-      ? current.reading
-      : undefined) ?? (!current?.error ? weather.cached(key) : undefined);
+    current?.reading ?? (!current?.error ? weather.cached(key) : undefined);
   if (reading) {
     const time = new Intl.DateTimeFormat("vi-VN", {
       hour: "2-digit",
