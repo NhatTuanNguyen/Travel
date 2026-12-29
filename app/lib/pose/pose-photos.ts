@@ -1,41 +1,50 @@
-// These are actual, locally hosted photographs, not AI-generated artwork.
-// The source and license are exposed next to the gallery and in repository docs.
-const ccBy = { label: "CC BY 2.0", url: "https://creativecommons.org/licenses/by/2.0/" };
+// Real photographs selected for Korean-inspired travel composition.
+// Each photo has an individual source and a verified reuse license.
 const cc0 = { label: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
+const pexels = { label: "Pexels License", url: "https://www.pexels.com/license/" };
 
 function photo(id: string, name: string, alt: string, title: string, author: string,
-  license: typeof ccBy, cropped = false) {
+  license: typeof cc0, source?: string) {
   return {
-    id, name, alt, title, author, license, cropped,
+    id, name, alt, title, author, license, cropped: true,
     src: "/poses/photos/" + id + ".webp",
     thumb: "/poses/photos/" + id + "-thumb.webp",
-    source: "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(title.replaceAll(" ", "_")),
+    source: source ?? "https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(title.replaceAll(" ", "_")),
   };
 }
 
 export const posePhotos = [
-  photo("cafe-breakfast", "Bữa sáng ở cafe", "Ngồi bên bàn, nhìn xuống và mỉm cười khi cầm bánh",
-    "Enjoying breakfast at a cafe with a croissant and coffee while smiling.jpg", "Nenad Stojković (Shixart1985)", ccBy),
-  photo("cafe-window", "Nhìn qua cửa sổ", "Ngồi bên cửa sổ, tay cầm tách cà phê, nhìn nghiêng",
-    "Man in suit drinks coffee while sitting by window in a modern cafe.jpg", "Nenad Stojković (Shixart1985)", ccBy),
+  photo("quiet-cafe", "Cafe nhẹ nhàng", "Ngồi nghiêng, chân bắt chéo, cầm tách cà phê và nhìn ra cửa sổ",
+    "Slender Asian female having cup of coffee in quiet cafe", "Ketut Subiyanto", pexels,
+    "https://www.pexels.com/photo/slender-asian-female-having-cup-of-coffee-in-quiet-cafe-4350287/"),
+  photo("window-seoul", "Bên cửa sổ Seoul", "Ngồi trên bệ cửa sổ, co nhẹ chân và nhìn ra thành phố",
+    "Looking Out A Window (Unsplash).jpg", "Alexandre Chambon", cc0),
   photo("sea-gaze", "Ngắm biển", "Đứng quay lưng, nhìn ra phía biển",
     "Woman looking off into the sea (Unsplash).jpg", "Suhyeon Choi", cc0),
-  photo("beach-camera", "Dạo bờ biển", "Đứng ở bờ biển, hai tay đưa máy ảnh lên ngang mặt",
-    "Jordan Bauer 2017-06-01 (Unsplash).jpg", "Jordan Bauer", cc0),
-  photo("street-style", "Đứng thư thái", "Đứng hơi nghiêng người, hai tay trong túi áo",
-    "Street portrait (Unsplash).jpg", "Clem Onojeghuo", cc0),
-  photo("street-seat", "Ngồi tựa tường", "Ngồi sát tường, một chân duỗi về trước, chống nhẹ tay lên mặt",
-    "Woman sitting on curb (Unsplash).jpg", "Aricka Lewis", cc0, true),
-  photo("field-smile", "Cười giữa thiên nhiên", "Đứng giữa cánh đồng, nghiêng đầu, hai tay đặt phía trước",
-    "Woman in a field (Unsplash).jpg", "Brooke Cagle", cc0),
-  photo("street-steps", "Ngồi bậc thang", "Ngồi trên bậc thang, hai chân tách nhẹ, hai tay đặt trên đùi",
-    "Man smiling on steps (Unsplash).jpg", "Brooke Cagle", cc0, true),
+  photo("sea-friends", "Bạn bè bên biển", "Ba người đứng cạnh nhau, quay lưng nhìn biển",
+    "Korea (Unsplash G9XMLUAjETM).jpg", "Suhyeon Choi", cc0),
+  photo("beach-sitting", "Ngồi bên bờ biển", "Ngồi trên cát, chân duỗi thư thái và nhìn ra biển",
+    "Woman Sitting on a Sunny Beach", "Aibek Skakov", pexels,
+    "https://www.pexels.com/photo/woman-sitting-on-a-sunny-beach-17061732/"),
+  photo("seoul-street", "Dạo phố Seoul", "Đứng cạnh trụ thấp, một tay đặt lên trụ, nhìn nghiêng",
+    "Stylish Woman Posing on a Vibrant Street in Seoul", "거열 박", pexels,
+    "https://www.pexels.com/photo/stylish-woman-posing-on-a-vibrant-street-in-seoul-34586558/"),
+  photo("seoul-design", "Dáng đứng tối giản", "Đứng trước tường kiến trúc, tay cầm túi, nhìn về máy ảnh",
+    "Woman in fashionable dress (Unsplash).jpg", "Tycho Atsma", cc0),
+  photo("seoul-stream", "Dạo bên suối Seoul", "Đứng trên phiến đá, một tay trong túi áo, hướng mắt sang bên",
+    "Man Posing on Stone Steps by Seoul Waterway", "Theodore Nguyen", pexels,
+    "https://www.pexels.com/photo/man-posing-on-stone-steps-by-seoul-waterway-31925302/"),
+  photo("seoul-rooftop", "Ngồi trên sân thượng", "Ngồi xổm, một tay chạm cằm và nhìn sang bên",
+    "Man in Black Jacket Posing at the Roof Top", "Joon Tae Kim", pexels,
+    "https://www.pexels.com/photo/man-in-black-jacket-posing-at-the-roof-top-8460449/"),
+  photo("hanok-walk", "Dạo phố Hanok", "Quay lưng, bước nhẹ qua con phố nhà truyền thống",
+    "Woman Wearing Traditional Clothes in Korea", "Ying Qi Chai", pexels,
+    "https://www.pexels.com/photo/woman-wearing-traditional-clothes-in-korea-5168604/"),
 ] as const;
 
-// Keep the existing destination recommendation helpful without exposing
-// category buttons. The selected result is always one actual photograph.
+// Preserve destination hints without returning obsolete SVGs or remote images.
 export function initialPosePhoto(legacyRecommendation: string) {
-  const id = legacyRecommendation === "/poses/cafe.svg" ? "cafe-breakfast"
-    : legacyRecommendation === "/poses/beach.svg" ? "sea-gaze" : "street-style";
+  const id = legacyRecommendation === "/poses/cafe.svg" ? "quiet-cafe"
+    : legacyRecommendation === "/poses/beach.svg" ? "sea-gaze" : "seoul-street";
   return posePhotos.find((p) => p.id === id)!.src;
 }

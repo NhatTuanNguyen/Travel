@@ -238,15 +238,16 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 
 ### B. Chọn và điều chỉnh dáng
-- Vuốt hàng **Mẫu ảnh có sẵn** và chạm vào ảnh thật để tham khảo cách tạo dáng, hoặc chọn **Ảnh từ máy** để lấy ảnh trên điện thoại. [Nguồn ảnh](pose-photo-credits.md). Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
+- Vuốt hàng **Mẫu ảnh phong cách Hàn** và chạm vào ảnh thật (khung ảnh iPhone 3:4 hoặc 4:3) để tham khảo cách tạo dáng, hoặc chọn **Ảnh từ máy** để lấy ảnh trên điện thoại. [Nguồn ảnh](pose-photo-credits.md). Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
+- Lớp phủ tự phủ kín khung hình camera theo tỷ lệ thực tế nhưng không kéo giãn. Khi muốn thấy toàn bộ ảnh mẫu, thu nhỏ bằng nút hoặc nhéo hai ngón; kéo để căn lại.
 - **Độ mờ:** kéo từ 10% đến 90%, mặc định 40%.
 - Dùng **1 ngón** để kéo vị trí lớp phủ, **2 ngón** để phóng to/thu nhỏ và xoay.
 - Các nút có biểu tượng: khóa/mở khóa thao tác, lật ngang, ẩn/hiện, thu nhỏ, phóng to, xoay 15°. Nút **Reset** đưa transform về mặc định và mở khóa.
 - Khóa dáng khi đã căn vừa để tránh chạm nhầm. Có thể dùng nút nếu thao tác pinch khó.
 
-![Camera Pose Overlay với thư viện ảnh thật, ảnh bữa sáng ở cafe đang được chọn, nút tải ảnh riêng và thanh độ mờ 40%](user-guide-images/24-pose-photo-gallery.webp)
+![Giao diện Pose Overlay phiên bản trước với ảnh bữa sáng ở cafe, nút tải ảnh riêng và thanh độ mờ 40%](user-guide-images/24-pose-photo-gallery.webp)
 
-*Hình 24. Giao diện ảnh mẫu thật trên màn hình 390 × 844px; vuốt danh sách để xem thêm, chọn Nguồn ảnh để xem tác giả/giấy phép. Nền xanh là camera giả lập trong kiểm thử, không phải lỗi màu. Ảnh bữa sáng: Nenad Stojković (Shixart1985), CC BY 2.0; [đầy đủ nguồn và giấy phép ảnh xuất hiện trong hình](pose-photo-credits.md).*
+*Hình 24. Minh họa giao diện phiên bản trước (390 × 844px); bộ mẫu ảnh mới đã đổi sang phong cách Hàn Quốc. Nền xanh là camera giả lập trong kiểm thử. Ảnh bữa sáng: Nenad Stojković (Shixart1985), CC BY 2.0; [nguồn và giấy phép ảnh trong hình](https://github.com/NhatTuanNguyen/Travel/blob/7e57f71efbd71ed49276ad7d1a8ad221d4d2fa23/docs/pose-photo-credits.md).*
 
 **Chế độ tập trung và lưới căn ảnh**
 - Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.
