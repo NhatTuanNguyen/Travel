@@ -1,10 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { posePhotos, initialPosePhoto } from "../app/lib/pose/pose-photos.ts";
 
 test("all real-reference images are optimized local WebPs with traceable licenses", async () => {
-  assert.equal(posePhotos.length, 10);
+  assert.equal(posePhotos.length, 8);
+  assert.equal(posePhotos.filter((p) => p.subjects === 1).length, 6);
+  assert.equal(posePhotos.filter((p) => p.subjects === 2).length, 2);
+  assert.deepEqual((await readdir(new URL("../public/poses/photos/", import.meta.url))).sort(),
+    posePhotos.flatMap((p) => [p.src, p.thumb].map((path) => path.split("/").at(-1))).sort());
   assert.equal(new Set(posePhotos.map((p) => p.id)).size, posePhotos.length);
   let thumbnailBytes = 0;
   let portrait = 0, landscape = 0;
