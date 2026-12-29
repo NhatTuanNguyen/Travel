@@ -167,6 +167,24 @@ test("admin pages and RPCs require current role, manage metadata and preserve pr
     await expect(search).toHaveValue("lan@example.invalid");
     await expect(p.getByText("Ghi chú: Kiểm tra hỗ trợ")).toBeVisible();
     expect(recorded.length).toBe(beforeReturn);
+
+    // An edit based on a stale revision must not let admins blindly repeat
+    // the same request or overwrite a concurrent review.
+    const conflictPath = "**/api/admin/manage";
+    await p.route(conflictPath, async route => {
+      if (route.request().method() !== "PATCH") return route.continue();
+      await route.fulfill({ status: 409, json: { error: "Rà soát đã được cập nhật ở nơi khác." } });
+    });
+    await p.getByRole("button", { name: "Rà soát Lan" }).click();
+    await p.getByLabel("Ghi chú nội bộ (không nhập thông tin nhạy cảm)").fill("Biểu mẫu stale");
+    await p.getByRole("button", { name: "Lưu rà soát" }).click();
+    await expect(p.getByText("Rà soát đã được cập nhật ở nơi khác.")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Lưu rà soát" })).toBeDisabled();
+    await p.unroute(conflictPath);
+    p.once("dialog", dialog => dialog.accept());
+    await p.getByRole("button", { name: "Tải lại danh sách" }).click();
+    await expect(p.getByText("Ghi chú: Kiểm tra hỗ trợ")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Lưu rà soát" })).toHaveCount(0);
     await p.getByRole("link", { name: "Chuyến đi", exact: true }).click();
     await p
       .getByRole("textbox", { name: "Tìm kiếm" })

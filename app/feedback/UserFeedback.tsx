@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Send, RefreshCw, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { FeedbackCard, categoryIcons } from "../lib/feedback/FeedbackCard";
 import {
@@ -14,6 +14,7 @@ import styles from "../lib/feedback/Feedback.module.css";
 
 export function UserFeedback({ configured }: { configured: boolean }) {
   const [sessionChanged, setSessionChanged] = useState(false);
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
@@ -28,6 +29,16 @@ export function UserFeedback({ configured }: { configured: boolean }) {
   const pending = useRef<{ key: string; requestId: string } | null>(null);
   const busy = useRef(false);
 
+  const clearSensitive = useCallback(() => {
+    pending.current = null;
+    setSessionChanged(true);
+    setHistory(null);
+    setTitle("");
+    setMessage("");
+    setNotice("");
+    setReportError("");
+  }, []);
+
   useEffect(() => {
     if (!configured || !browserDb) return;
     let observed: string | undefined;
@@ -40,24 +51,20 @@ export function UserFeedback({ configured }: { configured: boolean }) {
         redirected = true;
         // Nothing fetched for the previous account should survive a cross-tab
         // session change. Never call another Auth method in this callback.
-        pending.current = null;
-        setSessionChanged(true);
-        setHistory(null);
-        setTitle("");
-        setMessage("");
+        clearSensitive();
         if (!id) location.replace("/login?next=%2Ffeedback");
         else location.reload();
         return;
       }
-      if (id) observed = id;
+      if (id && !observed) { observed = id; setAccountId(id); }
     }).data.subscription;
     return () => subscription.unsubscribe();
-  }, [configured]);
+  }, [configured, clearSensitive]);
 
   useEffect(() => {
-    if (!configured || sessionChanged) return;
+    if (!configured || sessionChanged || !accountId) return;
     let active = true;
-    void feedbackFetch<unknown>("?" + new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) }))
+    void feedbackFetch<unknown>(accountId, "?" + new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) }))
       .then((data) => {
         if (!active) return;
         if (!isUserFeedbackList(data)) throw new Error("Dữ liệu góp ý không hợp lệ.");
@@ -65,11 +72,13 @@ export function UserFeedback({ configured }: { configured: boolean }) {
         setHistoryError("");
       })
       .catch((error: unknown) => {
-        if (active) setHistoryError(error instanceof Error ? error.message : "Không thể tải góp ý.");
+        if (!active) return;
+        if (error instanceof FeedbackRequestError && error.status === 401) clearSensitive();
+        else setHistoryError(error instanceof Error ? error.message : "Không thể tải góp ý.");
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [configured, offset, reload, sessionChanged]);
+  }, [configured, accountId, offset, reload, sessionChanged, clearSensitive]);
 
   const refresh = (nextOffset = offset) => {
     setLoading(true);
@@ -79,7 +88,7 @@ export function UserFeedback({ configured }: { configured: boolean }) {
   };
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (sessionChanged || busy.current || !history?.enabled || loading || historyError) return;
+    if (!accountId || sessionChanged || busy.current || !history?.enabled || loading || historyError) return;
     setNotice("");
     const draft = { category, title: title.trim(), message: message.trim() };
     const issue = draftError(draft);
@@ -92,7 +101,7 @@ export function UserFeedback({ configured }: { configured: boolean }) {
     setSaving(true);
     setReportError("");
     try {
-      const result = await feedbackFetch<unknown>("", {
+      const result = await feedbackFetch<unknown>(accountId, "", {
         method: "POST",
         body: JSON.stringify({ ...draft, requestId: pending.current.requestId }),
       });
@@ -103,6 +112,7 @@ export function UserFeedback({ configured }: { configured: boolean }) {
       setNotice("Cảm ơn bạn! Góp ý đã được gửi và sẽ được xem xét.");
       refresh(0);
     } catch (error) {
+      if (error instanceof FeedbackRequestError && error.status === 401) { clearSensitive(); return; }
       setReportError(error instanceof FeedbackRequestError
         ? error.message
         : "Chưa xác nhận được kết quả. Hãy giữ nguyên nội dung rồi thử lại; ViVu sẽ không gửi trùng.");
@@ -113,7 +123,10 @@ export function UserFeedback({ configured }: { configured: boolean }) {
     }
   };
 
-  if (sessionChanged) return <main className={styles.page}><p role="status">Đang xác nhận lại tài khoản…</p></main>;
+  if (sessionChanged) return <main className={styles.page}>
+    <p role="status">Phiên đăng nhập đã thay đổi. Vui lòng tải lại để xác nhận tài khoản.</p>
+    <button type="button" onClick={() => location.reload()}>Tải lại</button>
+  </main>;
 
   return (
     <main className={styles.page}>
@@ -182,17 +195,17 @@ export function UserFeedback({ configured }: { configured: boolean }) {
             {historyError && <p role="alert" className={styles.error}>{historyError}</p>}
             {!loading && !historyError && history?.items.length === 0 &&
               <p className={styles.empty}>Chưa có góp ý trên trang này.</p>}
-            {!historyError && history && (
+            {!loading && !historyError && history && (
               <div className={styles.list}>
                 {history.items.map((item) => <FeedbackCard key={item.id} item={item} />)}
               </div>
             )}
             {history && !historyError && (offset > 0 || history.total > PAGE_SIZE) && (
               <div className={styles.pagination}>
-                <button type="button" className="light" disabled={loading || offset === 0}
+                <button type="button" className="light" disabled={loading || saving || offset === 0}
                   onClick={() => refresh(Math.max(offset - PAGE_SIZE, 0))}>Trang trước</button>
                 <span>Trang {Math.floor(offset / PAGE_SIZE) + 1}</span>
-                <button type="button" className="light" disabled={loading || offset + PAGE_SIZE >= history.total || offset + PAGE_SIZE > MAX_OFFSET}
+                <button type="button" className="light" disabled={loading || saving || offset + PAGE_SIZE >= history.total || offset + PAGE_SIZE > MAX_OFFSET}
                   onClick={() => refresh(offset + PAGE_SIZE)}>Trang sau</button>
               </div>
             )}

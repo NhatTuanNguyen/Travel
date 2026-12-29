@@ -1,4 +1,5 @@
 import { db } from "../supabase/browser";
+import { sessionTokenForAccount } from "../supabase/session-account";
 import {
   READ_DEADLINE_MS,
   WRITE_DEADLINE_MS,
@@ -15,8 +16,8 @@ export class AdminRequestError extends Error {
 }
 
 export const ADMIN_ACCESS_LOST = "vivu:admin-access-lost";
-const reportAccessLost = () =>
-  window.dispatchEvent(new Event(ADMIN_ACCESS_LOST));
+const reportAccessLost = (accountId: string) =>
+  window.dispatchEvent(new CustomEvent(ADMIN_ACCESS_LOST, { detail: accountId }));
 
 const uncertain =
   "Chưa xác nhận được kết quả lưu. Hãy tải lại dữ liệu trước khi thử lại.";
@@ -24,6 +25,7 @@ const uncertain =
 // Only use the session access token for the same-origin admin API. Server and
 // SQL are the authority; never infer a privileged role from client metadata.
 export async function adminFetch<T>(
+  accountId: string,
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
@@ -43,13 +45,14 @@ export async function adminFetch<T>(
       "Dịch vụ đăng nhập phản hồi quá lâu. Vui lòng thử lại.",
     );
   });
-  if (error || !session?.access_token) {
-    reportAccessLost();
+  const token = sessionTokenForAccount(session, accountId);
+  if (error || !token) {
+    reportAccessLost(accountId);
     throw new AdminRequestError(401, "Cần đăng nhập lại.");
   }
   const reading = (init.method ?? "GET").toUpperCase() === "GET";
   const headers = new Headers(init.headers);
-  headers.set("Authorization", "Bearer " + session.access_token);
+  headers.set("Authorization", "Bearer " + token);
   if (init.body !== undefined && init.body !== null)
     headers.set("Content-Type", "application/json");
   const { res, result } = await withRequestDeadline(
@@ -72,7 +75,7 @@ export async function adminFetch<T>(
     );
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) reportAccessLost();
+    if (res.status === 401 || res.status === 403) reportAccessLost(accountId);
     throw new AdminRequestError(
       res.status,
       !reading && res.status >= 500

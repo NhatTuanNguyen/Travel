@@ -10,7 +10,8 @@ import {
   Briefcase,
   RefreshCw,
 } from "lucide-react";
-import { adminFetch } from "../lib/admin/client";
+import { AdminRequestError } from "../lib/admin/client";
+import { useAdminRequest } from "../lib/admin/session";
 import styles from "./admin.module.css";
 
 const endpoint = "/api/admin/manage";
@@ -71,6 +72,7 @@ type Settings = {
 // state during navigation; refresh only on an explicit reload or a relevant
 // mutation. Overview invalidations are deferred until it is visible again.
 function useAdminData<T>(url: string, visible = true, revision = 0) {
+  const request = useAdminRequest();
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<{
     key: string;
@@ -83,7 +85,7 @@ function useAdminData<T>(url: string, visible = true, revision = 0) {
   useEffect(() => {
     if (!visible || settledKey.current === key) return;
     let current = true;
-    adminFetch<T>(url).then(
+    request<T>(url).then(
       (data) => {
         if (current) {
           settledKey.current = key;
@@ -100,7 +102,7 @@ function useAdminData<T>(url: string, visible = true, revision = 0) {
     return () => {
       current = false;
     };
-  }, [key, url, visible]);
+  }, [key, url, visible, request]);
   return {
     data: state?.key === key ? state.data : undefined,
     error: state?.key === key ? state.error : undefined,
@@ -227,23 +229,27 @@ function ReviewForm({
   kind,
   close,
   saved,
+  reload,
 }: {
   item: Review;
   kind: "users" | "trips";
   close: () => void;
   saved: (overviewChanged: boolean) => void;
+  reload: () => void;
 }) {
+  const request = useAdminRequest();
   const [state, setState] = useState<State>(item.state);
   const [note, setNote] = useState(item.note);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reconcile, setReconcile] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || reconcile) return;
     setBusy(true);
     setError("");
     try {
-      await adminFetch(endpoint, {
+      await request(endpoint, {
         method: "PATCH",
         body: JSON.stringify({
           op: kind === "users" ? "review_user" : "review_trip",
@@ -253,6 +259,7 @@ function ReviewForm({
       saved((state === "follow_up") !== (item.state === "follow_up"));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Không thể lưu.");
+      if (!(error instanceof AdminRequestError) || error.status === 409 || error.status >= 500) setReconcile(true);
       setBusy(false);
     }
   }
@@ -289,9 +296,16 @@ function ReviewForm({
         </p>
       )}
       <div className={styles.actions}>
-        <button disabled={busy} type="submit">
+        <button disabled={busy || reconcile} type="submit">
           {busy ? "Đang lưu…" : "Lưu rà soát"}
         </button>
+        {reconcile && (
+          <button type="button" className="light" onClick={() => {
+            if (window.confirm("Tải lại danh sách và bỏ biểu mẫu rà soát hiện tại?")) reload();
+          }}>
+            <RefreshCw /> Tải lại danh sách
+          </button>
+        )}
         <button type="button" onClick={close} disabled={busy}>
           Đóng
         </button>
@@ -389,6 +403,7 @@ export const ReviewList = memo(function ReviewList({
           item={edit}
           kind={kind}
           close={() => setEdit(undefined)}
+          reload={() => { setEdit(undefined); list.reload(); }}
           saved={(overviewChanged) => {
             setEdit(undefined);
             setSuccess(true);
@@ -512,6 +527,7 @@ function SettingsEditor({
   settings: Settings;
   reload: () => void;
 }) {
+  const request = useAdminRequest();
   const [current, setCurrent] = useState(settings);
   const [draft, setDraft] = useState(settings);
   const [busy, setBusy] = useState(false);
@@ -527,7 +543,7 @@ function SettingsEditor({
     setSaved(false);
     setError("");
     try {
-      const updated = await adminFetch<Settings>(endpoint, {
+      const updated = await request<Settings>(endpoint, {
         method: "PATCH",
         body: JSON.stringify({
           op: "settings_update",

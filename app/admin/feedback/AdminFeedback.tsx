@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useState, useRef } from "react";
 import { RefreshCw, Search, Save } from "lucide-react";
-import { adminFetch } from "../../lib/admin/client";
+import { useAdminRequest } from "../../lib/admin/session";
 import { FeedbackCard } from "../../lib/feedback/FeedbackCard";
 import {
   feedbackCategories,
@@ -27,6 +27,7 @@ function StatusEditor({
   item: FeedbackItem;
   applied: () => void;
 }) {
+  const request = useAdminRequest();
   const [status, setStatus] = useState(item.status);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ function StatusEditor({
     setBusy(true);
     setError("");
     try {
-      const result = await adminFetch<unknown>("/api/admin/feedback", {
+      const result = await request<unknown>("/api/admin/feedback", {
         method: "PATCH",
         body: JSON.stringify({
           id: item.id,
@@ -98,6 +99,7 @@ function StatusEditor({
 }
 
 function FeedbackPanel() {
+  const request = useAdminRequest();
   const [draft, setDraft] = useState<Filter>(defaultFilter);
   const [filter, setFilter] = useState<Filter>(defaultFilter);
   const [list, setList] = useState<FeedbackList | null>(null);
@@ -113,7 +115,7 @@ function FeedbackPanel() {
       offset: String(offset),
       limit: String(PAGE_SIZE),
     });
-    void adminFetch<unknown>("/api/admin/feedback?" + query)
+    void request<unknown>("/api/admin/feedback?" + query)
       .then((data) => {
         if (!active) return;
         if (!isFeedbackList(data))
@@ -133,7 +135,7 @@ function FeedbackPanel() {
     return () => {
       active = false;
     };
-  }, [filter, offset, reload]);
+  }, [filter, offset, reload, request]);
   const refresh = (nextOffset = offset) => {
     setError("");
     setLoading(true);
