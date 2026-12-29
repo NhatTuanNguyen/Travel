@@ -1,4 +1,5 @@
 // Real photographs selected for Korean-inspired travel composition.
+// All built-in presets and thumbnails use the iPhone portrait 3:4 frame.
 // Each photo has an individual source and a verified reuse license.
 const cc0 = { label: "CC0 1.0", url: "https://creativecommons.org/publicdomain/zero/1.0/" };
 const pexels = { label: "Pexels License", url: "https://www.pexels.com/license/" };

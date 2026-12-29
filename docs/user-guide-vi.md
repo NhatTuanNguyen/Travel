@@ -238,7 +238,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 
 ### B. Chọn và điều chỉnh dáng
-- Vuốt hàng **Mẫu ảnh phong cách Hàn** và chạm vào một trong 8 ảnh thật (6 ảnh một người, 2 ảnh cặp đôi; khung ảnh iPhone 3:4 hoặc 4:3) để tham khảo cách tạo dáng, hoặc chọn **Ảnh từ máy** để lấy ảnh trên điện thoại. [Nguồn ảnh](pose-photo-credits.md). Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
+- Vuốt hàng **Mẫu ảnh phong cách Hàn** và chạm vào một trong 8 ảnh thật (6 ảnh một người, 2 ảnh cặp đôi; đều là ảnh dọc theo khung iPhone 3:4) để tham khảo cách tạo dáng, hoặc chọn **Ảnh từ máy** để lấy ảnh trên điện thoại. [Nguồn ảnh](pose-photo-credits.md). Ảnh mẫu chỉ dùng trên thiết bị, không được tải vào album.
 - Lớp phủ tự phủ kín khung hình camera theo tỷ lệ thực tế nhưng không kéo giãn. Khi muốn thấy toàn bộ ảnh mẫu, thu nhỏ bằng nút hoặc nhéo hai ngón; kéo để căn lại.
 - **Độ mờ:** kéo từ 10% đến 90%, mặc định 40%.
 - Dùng **1 ngón** để kéo vị trí lớp phủ, **2 ngón** để phóng to/thu nhỏ và xoay.
