@@ -25,7 +25,7 @@ async function bearer(request: APIRequestContext, email: string) {
 }
 test("feedback user history is private and admins search/filter/update all statuses", async ({ page, context, browser, request }) => {
   test.setTimeout(180_000);
-  page.setDefaultTimeout(20_000);
+  context.setDefaultTimeout(20_000);
   await localOnly(context);
   await page.setViewportSize({ width: 375, height: 812 });
   const anonymous = await request.get(appOrigin + "/api/feedback");
@@ -69,12 +69,13 @@ test("feedback user history is private and admins search/filter/update all statu
 
   const adminContext = await browser.newContext({ baseURL: appOrigin, viewport: { width: 390, height: 844 } });
   try {
+    adminContext.setDefaultTimeout(20_000);
     await localOnly(adminContext);
     const admin = await adminContext.newPage();
     await login(admin, "/admin/feedback", "admin@example.invalid");
     await expect(admin.getByRole("heading", { name: "Quản lý góp ý" })).toBeVisible();
-    await admin.getByLabel("Tìm kiếm", { exact: true }).fill(title);
-    await admin.getByLabel("Loại góp ý", { exact: true }).selectOption("bug");
+    await admin.getByRole("textbox", { name: "Tìm kiếm", exact: true }).fill(title);
+    await admin.getByRole("combobox", { name: "Loại góp ý", exact: true }).selectOption("bug");
     await admin.getByRole("button", { name: "Lọc & tìm" }).click();
     const card = admin.getByRole("article").filter({ hasText: title });
     await expect(card).toBeVisible();
@@ -82,11 +83,11 @@ test("feedback user history is private and admins search/filter/update all statu
     for (const [value, label] of [
       ["reviewing", "Đang xem xét"], ["in_progress", "Đang xử lý"], ["completed", "Đã hoàn thành"],
     ]) {
-      await card.getByLabel("Cập nhật trạng thái").selectOption(value);
+      await card.getByRole("combobox", { name: "Cập nhật trạng thái" }).selectOption(value);
       await card.getByRole("button", { name: "Lưu trạng thái" }).click();
       await expect(card.locator('[data-status="' + value + '"]')).toHaveText(label);
     }
-    await admin.getByLabel("Trạng thái", { exact: true }).selectOption("new");
+    await admin.getByRole("combobox", { name: "Trạng thái", exact: true }).selectOption("new");
     await admin.getByRole("button", { name: "Lọc & tìm" }).click();
     await expect(admin.getByText("Không tìm thấy góp ý phù hợp.")).toBeVisible();
     expect(await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
