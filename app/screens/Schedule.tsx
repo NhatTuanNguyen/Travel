@@ -189,7 +189,12 @@ export function Schedule({
             </section>
           ))}
         </div>
-        <MapPreview key={t.place} place={t.place} />
+        <MapPreview
+          key={`${t.id}:${tab}:${dateShown}`}
+          place={t.place}
+          events={events}
+          preferredActivityId={tab === "today" ? next?.id : undefined}
+        />
       </div>
     </>
   );

@@ -104,7 +104,7 @@ Muốn xóa hẳn một chuyến: **Thành viên → Xóa chuyến đi** → đ�
 1. Mở chuyến đi → **Hôm nay**.
 2. Xem ngày hiện tại, hoạt động tiếp theo có giờ phù hợp và danh sách hoạt động của ngày hôm nay.
 3. Nếu chuyến đang diễn ra, có thể bấm **Thêm hoạt động** ngay tại đây.
-4. Nếu hoạt động có tên địa điểm hoặc địa chỉ, nút **Chỉ đường** tìm kiếm trên Google Maps; link HTTPS bản đồ được hỗ trợ (Google Maps, Apple Maps, OpenStreetMap) mở thẳng. Link web khác chỉ hiển thị dạng văn bản, không mở như chỉ đường. **Hiển thị bản đồ** mở bản đồ điểm đến; **Ẩn bản đồ** đóng lại.
+4. Nếu hoạt động có tên địa điểm hoặc địa chỉ, nút **Chỉ đường** tìm kiếm trên Google Maps; link HTTPS bản đồ được hỗ trợ (Google Maps, Apple Maps, OpenStreetMap) mở thẳng. Link web khác chỉ hiển thị dạng văn bản, không mở như chỉ đường. Ở mục **Bản đồ trong ngày**, chọn hoạt động có địa điểm (hoặc khu vực điểm đến). **Hiển thị bản đồ** xem trước vị trí theo tên, địa chỉ hoặc tọa độ (OpenStreetMap cho tọa độ hoặc khu vực thành phố đã biết; Google Maps cho tên/địa chỉ); **Ẩn bản đồ** đóng lại. **Mở bản đồ** mở ứng dụng bản đồ bên ngoài và là cách dùng khi bản đồ nhúng không tải hoặc link rút gọn không có tên/địa chỉ.
 5. Một số điểm đến được hỗ trợ thời tiết. Nếu không thấy nhiệt độ, vẫn có thể sử dụng các chức năng khác.
 
 Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt động có giờ hôm nay, ViVu hiển thị thông báo phù hợp. Để xem ngày khác, vào **Lịch trình**.
