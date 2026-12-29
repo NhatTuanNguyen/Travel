@@ -95,6 +95,7 @@ export function ExpenseFields({
         <input
           name="amount"
           type="number"
+          inputMode="numeric"
           required
           min="1"
           max={Number.MAX_SAFE_INTEGER}
@@ -210,13 +211,19 @@ export function ExpenseFields({
           <p aria-live="polite">
             {valid
               ? "Tổng tiền đã khớp."
-              : ready && entered > BigInt(amount)
-                ? "Vượt " + money(entered - BigInt(amount))
-                : ready
-                  ? "Còn " +
-                    money(BigInt(amount) - entered) +
-                    " chưa chia hoặc có mục không hợp lệ."
-                  : "Nhập tổng tiền khoản chi."}
+              : !ready
+                ? "Nhập tổng tiền khoản chi."
+                : !count
+                  ? "Chọn ít nhất một thành viên."
+                  : shareValues.some(
+                        (value) => !Number.isSafeInteger(value) || value < 0,
+                      )
+                    ? "Nhập số tiền nguyên không âm cho mỗi người đã chọn."
+                    : entered > BigInt(amount)
+                      ? "Vượt " + money(entered - BigInt(amount))
+                      : "Còn " +
+                        money(BigInt(amount) - entered) +
+                        " chưa chia."}
           </p>
           <button type="button" className="light" onClick={fillEqualAmounts}>
             Điền theo chia đều
