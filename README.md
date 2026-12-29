@@ -6,6 +6,7 @@
 - [Bộ test case UAT thủ công và kết quả mong đợi](docs/uat-test-cases-vi.md)
 - [Thiết lập tài khoản và vận hành Admin an toàn](docs/admin-setup-vi.md)
 - [Dùng và quản lý chuyến đi mẫu Đà Lạt](docs/demo-trip-vi.md)
+- [Gửi và quản lý góp ý người dùng](docs/feedback-vi.md)
 - [Engineering & Product review, kế hoạch release và ưu tiên tiếp theo](docs/engineering-review-2026-12-28-vi.md)
 
 Ảnh bìa minh họa được lưu trong `public`. Nguồn ảnh gồm [đồi thông Đà Lạt](https://bna.1cdn.vn/2023/06/22/uploaded-hienluongbna-2023_06_22-_316412159-2079350315590528-5805605077484543079-n-1692.jpg), [Hội An](https://www.cestee.fr/images/99/99/179999-1200.jpg) và các ảnh Unsplash [bãi biển](https://images.unsplash.com/photo-1519046904884-53103b34b206), [vịnh](https://images.unsplash.com/photo-1528127269322-539801943592), [hồ](https://images.unsplash.com/photo-1470770841072-f978cf4d019e), [biển](https://images.unsplash.com/photo-1518837695005-2083093ee35b), [mây](https://images.unsplash.com/photo-1640407388440-5f5ed318829f).

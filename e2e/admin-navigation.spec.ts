@@ -40,6 +40,10 @@ test("account menu discovers admin only after server verification on mobile and 
       } else {
         await expect(adminLink).toHaveCount(0);
         await expect(page.getByRole("link",{ name:"Cài đặt" })).toBeVisible();
+        const feedback = page.locator(".account-popover").getByRole("link", {name:"Góp ý cho ViVu"});
+        await expect(feedback).toBeVisible();
+        await feedback.click();
+        await expect(page).toHaveURL(/\/feedback$/);
       }
     } finally {
       await context.close();

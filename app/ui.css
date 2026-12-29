@@ -311,6 +311,17 @@ body {
 .dashboard-heading p {
   margin: 0;
 }
+.dashboard-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .dashboard-heading > button {
   flex: none;
 }

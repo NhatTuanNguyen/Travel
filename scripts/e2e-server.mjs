@@ -165,6 +165,10 @@ const mock=createServer(async(req,res)=>{
       const result=await asUser(email,async tx=>(await tx.query("select public.vivu_admin($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
       return send(200,result);
     }
+    if(url.pathname==="/rest/v1/rpc/feedback"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.feedback($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
+      return send(200,result);
+    }
     if(url.pathname==="/rest/v1/rpc/demo_trip"){
       const result=await asUser(email,async tx=>(await tx.query("select public.demo_trip($1,$2::jsonb) as result",[body.p_op,JSON.stringify(body.p_payload)])).rows[0].result);
       return send(200,result);
@@ -183,7 +187,7 @@ const mock=createServer(async(req,res)=>{
     }
     return send(404,{message:"Unknown fixture endpoint"});
   }catch(error){
-    const status=error.code==="42501"?403:error.code==="PT429"?429:error.code==="40001"||error.code==="23505"?409:400;
+    const status=error.code==="42501"?403:error.code==="PT429"?429:error.code==="PT423"?423:error.code==="P0002"?404:error.code==="40001"||error.code==="23505"?409:400;
     send(status,{code:error.code??"P0001",message:error.message??"Fixture failure"});
   }
 });

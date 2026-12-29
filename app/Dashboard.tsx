@@ -11,6 +11,7 @@ import {
   Bookmark,
   Map,
   Plane,
+  MessageSquare,
 } from "lucide-react";
 import { DemoTripCard } from "./components/DemoTripCard";
 import type { Trip } from "./model";
@@ -122,6 +123,11 @@ export function Dashboard({
             Xin chào, {who} <span>👋</span>
           </h1>
           <p>Lên kế hoạch, chia chi phí và lưu giữ hành trình cùng bạn bè.</p>
+          {live && (
+            <Link className="dashboard-feedback" href="/feedback">
+              <MessageSquare size={16} aria-hidden="true" /> Góp ý cho ViVu
+            </Link>
+          )}
         </div>
         <button onClick={create}>
           <Plus /> Tạo chuyến đi

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import {
   ArrowLeft,
   LayoutDashboard,
+  MessageSquare,
   ShieldCheck,
   Map,
 } from "lucide-react";
@@ -62,6 +63,9 @@ export default async function AdminLayout({
             </Link>
             <Link prefetch={false} href="/admin/demo-trips">
               <Map aria-hidden="true" /> Chuyến đi mẫu
+            </Link>
+            <Link prefetch={false} href="/admin/feedback">
+              <MessageSquare aria-hidden="true" /> Góp ý
             </Link>
           </nav>
           <main className={styles.content}>{children}</main>
