@@ -38,7 +38,7 @@ test("Home, sample, admin and feedback stay in one verified SPA workspace; logou
   };
   const menu = async (label: string) => {
     await account.click();
-    await page.getByRole("link", { name: label, exact: true }).click();
+    await page.locator(".account-popover").getByRole("link", { name: label, exact: true }).click();
   };
   phase = "sample";
   await sample().click();
@@ -47,6 +47,11 @@ test("Home, sample, admin and feedback stay in one verified SPA workspace; logou
   await sample().click();
   await expect(page.getByText("Chuyến đi mẫu · Chỉ xem", { exact: true })).toBeVisible();
   await home();
+
+  await page.goBack();
+  await expect(page.getByText("Chuyến đi mẫu · Chỉ xem", { exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(sample()).toBeVisible();
 
   phase = "feedback-first";
   await menu("Góp ý cho ViVu");
@@ -90,6 +95,30 @@ test("Home, sample, admin and feedback stay in one verified SPA workspace; logou
     expect(requests.filter(x => x.phase === "feedback-return" && x.path.startsWith("/api/feedback"))).toEqual([]);
     expect(requests.filter(x => x.phase === "admin-return" && x.path.startsWith("/api/admin/") && !x.path.startsWith("/api/admin/session"))).toEqual([]);
   }
+  if (!before) {
+    // A server denial must purge a previously visited privileged panel,
+    // not leave its cached data accessible or navigate away from Home.
+    await menu("Quản trị");
+    await expect(page.getByRole("heading", { name: "Mức sử dụng tính năng" })).toBeVisible();
+    await page.route("**/api/admin/manage?op=overview", route =>
+      route.fulfill({ status: 403, json: { error: "Bạn không có quyền quản trị." } })
+    );
+    await page.getByRole("button", { name: "Làm mới thống kê" }).click();
+    await expect(page.getByRole("heading", { name: "Không có quyền quản trị" })).toBeVisible();
+    await expect(page.locator("[data-admin-shell]")).toHaveCount(0);
+    await page.getByRole("link", { name: "Về chuyến đi" }).click();
+    await expect(sample()).toBeVisible();
+    await page.unroute("**/api/admin/manage?op=overview");
+  }
+  let flashedFallback = false;
+  page.on("console", message => { if (message.text() === "SIGNOUT_FALLBACK") flashedFallback = true; });
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if ([...document.querySelectorAll(".auth a")].some(a => a.textContent?.trim() === "Đăng nhập"))
+        console.log("SIGNOUT_FALLBACK");
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
   let release: (() => void) | undefined;
   await page.route(mockOrigin + "/auth/v1/logout**", async route => {
     await new Promise<void>(r => { release = r; });
@@ -107,4 +136,6 @@ test("Home, sample, admin and feedback stay in one verified SPA workspace; logou
   } finally { release?.(); }
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  console.log("WORKSPACE_LOGOUT " + JSON.stringify({ flashedFallback }));
+  if (!before) expect(flashedFallback).toBe(false);
 });
