@@ -129,7 +129,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </Link>
       </header>
       <div className={styles.workspace}>
-        <aside className={styles.navigation}>
+        <div className={styles.navigation}>
           <nav className={styles.nav} aria-label="Quản trị viên">
             {adminSections.map((id) => {
               const { icon: Icon, label } = sections[id];
@@ -154,7 +154,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-        </aside>
+        </div>
         <main className={styles.content}>
           <div className={styles.heading}>
             <span className={styles.eyebrow}>QUẢN TRỊ / {section.label}</span>
