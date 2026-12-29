@@ -39,14 +39,14 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
 
     const gallery = page.getByTestId("pose-photo-gallery");
     const overlay = page.getByTestId("pose-overlay").locator("img");
-    await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(8);
-    await expect(gallery.locator("img")).toHaveCount(8);
+    await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(10);
+    await expect(gallery.locator("img")).toHaveCount(10);
     for (const old of ["Biển", "Quán cafe", "Đường phố", "Cặp đôi"])
       await expect(gallery.getByRole("button", { name: old, exact: true })).toHaveCount(0);
-    await expect(gallery.getByRole("button", { name: "Mẫu ảnh: Bữa sáng ở cafe" })).toHaveAttribute("aria-pressed", "true");
-    await expect(overlay).toHaveAttribute("src", "/poses/photos/cafe-breakfast.webp");
+    await expect(gallery.getByRole("button", { name: "Mẫu ảnh: Cafe nhẹ nhàng" })).toHaveAttribute("aria-pressed", "true");
+    await expect(overlay).toHaveAttribute("src", "/poses/photos/quiet-cafe.webp");
     await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
-    expect([...refs]).toEqual(["/poses/photos/cafe-breakfast.webp"]);
+    expect([...refs]).toEqual(["/poses/photos/quiet-cafe.webp"]);
 
     await page.getByRole("button", { name: "Bật camera" }).click();
     await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
@@ -67,9 +67,9 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     expect(refs.size).toBe(2);
 
     await page.getByText("Nguồn ảnh", { exact: true }).click();
-    await expect(page.getByRole("link", { name: "Bữa sáng ở cafe", exact: true })).toHaveAttribute("href", /commons\.wikimedia\.org\/wiki\/File:/);
-    await expect(page.getByRole("link", { name: "CC BY 2.0", exact: true })).toHaveCount(2);
-    await expect(page.getByRole("link", { name: "CC0 1.0", exact: true })).toHaveCount(6);
+    await expect(page.getByRole("link", { name: "Cafe nhẹ nhàng", exact: true })).toHaveAttribute("href", /pexels\.com\/photo\//);
+    await expect(page.getByRole("link", { name: "Pexels License", exact: true })).toHaveCount(6);
+    await expect(page.getByRole("link", { name: "CC0 1.0", exact: true })).toHaveCount(4);
     await page.getByText("Nguồn ảnh", { exact: true }).click();
 
     // The personal upload remains first-class, and the gallery can restore a
@@ -84,16 +84,16 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     });
     await expect(overlay).toHaveAttribute("src", /^blob:/);
     await expect(page.getByText("Đang dùng ảnh của bạn")).toBeVisible();
-    const steps = gallery.getByRole("button", { name: "Mẫu ảnh: Ngồi bậc thang" });
+    const steps = gallery.getByRole("button", { name: "Mẫu ảnh: Ngồi trên sân thượng" });
     await steps.click();
     await expect(steps).toHaveAttribute("aria-pressed", "true");
-    await expect(overlay).toHaveAttribute("src", "/poses/photos/street-steps.webp");
+    await expect(overlay).toHaveAttribute("src", "/poses/photos/seoul-rooftop.webp");
     await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
 
     const focus = page.getByRole("button", { name: "Chế độ tập trung" });
     await focus.click();
     await expect(gallery).toBeHidden();
-    await expect(overlay).toHaveAttribute("src", "/poses/photos/street-steps.webp");
+    await expect(overlay).toHaveAttribute("src", "/poses/photos/seoul-rooftop.webp");
     await focus.click();
     await expect(gallery).toBeVisible();
 

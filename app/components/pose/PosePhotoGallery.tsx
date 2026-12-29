@@ -11,10 +11,10 @@ export function PosePhotoGallery({ reference, select, upload }: {
   return (
     <div className={styles.gallery} role="group" aria-label="Mẫu ảnh chụp">
       <div className={styles.heading}>
-        <strong>Mẫu ảnh có sẵn</strong>
+        <strong>Mẫu ảnh phong cách Hàn</strong>
         <details className={styles.credits}>
           <summary>Nguồn ảnh</summary>
-          <p>Ảnh chụp thật. ViVu đổi kích thước, nén WebP và cắt khung ở một số ảnh.</p>
+          <p>Ảnh chụp thật, gợi ý phong cách Hàn Quốc. ViVu cắt khung tỷ lệ ảnh iPhone 3:4 hoặc 4:3, giảm kích thước và nén WebP, không làm méo ảnh.</p>
           <ul>
             {posePhotos.map((p) => (
               <li key={p.id}>
