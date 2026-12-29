@@ -25,6 +25,7 @@ async function bearer(request: APIRequestContext, email: string) {
 }
 test("feedback user history is private and admins search/filter/update all statuses", async ({ page, context, browser, request }) => {
   test.setTimeout(180_000);
+  page.setDefaultTimeout(20_000);
   await localOnly(context);
   await page.setViewportSize({ width: 375, height: 812 });
   const anonymous = await request.get(appOrigin + "/api/feedback");
@@ -37,8 +38,8 @@ test("feedback user history is private and admins search/filter/update all statu
   await expect(page.getByRole("radio")).toHaveCount(3);
   await page.getByRole("radio", { name: "Báo lỗi" }).check();
   const title = "Kiểm thử bản đồ " + crypto.randomUUID().slice(0, 8);
-  await page.getByLabel("Tiêu đề", { exact: true }).fill(title);
-  await page.getByLabel("Nội dung góp ý", { exact: true }).fill("Bản đồ không hiện ở địa điểm. Cần thông báo rõ hơn.");
+  await page.getByRole("textbox", { name: "Tiêu đề", exact: true }).fill(title);
+  await page.getByRole("textbox", { name: "Nội dung góp ý", exact: true }).fill("Bản đồ không hiện ở địa điểm. Cần thông báo rõ hơn.");
   await page.getByRole("button", { name: "Gửi góp ý", exact: true }).click();
   await expect(page.getByText(/Cảm ơn bạn!/)).toBeVisible();
   const own = page.getByRole("article").filter({ hasText: title });
