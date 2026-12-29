@@ -142,6 +142,17 @@ test("manual split validates exact amounts, edits safely, exports details and me
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
+    if (width < 480) {
+      const spacing = await page
+        .locator(".expense-member-card")
+        .evaluateAll(
+          (cards) =>
+            cards[1].getBoundingClientRect().top -
+            cards[0].getBoundingClientRect().bottom,
+        );
+      expect(spacing).toBeGreaterThanOrEqual(8);
+      expect(spacing).toBeLessThanOrEqual(16);
+    }
   }
   await page.setViewportSize({ width: 390, height: 844 });
 
