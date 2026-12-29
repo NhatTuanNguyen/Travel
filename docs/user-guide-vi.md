@@ -225,7 +225,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 ### A. Bật camera
 1. Vào chuyến → **Album → Mở camera Pose Overlay → Bật camera**.
 2. Khi trình duyệt hỏi, chọn **Cho phép** quyền camera. App ưu tiên camera sau và độ phân giải tốt nhất trình duyệt/thiết bị hỗ trợ.
-3. Dùng nút **Chuyển camera** ở góc trên để dùng camera trước hoặc sau. Độ phân giải thực được hiển thị trên màn hình.
+3. Dùng nút **Chuyển camera** ở góc trên để dùng camera trước hoặc sau. Kích thước file ảnh đầu ra được hiển thị trên màn hình.
 4. Nếu không bật được: đảm bảo dùng HTTPS (đường dẫn web đã triển khai), cấp lại quyền camera trong cài đặt trình duyệt/điện thoại, đóng ứng dụng khác đang sử dụng camera.
 
 ![Tab Album với nút Mở camera Pose Overlay và biểu tượng làm mới](user-guide-images/14-album.webp)
@@ -245,15 +245,15 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 - Các nút có biểu tượng: khóa/mở khóa thao tác, lật ngang, ẩn/hiện, thu nhỏ, phóng to, xoay 15°. Nút **Reset** đưa transform về mặc định và mở khóa.
 - Khóa dáng khi đã căn vừa để tránh chạm nhầm. Có thể dùng nút nếu thao tác pinch khó.
 
-![Giao diện Pose Overlay phiên bản trước với ảnh bữa sáng ở cafe, nút tải ảnh riêng và thanh độ mờ 40%](user-guide-images/24-pose-photo-gallery.webp)
+![Giao diện Pose Overlay với thư viện mẫu phong cách Hàn, khung ảnh dọc 3:4 và nút chụp](user-guide-images/24-pose-photo-gallery.webp)
 
-*Hình 24. Minh họa giao diện phiên bản trước (390 × 844px); bộ mẫu ảnh mới đã đổi sang phong cách Hàn Quốc. Nền xanh là camera giả lập trong kiểm thử. Ảnh bữa sáng: Nenad Stojković (Shixart1985), CC BY 2.0; [nguồn và giấy phép ảnh trong hình](https://github.com/NhatTuanNguyen/Travel/blob/7e57f71efbd71ed49276ad7d1a8ad221d4d2fa23/docs/pose-photo-credits.md).*
+*Hình 24. Thư viện ảnh thật phong cách Hàn trên điện thoại 390 × 844px. Ảnh mẫu phủ đúng khung ảnh dọc 3:4, cùng tỷ lệ với ảnh xuất 1620 × 2160 trong fixture. Nền xanh là camera giả lập kiểm thử. Ảnh cafe: Ketut Subiyanto, Pexels License; [nguồn và giấy phép các ảnh](pose-photo-credits.md).*
 
 **Chế độ tập trung và lưới căn ảnh**
 - Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.
 - Bấm lại biểu tượng thu gọn để hiện toàn bộ công cụ; lựa chọn dáng, độ mờ, định dạng và hẹn giờ được giữ lại. Trên bàn phím, Escape cũng thoát chế độ tập trung.
 - Bấm biểu tượng **Lưới căn ảnh 3 × 3** để bật/tắt hai đường ngang và hai đường dọc, giống lưới căn bố cục của camera. Lưới nằm đúng trong khung ảnh, không xuất hiện trong ảnh chụp.
-- Xoay điện thoại ngang/dọc tùy thích. Camera giữ tỉ lệ ảnh gốc, không cắt mép để ép vừa màn hình. Thanh địa chỉ/hệ thống của trình duyệt có thể vẫn hiện; chế độ tập trung không yêu cầu Fullscreen API.
+- Xoay điện thoại ngang/dọc tùy thích. Camera dùng tỷ lệ ảnh iPhone 3:4 dọc hoặc 4:3 ngang. Nếu video nguồn khác tỷ lệ này, app cắt vùng chính giữa (không kéo giãn) và ảnh chụp khớp đúng khung xem. File ảnh tối đa 16 megapixel, không phóng to ảnh nguồn; ảnh đã chụp giữ nguyên khung khi xoay máy trong màn hình xem trước. Thanh địa chỉ/hệ thống của trình duyệt có thể vẫn hiện; chế độ tập trung không yêu cầu Fullscreen API.
 
 ![Chế độ tập trung dọc: nút đóng, lưới, thu gọn, chuyển camera và nút chụp/hẹn giờ](user-guide-images/22-pose-focus.webp)
 
@@ -261,7 +261,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Chế độ tập trung ngang với nút chụp và hẹn giờ bên phải](user-guide-images/23-pose-focus-landscape.webp)
 
-*Hình 23 (giao diện trước khi thay mẫu minh họa bằng ảnh thật). Giao diện thử nghiệm ngang 844 × 390px, thanh chụp chuyển sang phải. Video giả lập vẫn có tỉ lệ dọc 3:4 nên khung ảnh không bị kéo giãn hoặc cắt mép.*
+*Hình 23 (giao diện trước khi thay mẫu minh họa bằng ảnh thật). Giao diện thử nghiệm ngang 844 × 390px, thanh chụp chuyển sang phải. Hình minh họa phiên bản trước; phiên bản mới dùng khung 4:3 khi xoay ngang.*
 
 
 ### C. Chụp ảnh sạch
