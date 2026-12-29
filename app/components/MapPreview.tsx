@@ -15,7 +15,8 @@ export function MapPreview({
   preferredActivityId?: string;
 }) {
   const headingId = useId();
-  const [shown, setShown] = useState(false);
+  // Open by default for every schedule day/tab; a user can still collapse it.
+  const [shown, setShown] = useState(true);
   const [selection, setSelection] = useState<string | null>(null);
   const activities = events.flatMap((event) => {
     const target = activityMapTarget(event, place);

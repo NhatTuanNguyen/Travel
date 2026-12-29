@@ -61,9 +61,8 @@ test("day map previews the selected venue and safely opens links in both schedul
   await expect(select.locator("option")).toHaveCount(1);
   await expect(map.getByText(/Chưa có hoạt động có địa điểm/)).toBeVisible();
   await expect(direct).toHaveAttribute("href", /%C4%90%C3%A0%20L%E1%BA%A1t$/);
-  await expect(frame).toHaveCount(0);
-  expect(requests).toHaveLength(0);
-  await show.click();
+  await expect(hide).toBeVisible();
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
   await expect(frame).toHaveAttribute(
     "src",
     /^https:\/\/www\.openstreetmap\.org\/export\/embed.html\?/,
@@ -79,8 +78,10 @@ test("day map previews the selected venue and safely opens links in both schedul
       .frameLocator('iframe[title="Bản đồ điểm đến"]')
       .getByText("Map preview fixture"),
   ).toBeVisible();
+  expect(requests).toHaveLength(1);
   await hide.click();
   await expect(frame).toHaveCount(0);
+  await expect(show).toHaveAttribute("aria-expanded", "false");
 
   async function add(
     name: string,
@@ -114,6 +115,7 @@ test("day map previews the selected venue and safely opens links in both schedul
     "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(search),
   );
+  await expect(frame).toHaveCount(0);
   expect(requests).toHaveLength(1);
   await show.click();
   await expect(frame).toHaveAttribute(
@@ -140,7 +142,11 @@ test("day map previews the selected venue and safely opens links in both schedul
 
   await page.getByRole("button", { name: /Ngày 2/ }).click();
   await expect(select.locator("option")).toHaveCount(1);
-  await expect(frame).toHaveCount(0);
+  await expect(frame).toHaveAttribute(
+    "src",
+    /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?/,
+  );
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
   await expect(select.locator("option:checked")).toHaveText(
     "Điểm đến của chuyến đi · Đà Lạt",
   );
@@ -152,7 +158,11 @@ test("day map previews the selected venue and safely opens links in both schedul
     "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(search),
   );
-  await expect(frame).toHaveCount(0);
+  await expect(frame).toHaveAttribute(
+    "src",
+    "https://www.google.com/maps?output=embed&q=" + encodeURIComponent(search),
+  );
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
   await expect(map).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
