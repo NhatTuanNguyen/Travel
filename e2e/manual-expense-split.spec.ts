@@ -123,11 +123,14 @@ test("manual split validates exact amounts, edits safely, exports details and me
   await expect(
     page.getByText("Minh → Lan · 900 ₫", { exact: true }),
   ).toBeVisible();
-  const ledger = page.getByRole("heading", { name: "Lịch sử chi tiêu" });
-  expect(await ledger.evaluate((heading) => {
-    const member = document.querySelector(".expense-member-summary");
-    return Boolean(member && heading.compareDocumentPosition(member) & Node.DOCUMENT_POSITION_FOLLOWING);
-  })).toBe(true);
+  // Keep the member breakdown before settlement; the searchable expense
+  // ledger belongs at the bottom, including after any payment history.
+  const expenseSections = page.locator(".expenses-page > .screen-group > h2");
+  await expect(expenseSections).toHaveText([
+    "Chi tiêu từng thành viên",
+    "Cần thanh toán",
+    "Lịch sử chi tiêu",
+  ]);
   const lan = page
     .locator(".expense-member-card")
     .filter({ hasText: "Lan (Bạn)" });
@@ -269,6 +272,12 @@ test("manual split validates exact amounts, edits safely, exports details and me
       .locator("..");
     await expect(history.locator(".debt-row")).toHaveCount(1);
     await expect(history.locator(".debt-row")).toContainText("900 ₫");
+    await expect(expenseSections).toHaveText([
+      "Chi tiêu từng thành viên",
+      "Cần thanh toán",
+      "Lịch sử thanh toán",
+      "Lịch sử chi tiêu",
+    ]);
   } finally {
     await other.close();
   }
