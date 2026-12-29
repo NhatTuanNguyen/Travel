@@ -23,7 +23,7 @@
 
 ## 2. Phần AI và độ tin cậy
 
-Source hiện không gọi LLM hoặc dịch vụ sinh nội dung AI. Thời tiết lấy dữ liệu Open-Meteo; checklist dùng rules; Pose Overlay là thao tác lớp phủ ảnh/camera, không nhận diện tư thế bằng model. Vì vậy chưa có token AI để tối ưu. Việc sửa rule sai, xác thực dữ liệu từ API, thể hiện nguồn/thời điểm và tránh giá trị giả là cách cải thiện chất lượng phù hợp hiện tại.
+Source hiện không gọi LLM hoặc dịch vụ sinh nội dung AI. Thời tiết lấy dữ liệu Open-Meteo; checklist dùng rules; Pose Overlay là thao tác lớp phủ ảnh/camera, không nhận diện tư thế bằng model. Vì vậy chưa có token AI để tối ưu. Bản cập nhật tiếp theo dùng chung bộ quy tắc gợi ý hành lý và Pose Overlay; dữ liệu thời tiết tự hết hạn theo mốc thời gian của chính nguồn (không chỉ mốc tải dữ liệu). Việc sửa rule sai, xác thực dữ liệu từ API, thể hiện nguồn/thời điểm và tránh giá trị giả là cách cải thiện chất lượng phù hợp hiện tại.
 
 Nếu thêm AI sau này, người dùng cần duyệt phạm vi và chi phí trước. Đề xuất trợ lý lịch trình chỉ dùng ID hoạt động/địa điểm đã lưu, xuất JSON qua schema, kiểm tra ngày giờ và kết quả phía server; hiển thị riêng dữ liệu chưa xác minh (giờ mở cửa, giá, khoảng cách), cho người dùng duyệt bản nháp rồi mới ghi dữ liệu. Cache theo phiên bản nội dung, giới hạn request/account và chi phí, không gửi ghi chú/ảnh/chi phí riêng tư nếu không cần.
 

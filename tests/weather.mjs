@@ -91,3 +91,32 @@ test("HTTP/data failures are not cached and a later request can recover", async 
   assert.equal((await client.get("hoi an")).temperature, 27);
   assert.equal(calls, 3);
 });
+
+test("cached observations expire by source timestamp even inside request TTL", async () => {
+  let clock = now,
+    calls = 0;
+  const client = createWeatherClient(
+    async (_, options) => {
+      assert.equal(options.credentials, "omit");
+      assert.equal(options.cache, "no-store");
+      assert.equal(options.referrerPolicy, "no-referrer");
+      calls++;
+      return json(data(25, calls === 1 ? now / 1000 - 3500 : clock / 1000));
+    },
+    () => clock,
+  );
+  const a = client.get("da  lat"),
+    b = client.get(" da lat ");
+  assert.equal(a, b);
+  await a;
+  clock += 100_000;
+  assert.equal(client.cached("da lat"), undefined);
+  assert.equal((await client.get("da lat")).observedAt, clock);
+  assert.equal(calls, 2);
+  clock -= 1;
+  assert.equal(
+    client.cached("da lat"),
+    undefined,
+    "clock rollback invalidates the cache",
+  );
+});

@@ -94,3 +94,18 @@ test("destination suggestions remain local and all four poses can be chosen", ()
   assert.match(recommendedPose("Vũng Tàu"), /beach/);
   assert.match(recommendedPose("Hội An"), /street/);
 });
+
+test("pose recommendations use whole destination terms and respect Vietnamese accents", () => {
+  for (const place of [
+    "Điện Biên",
+    "Dien Bien",
+    "Biên Hòa",
+    "Bien Hoa",
+    "Biên giới",
+    "Da Latson",
+  ])
+    assert.match(recommendedPose(place), /street/, place);
+  for (const place of ["Biển", "bai-bien", "Nha Trang", "Nha Trang / Đà Lạt"])
+    assert.match(recommendedPose(place), /beach/, place);
+  assert.match(recommendedPose("Quán cà phê"), /cafe/);
+});

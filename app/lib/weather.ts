@@ -1,5 +1,8 @@
 // Open-Meteo current conditions are modeled estimates, not an on-site sensor.
 export const WEATHER_CACHE_MS = 10 * 60 * 1000;
+export const WEATHER_MAX_AGE_MS = 60 * 60 * 1000;
+const WEATHER_FUTURE_TOLERANCE_MS = 15 * 60 * 1000;
+const normalizeKey = (key: string) => key.trim().replace(/\s+/g, " ");
 const locations = new Map([
   ["da lat", { label: "Đà Lạt", lat: 11.94, lon: 108.44 }],
   ["vung tau", { label: "Vũng Tàu", lat: 10.35, lon: 107.08 }],
@@ -13,7 +16,12 @@ export type WeatherReading = {
 };
 export function weatherLocation(normalizedPlace: string) {
   // Match exact supported destinations only, never guess a place from a substring.
-  return locations.get(normalizedPlace.replace(/\s+/g, " "));
+  return locations.get(normalizeKey(normalizedPlace));
+}
+
+export function isFreshWeather(reading: WeatherReading, now: number) {
+  const age = now - reading.observedAt;
+  return age >= -WEATHER_FUTURE_TOLERANCE_MS && age < WEATHER_MAX_AGE_MS;
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -38,8 +46,7 @@ export function readWeather(value: unknown, now: number): WeatherReading {
     typeof time !== "number" ||
     !Number.isFinite(time) ||
     time <= 0 ||
-    now - time * 1000 > 60 * 60 * 1000 ||
-    time * 1000 - now > 15 * 60 * 1000
+    !isFreshWeather({ temperature, observedAt: time * 1000 }, now)
   )
     throw new Error("Dữ liệu thời tiết không hợp lệ hoặc đã cũ.");
   return { temperature, observedAt: time * 1000 };
@@ -56,12 +63,19 @@ export function createWeatherClient(
   const pending = new Map<string, Promise<WeatherReading>>();
 
   function cached(key: string) {
-    const previous = cache.get(key);
-    if (previous && now() - previous.fetchedAt < WEATHER_CACHE_MS)
+    const previous = cache.get(normalizeKey(key));
+    const timestamp = now();
+    if (
+      previous &&
+      timestamp >= previous.fetchedAt &&
+      timestamp - previous.fetchedAt < WEATHER_CACHE_MS &&
+      isFreshWeather(previous.reading, timestamp)
+    )
       return previous.reading;
   }
 
   function get(key: string): Promise<WeatherReading> {
+    key = normalizeKey(key);
     const location = weatherLocation(key);
     if (!location)
       return Promise.reject(new Error("Chưa hỗ trợ điểm đến này."));
@@ -81,11 +95,19 @@ export function createWeatherClient(
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     const request = Promise.resolve()
-      .then(() => fetcher(url, { signal: controller.signal }))
+      .then(() =>
+        fetcher(url, {
+          signal: controller.signal,
+          credentials: "omit",
+          cache: "no-store",
+          referrerPolicy: "no-referrer",
+        }),
+      )
       .then(async (response) => {
         if (!response.ok) throw new Error("Không thể tải thời tiết.");
+        const body = await response.json();
         const fetchedAt = now();
-        const reading = readWeather(await response.json(), fetchedAt);
+        const reading = readWeather(body, fetchedAt);
         cache.set(key, { reading, fetchedAt });
         return reading;
       })

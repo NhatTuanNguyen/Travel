@@ -1,3 +1,5 @@
+import { destinationTraits } from "../destination.mjs";
+
 export type Point = { x: number; y: number };
 export type PoseTransform = {
   x: number;
@@ -86,15 +88,8 @@ export function countdownRemaining(deadline: number, now: number) {
 }
 
 export function recommendedPose(place: string) {
-  const normalized = place
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase();
-  if (
-    /bien|vung tau|nha trang|ha long|phu quoc|mui ne|da nang/.test(normalized)
-  )
-    return "/poses/beach.svg";
-  if (/cafe|ca phe|da lat/.test(normalized)) return "/poses/cafe.svg";
+  const { beach, cafe } = destinationTraits(place);
+  if (beach) return "/poses/beach.svg";
+  if (cafe) return "/poses/cafe.svg";
   return "/poses/street.svg";
 }

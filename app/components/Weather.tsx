@@ -3,6 +3,8 @@ import { foldVietnamese } from "../lib/search";
 import {
   createWeatherClient,
   WEATHER_CACHE_MS,
+  WEATHER_MAX_AGE_MS,
+  isFreshWeather,
   weatherLocation,
   type WeatherReading,
 } from "../lib/weather";
@@ -24,23 +26,57 @@ export function Weather({ place }: { place: string }) {
   useEffect(() => {
     if (!weatherLocation(key)) return;
     let disposed = false;
+    let active = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = (delay = WEATHER_CACHE_MS) => {
+      clearTimeout(timer);
+      if (!disposed) timer = setTimeout(refresh, delay);
+    };
     const refresh = () => {
-      if (document.visibilityState === "hidden") return;
-      void weather.get(key).then(
-        (reading) => {
-          if (!disposed) setView({ key, attempt, reading });
-        },
-        () => {
-          if (!disposed) setView({ key, attempt, error: true });
-        },
+      clearTimeout(timer);
+      if (disposed || active || document.visibilityState === "hidden") return;
+      active = true;
+      // Keep a still-valid reading while updating, but never present an expired
+      // observation as current when a tab resumes or its freshness limit passes.
+      setView((previous) =>
+        previous?.key === key &&
+        previous.attempt === attempt &&
+        previous.reading &&
+        isFreshWeather(previous.reading, Date.now())
+          ? previous
+          : undefined,
       );
+      const cached = weather.cached(key);
+      void (cached ? Promise.resolve(cached) : weather.get(key))
+        .then(
+          (reading) => {
+            if (disposed) return;
+            setView({ key, attempt, reading });
+            schedule(
+              Math.max(
+                1,
+                Math.min(
+                  WEATHER_CACHE_MS,
+                  reading.observedAt + WEATHER_MAX_AGE_MS - Date.now(),
+                ),
+              ),
+            );
+          },
+          () => {
+            if (disposed) return;
+            setView({ key, attempt, error: true });
+            schedule();
+          },
+        )
+        .finally(() => {
+          active = false;
+        });
     };
     refresh();
-    const timer = setInterval(refresh, WEATHER_CACHE_MS);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       disposed = true;
-      clearInterval(timer);
+      clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [key, attempt]);
@@ -61,7 +97,7 @@ export function Weather({ place }: { place: string }) {
         href="https://open-meteo.com/"
         target="_blank"
         rel="noreferrer"
-        title={`Nhiệt độ ước tính theo mô hình lúc ${time} (giờ Việt Nam)`}
+        title={`Nhiệt độ hiện tại ước tính theo mô hình lúc ${time} (giờ Việt Nam), không phải dự báo ngày chuyến đi`}
       >
         {location.label} ·{" "}
         {reading.temperature.toLocaleString("vi-VN", {
