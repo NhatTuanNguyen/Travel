@@ -1,21 +1,8 @@
 import { photoCrop } from "./pose-math";
-export type CameraFacing = "environment" | "user";
+import { requestCameraStream, type CameraFacing } from "./camera-request";
+export { cameraConstraints, stopMediaStream, type CameraFacing } from "./camera-request";
 export type PhotoFormat = "image/jpeg" | "image/png";
 
-export function cameraConstraints(
-  facing: CameraFacing,
-): MediaStreamConstraints {
-  return {
-    audio: false,
-    video: {
-      facingMode: { ideal: facing },
-      width: { ideal: 3840 },
-      height: { ideal: 2880 },
-      aspectRatio: { ideal: 4 / 3 },
-      frameRate: { ideal: 30 },
-    },
-  };
-}
 export function cameraErrorMessage(error: unknown) {
   const name = error instanceof Error ? error.name : "";
   switch (name) {
@@ -34,28 +21,13 @@ export function cameraErrorMessage(error: unknown) {
       return "Không thể mở camera. Kiểm tra quyền và thử lại.";
   }
 }
-export function stopMediaStream(stream: MediaStream | null | undefined) {
-  stream?.getTracks().forEach((track) => {
-    track.onended = null;
-    track.stop();
-  });
-}
 export async function openCamera(
   facing: CameraFacing,
   media: MediaDevices = navigator.mediaDevices,
   acquired?: (stream: MediaStream) => void,
+  isCurrent?: () => boolean,
 ) {
-  let stream: MediaStream;
-  try {
-    stream = await media.getUserMedia(cameraConstraints(facing));
-  } catch (error) {
-    if (error instanceof Error && error.name === "OverconstrainedError")
-      stream = await media.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: facing } },
-      });
-    else throw error;
-  }
+  const stream = await requestCameraStream(facing, media, isCurrent);
   // Expose the acquired stream before optional asynchronous negotiation so
   // cancellation/backgrounding can release camera hardware immediately.
   acquired?.(stream);

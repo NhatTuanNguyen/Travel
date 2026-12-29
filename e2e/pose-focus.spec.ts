@@ -79,6 +79,36 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { poseFixture?: { track: MediaStreamTrack } }).poseFixture?.track.readyState,
     )).toBe("ended");
+    // A rejected high-resolution request must not start a second camera
+    // request after the user already cancelled the permission flow.
+    await page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      const w = window as Window & { fallbackCalls?: number };
+      w.fallbackCalls = 0;
+      navigator.mediaDevices.getUserMedia = (constraints) => {
+        w.fallbackCalls = (w.fallbackCalls ?? 0) + 1;
+        if (w.fallbackCalls > 1) return original(constraints);
+        return new Promise((_, reject) => {
+          window.addEventListener("fixture-camera-overconstrained", () => {
+            reject(new DOMException("Unsupported resolution", "OverconstrainedError"));
+          }, { once: true });
+        });
+      };
+      window.addEventListener("fixture-camera-restore", () => {
+        navigator.mediaDevices.getUserMedia = original;
+      }, { once: true });
+    });
+    await page.getByRole("button", { name: "Bật camera" }).click();
+    await expect.poll(() => page.evaluate(() => (window as Window & { fallbackCalls?: number }).fallbackCalls)).toBe(1);
+    await page.getByRole("button", { name: "Hủy mở camera" }).click();
+    expect(await page.evaluate(async () => {
+      window.dispatchEvent(new Event("fixture-camera-overconstrained"));
+      // Wait for the promise rejection and subsequent fallback continuation.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const calls = (window as Window & { fallbackCalls?: number }).fallbackCalls;
+      window.dispatchEvent(new Event("fixture-camera-restore"));
+      return calls;
+    })).toBe(1);
     // Acquired hardware must also stop immediately while optional resolution
     // constraints are unresolved (not merely when getUserMedia returns).
     await page.evaluate(() => {

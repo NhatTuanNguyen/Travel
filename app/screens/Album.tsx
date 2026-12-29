@@ -25,36 +25,47 @@ import { db } from "../lib/supabase/browser";
 
 function PhotoCard({
   photo,
+  revision,
   canDelete,
   deleteDisabled,
   remove,
   open,
 }: {
   photo: AlbumPhoto;
+  revision: number;
   canDelete: boolean;
   deleteDisabled: boolean;
   remove: () => Promise<void>;
   open: () => void;
 }) {
   const card = useRef<HTMLElement>(null),
+    thumbnailUrl = useRef(""),
     [url, setUrl] = useState(""),
-    [error, setError] = useState(""),
+    [failure, setFailure] = useState<{ revision: number; message: string } | null>(null),
     [attempt, setAttempt] = useState(0);
+  const error = failure?.revision === revision ? failure.message : "";
+  // Photos have immutable paths. Preserve successfully decoded thumbnails
+  // across list refreshes, but release them when the card/account/trip leaves.
+  useEffect(() => () => {
+    if (thumbnailUrl.current) URL.revokeObjectURL(thumbnailUrl.current);
+    thumbnailUrl.current = "";
+  }, []);
   useEffect(() => {
+    if (thumbnailUrl.current) return;
     const abort = new AbortController();
-    let objectUrl = "",
-      started = false;
+    let started = false;
     const load = async () => {
       if (started) return;
       started = true;
       try {
         const thumbnail = await loadThumbnail(photo, abort.signal);
         if (abort.signal.aborted) return;
-        objectUrl = URL.createObjectURL(thumbnail);
-        setUrl(objectUrl);
+        thumbnailUrl.current = URL.createObjectURL(thumbnail);
+        setUrl(thumbnailUrl.current);
+        setFailure(null);
       } catch (e) {
         if (!abort.signal.aborted)
-          setError(e instanceof Error ? e.message : "Không tải được ảnh.");
+          setFailure({ revision, message: e instanceof Error ? e.message : "Không tải được ảnh." });
       }
     };
     const el = card.current;
@@ -75,9 +86,8 @@ function PhotoCard({
     return () => {
       abort.abort();
       observer?.disconnect();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [photo, attempt]);
+  }, [photo, attempt, revision]);
   return (
     <article className="album-card" ref={card}>
       <button className="album-thumbnail" aria-label="Xem ảnh" onClick={open}>
@@ -114,7 +124,7 @@ function PhotoCard({
       {error && (
         <div className="album-card-actions">
           <button className="light" aria-label="Thử tải lại ảnh thu nhỏ" onClick={() => {
-            setError("");
+            setFailure(null);
             setAttempt((value) => value + 1);
           }}>
             <RefreshCw /> Thử lại
@@ -434,8 +444,9 @@ export function Album({
       <div className="album-grid">
         {photos.map((photo) => (
           <PhotoCard
-            key={revision + ":" + photo.path}
+            key={photo.path}
             photo={photo}
+            revision={revision}
             canDelete={!db || owner || photo.ownerId === userId}
             deleteDisabled={loading || deleting || reconcileRequired || Boolean(error)}
             open={() => setPreview(photo)}

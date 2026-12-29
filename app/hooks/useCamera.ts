@@ -89,7 +89,7 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
             setStatus("error");
             setError("Camera đã bị ngắt. Hãy bật lại.");
           };
-        });
+        }, () => mounted.current && generation.current === attempt);
         if (!mounted.current || generation.current !== attempt) return;
         const video = videoRef.current;
         if (!video) throw Error("Camera đã đóng.");
