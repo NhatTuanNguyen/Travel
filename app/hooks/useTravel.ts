@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { navigateTravel } from "../lib/travel-path";
 import type { Trip } from "../model";
 import { clearAdminRole, preloadAdminRole } from "../lib/admin/role-hint";
 import {
@@ -20,7 +20,7 @@ import {
 } from "../lib/storage";
 import { createRefreshCoordinator } from "../lib/api/refresh";
 import { withRequestDeadline, RequestDeadlineError } from "../lib/api/deadline";
-import { mergeTripSnapshot, needFullList } from "../lib/api/snapshot";
+import { mergeTripSnapshot, travelReadMode } from "../lib/api/snapshot";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
 export type Save = (trip: Trip, create?: boolean) => Promise<void>;
@@ -38,7 +38,6 @@ const tripIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function useTravel(root: string, id: string) {
-  const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]),
     tripCache = useRef<Trip[]>([]);
   const accountId = useRef("");
@@ -115,44 +114,43 @@ export function useTravel(root: string, id: string) {
       // Start the role hint alongside trip loading, not when the account
       // menu is opened or when a trip tab is switched.
       void preloadAdminRole(account.id);
-      let incoming: Trip[] = tripCache.current,
-        fullStamp: number | undefined;
-      if (root !== "profile" && root !== "settings") {
-        const full =
-          !currentTrip ||
-          needFullList({
-            root,
-            id,
-            user: account.id,
-            loadedUser,
-            loaded,
-            requested: fullRequested,
-            completed: fullCompleted,
-            lastFullAt,
-            now: Date.now(),
-          });
-        if (full) {
-          fullStamp = fullRequested;
-          incoming = await api("list", {}, account.id);
-        } else {
-          const base = tripCache.current;
-          const snapshot = await getTripSnapshot(
-            id,
-            base.find((trip) => trip.id === id),
-            account.id,
-          );
-          incoming = mergeTripSnapshot(base, id, snapshot);
-        }
-      }
-      const preview =
+      const mode = travelReadMode(
+        {
+          root,
+          id,
+          user: account.id,
+          loadedUser,
+          loaded,
+          requested: fullRequested,
+          completed: fullCompleted,
+          lastFullAt,
+          now: Date.now(),
+        },
+        currentTrip,
+      );
+      const fullStamp = mode === "list" ? fullRequested : undefined;
+      const base = tripCache.current;
+      // Both reads use the same verified identity. Neither depends on the
+      // other, so invitation previews need not wait for the full trip list.
+      const [incoming, preview] = await Promise.all([
+        mode === "list"
+          ? api("list", {}, account.id)
+          : mode === "snapshot"
+            ? getTripSnapshot(
+                id,
+                base.find((trip) => trip.id === id),
+                account.id,
+              ).then((snapshot) => mergeTripSnapshot(base, id, snapshot))
+            : base,
         root === "invite" && tripIdPattern.test(id ?? "")
-          ? await api("preview", { token: id }, account.id).catch((error) => {
+          ? api("preview", { token: id }, account.id).catch((error) => {
               // An expired/revoked link is not a failure of the trip list.
               if (error instanceof ApiRequestError && error.status === 404)
                 return undefined;
               throw error;
             })
-          : undefined;
+          : undefined,
+      ]);
       return {
         user: account.id,
         name: profileName(account.user_metadata, account.email),
@@ -358,7 +356,7 @@ export function useTravel(root: string, id: string) {
     if (ownerAtStart !== accountId.current) return;
     tripCache.current = updated;
     setTrips(updated);
-    if (create) router.push("/trips/" + data.id + "/itinerary");
+    if (create) navigateTravel("/trips/" + data.id + "/itinerary");
   }
   return {
     trips,

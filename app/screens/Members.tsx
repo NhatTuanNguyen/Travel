@@ -7,7 +7,7 @@ import {
   Users,
   UserPlus,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { navigateTravel } from "../lib/travel-path";
 import { Face } from "../components/TripVisuals";
 import { active } from "../lib/trips";
 import {
@@ -39,8 +39,7 @@ export function Members({
   busy: boolean;
   readOnly?: boolean;
 }) {
-  const router = useRouter(),
-    owner = !readOnly && t.owner === user,
+  const owner = !readOnly && t.owner === user,
     members = active(t);
   const [guestName, setGuestName] = useState("");
   return (
@@ -169,8 +168,7 @@ export function Members({
                 void run(async () => {
                   await deleteTrip(t, user);
                   forgetTrip(t.id);
-                  router.replace("/trips");
-                  router.refresh();
+                  navigateTravel("/trips", true);
                 });
               }}
             >
@@ -190,8 +188,7 @@ export function Members({
                 void run(async () => {
                   await leaveTrip(t, user);
                   forgetTrip(t.id);
-                  router.replace("/trips");
-                  router.refresh();
+                  navigateTravel("/trips", true);
                 });
               }}
             >

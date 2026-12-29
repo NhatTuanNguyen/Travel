@@ -69,6 +69,13 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
     .getByRole("textbox", { name: "Tên chuyến đi" })
     .fill("Đà Lạt navigation");
   await dialog.getByLabel("Điểm đến", { exact: true }).fill("Đà Lạt");
+  const createNavigationRSC: string[] = [];
+  const observeCreateNavigation = (r: import("@playwright/test").Request) => {
+    const url = new URL(r.url());
+    if (url.pathname.startsWith("/trips/") && url.searchParams.has("_rsc"))
+      createNavigationRSC.push(url.pathname);
+  };
+  page.on("request", observeCreateNavigation);
   const created = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/trips" && response.request().method() === "POST",
   );
@@ -81,6 +88,8 @@ test("mobile account header and instant trip tabs keep cached data on a slow net
   await expect(
     page.getByRole("heading", { name: "Lịch trình", exact: true }),
   ).toBeVisible();
+  page.off("request", observeCreateNavigation);
+  expect(createNavigationRSC).toEqual([]);
   const tripUrl = page.url().replace(/\/itinerary$/, "");
   await page
     .getByRole("link", { name: "Tất cả chuyến đi", exact: true })

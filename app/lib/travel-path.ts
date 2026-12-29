@@ -33,3 +33,23 @@ export function travelPath(pathname: string) {
     return [];
   }
 }
+
+// Intercept only canonical destinations owned by TravelShell. Keep fresh
+// documents and external/auth routes on Next's normal server navigation.
+export function navigateTravel(href: string, replace = false): boolean {
+  const path = travelPath(href);
+  if (
+    !validTravelPath(path) ||
+    path.some(
+      (segment) => segment === "." || segment === ".." || /[\\/]/.test(segment),
+    ) ||
+    href !== "/" + path.map(encodeURIComponent).join("/")
+  )
+    return false;
+  if (window.location.pathname !== href) {
+    if (replace) window.history.replaceState(null, "", href);
+    else window.history.pushState(null, "", href);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  return true;
+}

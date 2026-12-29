@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { navigateTravel } from "../lib/travel-path";
 import {
   ArrowRight,
   CalendarDays,
@@ -36,7 +36,6 @@ export function DemoTripCopy({
   record: DemoTemplateRecord;
   reload: () => void;
 }) {
-  const router = useRouter();
   const [attempt, setAttempt] = useState<CloneRequest | null>(() =>
     pendingDemoCopy(user),
   );
@@ -78,7 +77,7 @@ export function DemoTripCopy({
       if (mounted.current) {
         // The new route causes useTravel to fetch and merge the private trip
         // snapshot, without relying on arrival of any realtime signal.
-        router.push("/trips/" + id + "/itinerary");
+        navigateTravel("/trips/" + id + "/itinerary");
       }
     } catch (error) {
       if (!mounted.current) return;

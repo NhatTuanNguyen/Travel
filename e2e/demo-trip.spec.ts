@@ -61,6 +61,12 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  const demoEntryListReads: string[] = [];
+  const observeDemoEntry = (r: import("@playwright/test").Request) => {
+    if (r.method() === "GET" && new URL(r.url()).pathname === "/api/trips")
+      demoEntryListReads.push(r.url());
+  };
+  page.on("request", observeDemoEntry);
   await card.getByRole("link", { name: "Xem chuyến đi mẫu" }).click();
   await expect(page).toHaveURL(/\/demo-trip\/dalat\/itinerary$/);
   await expect(
@@ -161,6 +167,8 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
     ),
   ).toEqual([]);
   page.off("request", observe);
+  page.off("request", observeDemoEntry);
+  expect(demoEntryListReads).toEqual([]);
   // Deep-link refresh should resolve a template independently of any real trip.
   await page.goto("/demo-trip/dalat/expenses");
   await expect(
@@ -169,6 +177,13 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
   await page.getByText("Sao chép thành chuyến riêng", { exact: true }).click();
   const copyForm = page.getByRole("region", { name: "Chuyến đi mẫu chỉ xem" });
   await copyForm.getByLabel("Ngày bắt đầu bản sao").fill("2027-02-18");
+  const copyNavigationRSC: string[] = [];
+  const observeCopyNavigation = (r: import("@playwright/test").Request) => {
+    const url = new URL(r.url());
+    if (url.pathname.startsWith("/trips/") && url.searchParams.has("_rsc"))
+      copyNavigationRSC.push(url.pathname);
+  };
+  page.on("request", observeCopyNavigation);
   const copyResponse = page.waitForResponse(
     (r) =>
       new URL(r.url()).pathname === "/api/demo-trip" &&
@@ -182,6 +197,8 @@ test("Demo preview, atomic private copy, admin editing and enable/disable", asyn
   const { data: tripId } = await copied.json();
   await expect(page).toHaveURL(new RegExp("/trips/" + tripId + "/itinerary$"));
   await expect(page.getByText(/Khởi hành từ TP.HCM/).first()).toBeVisible();
+  page.off("request", observeCopyNavigation);
+  expect(copyNavigationRSC).toEqual([]);
   const api = appOrigin + "/api/trips/" + tripId;
   const snapshot = await (
     await request.get(api, { headers: ownerHeaders })
