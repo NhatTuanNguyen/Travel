@@ -103,7 +103,7 @@ test("checklist load failure is not an empty list; retry preserves confirmed ite
     await packing.getByRole("button", { name: "Thêm", exact: true }).click();
     await expect.poll(() => Boolean(releaseWrite)).toBe(true);
     await expect(packing.getByLabel("Tên món đồ")).toBeDisabled();
-    await expect(packing.getByLabel("Nhóm", { exact: true })).toBeDisabled();
+    await expect(packing.getByRole("combobox", { name: "Nhóm", exact: true })).toBeDisabled();
     await expect(packing.getByLabel("Tên món đồ")).toHaveValue("Kính râm riêng");
   } finally {
     holdWrite = false;
