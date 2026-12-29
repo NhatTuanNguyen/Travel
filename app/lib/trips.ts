@@ -1,5 +1,5 @@
 import type { Trip } from "../model";
-export const money = (n: number) => n.toLocaleString("vi-VN") + " ₫";
+export const money = (n: number | bigint) => n.toLocaleString("vi-VN") + " ₫";
 export const date = (s: string) => s.split("-").reverse().join("/");
 export const active = (t: Trip) => t.members.filter((m) => !m.removed);
 export const statusOf = (t: Trip, today: string) =>

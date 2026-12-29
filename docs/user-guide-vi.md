@@ -141,33 +141,38 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 1. Vào **Chi phí → Ghi khoản chi**.
 2. Nhập tên khoản chi, ngày, danh mục (Ăn uống, Di chuyển, Lưu trú, Vui chơi, Khác), số tiền VND nguyên dương.
 3. Chọn **Người trả** (ai đã trả tiền thực tế).
-4. Tích những người trong **Chia đều cho** (ai phải chịu phần tiền, có thể gồm người trả).
-5. Xem số tiền mỗi người rồi nhấn **Lưu**.
+4. Chọn kiểu chia: **Chia đều** hoặc **Nhập từng người**. Tích những người chịu chi phí (có thể gồm người trả).
+5. Nếu **Nhập từng người**, nhập số tiền VND nguyên không âm cho từng người đã chọn; được nhập 0₫, nhưng tổng phải đúng bằng khoản chi. Có thể nhấn **Điền theo chia đều** để bắt đầu. Xem tổng phân bổ rồi nhấn **Lưu**.
 
 **Ví dụ:** Lan trả 600.000đ cho bữa ăn của Lan và Minh. Chọn Lan là người trả và tích cả hai. Mỗi người chịu 300.000đ; Minh còn nợ Lan 300.000đ.
 
-Nếu số tiền không chia hết, ViVu phân bổ phần lẻ 1₫ cho những người đầu tiên theo thứ tự chia, để tổng chi phí luôn đúng.
+Nếu số tiền không chia hết, chế độ chia đều phân bổ phần lẻ 1₫ theo thứ tự chia. Ví dụ chia riêng 600.000₫: Lan chịu 100.000₫, Minh chịu 500.000₫; Lan đã trả toàn bộ nên Minh nợ Lan 500.000₫. Sửa tên khoản chi không tự thay đổi cách chia cũ. Có thể chuyển giữa hai chế độ khi sửa.
 
 ![Biểu mẫu Thêm khoản chi với tên, ngày, danh mục, số tiền, người trả và người chia](user-guide-images/10-add-expense.webp)
 
-*Hình 10. Chọn đúng người trả và tích những người tham gia chia tiền trước khi lưu.*
+*Hình 10. Chọn người trả, người chia và kiểu chia tiền trước khi lưu. Giao diện phiên bản cũ trong ảnh có thể khác đôi chút.*
+
+![Phần chia riêng trên màn hình mobile: nhập 100₫ của Lan, 900₫ của Minh; tổng đã khớp 1.000₫](user-guide-images/10b-expense-custom.webp)
+
+*Hình 10b. Minh họa phần dưới biểu mẫu khi chọn **Nhập từng người**. Ảnh trên Chromium với dữ liệu thử, tổng 1.000₫ đã khớp.*
 
 
 ### Theo dõi và sửa tiền
 - Khu vực **Tổng đã chi**, **Ngân sách**, **Còn lại/Vượt ngân sách** và **Chi theo danh mục** giúp biết nhóm đã chi bao nhiêu.
-- **Lịch sử chi tiêu:** tìm theo tên, ngày, người trả/người chia, lọc danh mục và **Xóa lọc** khi cần.
+- **Chi tiêu từng thành viên:** xem số đã trả cho nhóm, phần chi của mình, số đã chuyển/đã nhận và số còn phải trả hoặc được nhận. Số dư 0₫ nghĩa là đã cân bằng.
+- **Lịch sử chi tiêu:** xem kiểu chia và số tiền từng người, tìm theo tên, ngày, người trả/người chia, lọc danh mục và **Xóa lọc** khi cần.
 - Nhấn **Sửa** để cập nhật khoản chi, hoặc **Sửa → Xóa** rồi xác nhận. Thành viên chỉ sửa/xóa khoản do mình ghi; chủ chuyến có thể quản lý khoản của nhóm.
 
 ![Tab Chi phí có tổng đã chi, ngân sách còn lại, biểu đồ danh mục và lịch sử](user-guide-images/11-expenses.webp)
 
-*Hình 11. Theo dõi tổng chi, ngân sách còn lại và biểu đồ chi phí.*
+*Hình 11. Theo dõi tổng chi, ngân sách còn lại và biểu đồ chi phí; phiên bản mới bổ sung chi tiêu từng thành viên.*
 
 
 ### Ghi nhận đã trả nợ
-1. Trong **Cần thanh toán**, xem ai cần trả cho ai và số tiền.
+1. Trong **Cần thanh toán**, xem gợi ý ai trả cho ai và số tiền. ViVu ưu tiên giảm số lần chuyển, không cần hoàn lại từng khoản riêng lẻ.
 2. Hai bên chuyển tiền bên ngoài ViVu (tiền mặt/chuyển khoản); ViVu không trực tiếp chuyển tiền.
 3. Người nợ hoặc chủ chuyến nhấn **Đã chuyển** và xác nhận sau khi tiền đã trả thật.
-4. ViVu tính lại công nợ; khi hết nợ sẽ hiện **Đã cân bằng chi phí**.
+4. ViVu tính lại công nợ và lưu **Lịch sử thanh toán**; khi hết nợ mọi thành viên có số dư 0₫ và hiện **Đã cân bằng chi phí**.
 
 Không xác nhận thanh toán khi chưa chuyển tiền. Lịch sử thanh toán đã ghi không có nút hoàn tác trong phiên bản hiện tại.
 

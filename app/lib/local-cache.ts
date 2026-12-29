@@ -1,4 +1,5 @@
 import type { Trip } from "../model";
+import { validCustomShares } from "./expense-split.mjs";
 import { ACTIVITY_PLACE_NAME_MAX } from "./activity-location.mjs";
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
@@ -90,6 +91,7 @@ function validTrip(value: unknown): value is Trip {
       !expense.people.length ||
       expense.people.some((p) => typeof p !== "string" || !members.has(p)) ||
       new Set(expense.people).size !== expense.people.length ||
+      !validCustomShares(expense.shares, expense.amount, expense.people) ||
       (expense.category !== undefined && typeof expense.category !== "string")
     )
       return false;

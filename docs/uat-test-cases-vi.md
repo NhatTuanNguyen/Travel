@@ -79,12 +79,15 @@ Ghi ID case, URL (không ghi token mời/OTP), tài khoản A/B/C, thiết bị 
 | --- | --- | --- | --- |
 | TC-29 P0 | Ghi và chia đều khoản chi | A → Chi phí → Ghi khoản chi; “Bữa ăn UAT”, Ăn uống, 600.000₫, Người trả A, chọn chia A+B → Lưu | Tổng tăng 600.000₫; mỗi người 300.000₫; B nợ A 300.000₫ nếu chưa có khoản khác |
 | TC-30 P0 | Chia lẻ VND | Tạo khoản 101₫ trên một chuyến thử chỉ A+B, A trả, chia A+B; xem số tiền mỗi người và công nợ | Tổng phân bổ đúng 101₫ (51₫ và 50₫ theo thứ tự chia); không mất 1₫, không phát sinh số lẻ thập phân |
+| TC-30a P0 | Chia riêng từng người | Trên chuyến thử A+B, tạo khoản 1.000₫ A trả; Nhập từng người, A=100₫ B=900₫ → Lưu; mở Sửa đổi tên, tải lại trang; xuất CSV | Tổng 1.000₫, B nợ A 900₫; tên đổi nhưng cách chia giữ nguyên; CSV ghi từng phần chính xác |
+| TC-30b P0 | Validation chia riêng | Thử tổng không khớp (100₫ + 800₫), số âm, số thập phân, để trống; sau đó nhập A=0₫ B=1.000₫ và lưu | Không lưu khoản không hợp lệ; 0₫ được phép khi tổng chính xác; B nợ A đúng 1.000₫ |
 | TC-31 P0 | Validation khoản chi | Thử 0, âm, số không nguyên hoặc bỏ chọn hết người chia; thử lưu | Không ghi khoản sai; người dùng thấy yêu cầu sửa; tổng tiền không đổi |
 | TC-32 P1 | Ngân sách và biểu đồ | So sánh Tổng đã chi, Còn lại khi dưới 2.000.000₫; thêm khoản thử khiến vượt ngân sách; kiểm tra Chi theo danh mục | Số tiền chính xác; Còn lại/Vượt ngân sách đúng; progress và danh mục cập nhật |
 | TC-33 P1 | Tìm và lọc lịch sử | Tìm tên khoản chi (không dấu), tên người trả, người chia hoặc ngày; lọc Ăn uống/Di chuyển; Xóa lọc | Danh sách và số kết quả phù hợp; tổng chi phí vẫn là tổng toàn chuyến |
 | TC-34 P0 | Sửa và xóa khoản chi | A sửa tên/danh mục/tiền khoản của A; tạo khoản riêng của B rồi B sửa/xóa nó; thử hủy xóa | Tổng, biểu đồ và công nợ tính lại; khoản bị xóa đúng; hủy không thay đổi dữ liệu |
 | TC-35 P0 | Giới hạn quyền chỉnh sửa | B xem khoản A; A xem khoản B | B không có Sửa/Xóa khoản A; A có quyền quản lý khoản B; không đổi tác giả lịch sử |
 | TC-36 P0 | Ghi nhận đã chuyển | Trên chuyến thử có B nợ A, B hoặc A bấm Đã chuyển → xác nhận (không chuyển tiền thật); tải lại | Công nợ giảm tương ứng, hết nợ hiện Đã cân bằng chi phí; lịch sử ghi một lần, không tự chuyển tiền qua ngân hàng |
+| TC-36a P0 | Tối ưu công nợ và lịch sử | Trên chuyến thử có A, B, C, D: A trả 40₫ cho D, B trả 60₫ cho C; C và D xác nhận các gợi ý sau khi giả lập chuyển | Chỉ cần C→B 60₫ và D→A 40₫ (hai lần); tất cả về 0₫; lịch sử 2 khoản; người khác không tự xác nhận thay (trừ chủ chuyến) |
 | TC-37 P0 | Chống thay đổi đồng thời | A mở cùng một khoản trong hai tab A; hoặc A và B mở khoản do B ghi (cả hai có quyền sửa). Lưu một phiên trước, sau đó lưu phiên cũ | Phiên cũ báo dữ liệu vừa thay đổi hoặc xung đột; không ghi đè âm thầm; đóng/mở lại để lấy dữ liệu mới |
 
 ## 6. Pose Overlay — camera và ảnh sạch

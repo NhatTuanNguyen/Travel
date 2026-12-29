@@ -1,4 +1,5 @@
 import type { Trip, Activity, Expense } from "../model";
+import { validCustomShares } from "./expense-split.mjs";
 import { ACTIVITY_PLACE_NAME_MAX } from "./activity-location.mjs";
 function field(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
@@ -86,6 +87,36 @@ export function withExpense(
   const people = expensePeopleOrder(original?.people ?? [], selected);
   if (!people.length || !Number.isSafeInteger(amount) || amount < 1)
     throw Error("Kiểm tra số tiền và người chia.");
+  if (new Set(people).size !== people.length)
+    throw Error("Người chia không được trùng lặp.");
+  const mode = form.get("splitMode");
+  let shares: number[] | null | undefined;
+  if (mode === "custom") {
+    shares = people.map((id) => {
+      const raw = field(form, "share:" + id);
+      return raw === "" ? NaN : Number(raw);
+    });
+    if (!validCustomShares(shares, amount, people))
+      throw Error(
+        "Tổng tiền chia riêng phải bằng số tiền khoản chi (số nguyên VND không âm).",
+      );
+  } else if (mode === "equal") {
+    // Explicitly clear a previously stored manual split via the PATCH API.
+    if (original?.shares !== undefined) shares = null;
+  } else if (original?.shares != null) {
+    // Old forms cannot silently discard custom amounts when editing a title.
+    if (
+      amount !== original.amount ||
+      people.length !== original.people.length ||
+      people.some((id, index) => id !== original.people[index])
+    )
+      throw Error(
+        "Hãy nhập lại số tiền chia riêng khi thay đổi người chia hoặc tổng tiền.",
+      );
+    shares = original.shares;
+  } else if (original?.shares === null) {
+    shares = null;
+  }
   const expense: Expense = {
     id: original?.id || crypto.randomUUID(),
     name: requiredName(form),
@@ -94,6 +125,7 @@ export function withExpense(
     category: field(form, "category"),
     amount,
     people,
+    ...(shares === undefined ? {} : { shares }),
     author: original?.author || user,
   };
   return {
