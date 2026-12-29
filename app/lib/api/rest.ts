@@ -37,6 +37,11 @@ function text(value: unknown, max: number, required = false): string {
   if (typeof value !== "string" || value.length > max || (required && !value.trim())) return fail(400, "Kiểm tra nội dung nhập.");
   return value.trim();
 }
+function guestNames(value:unknown, optional=false) {
+  if(value === undefined && optional) return [];
+  if(!Array.isArray(value) || value.length<1 || value.length>199) return fail(400,"Danh sách thành viên không hợp lệ.");
+  return value.map(name=>text(name,60,true));
+}
 function date(value: unknown): string {
   const v = text(value, 10, true);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(Date.parse(v)) || new Date(v).toISOString().slice(0,10) !== v)
@@ -125,6 +130,11 @@ export async function handleRest(ctx: RestContext,input:RestInput):Promise<Resul
     if(method==="POST"){
       const b=body(), tripId=optionalId(b.id);
       const trip:Trip={...tripFields(b),id:tripId,owner:ctx.user.id,members:[{id:ctx.user.id,name:ctx.user.name.slice(0,60)}],events:[],expenses:[],payments:[],version:0};
+      const guests=guestNames(b.guestNames,true);
+      if(guests.length) {
+        const created=await ctx.rpc("member_create",{...trip,guestNames:guests});
+        return {data:created,status:201,version:0};
+      }
       await ctx.rpc("create",trip as unknown as RecordValue);
       return {data:trip,status:201,version:0};
     }
@@ -132,8 +142,13 @@ export async function handleRest(ctx: RestContext,input:RestInput):Promise<Resul
   }
   if(root==="invites" && (path.length===2||path.length===3)){
     const token=uuid(id);
-    if(path.length===2&&method==="GET")return {data:await ctx.rpc("preview",{token})};
-    if(path.length===3&&resource==="accept"&&method==="POST")return {data:await ctx.rpc("join",{token,name:ctx.user.name.slice(0,60)})};
+    if(path.length===2&&method==="GET")return {data:await ctx.rpc("member_preview",{token})};
+    if(path.length===3&&resource==="accept"&&method==="POST") {
+      const b=body();
+      const member=b.member===undefined?undefined:itemId(b.member);
+      if(member && !/^guest_[0-9a-f-]{36}$/.test(member))return fail(400,"Thành viên không hợp lệ.");
+      return {data:await ctx.rpc("member_join",{token,name:ctx.user.name.slice(0,60),...(member?{member}:{})})};
+    }
     return fail(405,"Phương thức không được hỗ trợ.");
   }
   if(root==="activities"||root==="expenses"){
@@ -189,6 +204,13 @@ export async function handleRest(ctx: RestContext,input:RestInput):Promise<Resul
       const result=await save(ctx,input,trip,{...trip,payments:[...trip.payments,{from,to,amount}]});return {...result,status:201};
     }
     if(resource==="members" && method==="GET")return read(trip.members);
+    if(resource==="members" && method==="POST"){
+      owner(trip,ctx);version(input,trip);
+      const names=guestNames(body().guestNames);
+      if(trip.members.length+names.length>200)return fail(400,"Tối đa 200 thành viên.");
+      const updated=await ctx.rpc("member_add",{id:trip.id,version:trip.version,guestNames:names});
+      return {data:updated,status:201,version:trip.version+1};
+    }
     if(resource==="invites" && method==="POST"){owner(trip,ctx);return {data:await ctx.rpc("invite",{id:trip.id}),status:201};}
   }
   if(path.length===4 && method==="DELETE"){

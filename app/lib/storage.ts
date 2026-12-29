@@ -13,9 +13,10 @@ import type { TravelOperation } from "./supabase/travel-request";
 export { configuration, db };
 
 const storage = "vivu-1";
+export type InvitePreview = { name: string; host: string; alreadyMember?: boolean; guests?: { id:string; name:string }[] };
 type TravelResults = {
   list: Trip[];
-  preview: { name: string; host: string };
+  preview: InvitePreview;
   create: string;
   save: string;
   invite: string;
@@ -124,7 +125,7 @@ export async function api<Op extends TravelOperation>(
     case "preview":
       return requestApi(invite);
     case "join":
-      return requestApi(invite + "/accept", "POST", {});
+      return requestApi(invite + "/accept", "POST", p.member ? { member: p.member } : {});
     case "invite":
       return requestApi(trip + "/invites", "POST", {});
     case "revoke":
@@ -155,6 +156,9 @@ export async function getTripSnapshot(
     if (error instanceof ApiRequestError && error.status === 404) return null;
     throw error;
   }
+}
+export function addGuestMembers(trip: Trip, guestNames: string[]) {
+  return requestApi<Trip>("/api/trips/"+encodeURIComponent(trip.id)+"/members","POST",{guestNames},trip.version);
 }
 export function leaveTrip(trip: Trip) {
   return requestApi<null>(

@@ -69,7 +69,7 @@ try {
             from unnest(p.proargtypes::oid[]) with ordinality a(x,i) order by i) as arg_types,
       format_type(p.prorettype,null) as return_type
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where (n.nspname='public' and p.proname in ('travel','packing'))
+    where (n.nspname='public' and p.proname in ('travel','packing','trip_membership'))
       or (n.nspname='vivu' and p.proname in ('is_active_member','is_owner'))
     order by n.nspname,p.proname
   `);

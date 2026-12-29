@@ -20,8 +20,10 @@ function setup(){
       if(op==="delete"){trip=null;return id;}
       if(op==="invite")return token;
       if(op==="revoke"||op==="remove"||op==="leave")return null;
-      if(op==="preview")return {name:trip.name,host:"Lan"};
-      if(op==="join")return id;
+      if(op==="member_preview")return {name:trip.name,host:"Lan"};
+      if(op==="member_join")return id;
+      if(op==="member_create"){trip={...payload,members:[...payload.members,...payload.guestNames.map((name,i)=>({id:"guest_"+i,name}))]};delete trip.guestNames;return trip;}
+      if(op==="member_add"){trip={...trip,version:trip.version+1,members:[...trip.members,...payload.guestNames.map((name,i)=>({id:"guest_"+i,name}))]};return trip;}
       throw Error("unexpected op "+op);
     }
   },{method,path:path.split("/"),query:new URLSearchParams(query),body,ifMatch});
@@ -202,4 +204,21 @@ test("manual expense REST split is exact, partial changes preserve mapping, expl
   const cleared=await run(lan,"PATCH","expenses/"+e,{shares:null},'"3"',{tripId:id});
   assert.equal(cleared.data.expenses[0].shares,null);
   assert.deepEqual(balances(cleared.data),[{from:minh,to:lan,amount:51}]);
+});
+
+test("manual member REST creation, owner and version checks, explicit link",async()=>{
+  const {run,calls}=setup();
+  const created=await run(lan,"POST","trips",{...template,guestNames:[" Bạn A ","Bạn B"]});
+  assert.equal(created.data.members.length,3);
+  assert.deepEqual(calls.at(-1).payload.guestNames,["Bạn A","Bạn B"]);
+  await rejects(run(lan,"POST","trips",{...template,guestNames:[123]}),400);
+  await rejects(run(minh,"POST","trips/"+id+"/members",{guestNames:["No"]},'"0"'),404);
+  const added=await run(lan,"POST","trips/"+id+"/members",{guestNames:["Bạn C"]},'"0"');
+  assert.equal(added.data.version,1);
+  await rejects(run(lan,"POST","trips/"+id+"/members",{guestNames:["Stale"]},'"0"'),409);
+  const guest="guest_00000000-0000-4000-8000-000000000456";
+  await run(outsider,"POST","invites/"+token+"/accept",{member:guest});
+  assert.equal(calls.at(-1).op,"member_join");
+  assert.equal(calls.at(-1).payload.member,guest);
+  await rejects(run(outsider,"POST","invites/"+token+"/accept",{member:lan}),400);
 });

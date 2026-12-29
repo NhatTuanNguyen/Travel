@@ -14,6 +14,7 @@ import {
   readDemo,
   getTripSnapshot,
   ApiRequestError,
+  type InvitePreview,
 } from "../lib/storage";
 import { createRefreshCoordinator } from "../lib/api/refresh";
 import { withRequestDeadline, RequestDeadlineError } from "../lib/api/deadline";
@@ -28,7 +29,7 @@ type AccountData = {
   avatar: string;
   email: string;
   trips: Trip[];
-  preview?: { name: string; host: string };
+  preview?: InvitePreview;
   fullStamp?: number;
 };
 const tripIdPattern =
@@ -51,7 +52,7 @@ export function useTravel(root: string, id: string) {
   const [ready, setReady] = useState(false),
     [error, setError] = useState(""),
     [loadFailed, setLoadFailed] = useState(false);
-  const [preview, setPreview] = useState<{ name: string; host: string }>();
+  const [preview, setPreview] = useState<InvitePreview>();
   const [busy, setBusy] = useState(false),
     [now, setNow] = useState(new Date());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(

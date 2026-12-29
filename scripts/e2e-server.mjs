@@ -155,6 +155,10 @@ const mock=createServer(async(req,res)=>{
       const result=await asUser(email,async tx=>(await tx.query("select public.packing($1,$2,$3::jsonb) as result",[body.p_op,body.p_trip,JSON.stringify(body.p_payload)])).rows[0].result);
       return send(200,result);
     }
+    if(url.pathname==="/rest/v1/rpc/trip_membership"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.trip_membership($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
+      return send(200,result);
+    }
     if(url.pathname==="/rest/v1/rpc/travel"){
       const result=await asUser(email,async tx=>(await tx.query("select public.travel($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
       return send(200,result);

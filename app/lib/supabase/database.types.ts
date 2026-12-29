@@ -32,6 +32,7 @@ export type Database = {
     Functions: {
       packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
       travel: { Args: { op: string; payload: Json }; Returns: Json };
+      trip_membership: { Args: { op: string; payload: Json }; Returns: Json };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
