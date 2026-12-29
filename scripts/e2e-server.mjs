@@ -12,6 +12,7 @@ const appPort=Number(process.env.VIVU_E2E_APP_PORT??3041), mockPort=Number(proce
 const appOrigin="http://127.0.0.1:"+appPort, mockOrigin="http://127.0.0.1:"+mockPort;
 const apiKey="sb_publishable_e2e_fixture";
 const accounts=new Map([
+  ["admin@example.invalid",{id:"00000000-0000-4000-8000-000000000299",name:"Quản trị thử nghiệm"}],
   ["lan@example.invalid",{id:"00000000-0000-4000-8000-000000000201",name:"Lan"}],
   ["minh@example.invalid",{id:"00000000-0000-4000-8000-000000000202",name:"Minh"}],
   ["an@example.invalid",{id:"00000000-0000-4000-8000-000000000203",name:"An"}],
@@ -30,7 +31,7 @@ function newSession(email){
   return {access_token:token,refresh_token:refresh,expires_at:exp,expires_in:3600,token_type:"bearer",user:userFor(email,account)};
 }
 const db=new PGlite();
-await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,created_at timestamptz default now(),raw_user_meta_data jsonb default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
   create schema storage;
@@ -38,9 +39,10 @@ await db.exec(`create role anon;create role authenticated;create schema auth;cre
   create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,created_at timestamptz default now(),unique(bucket_id,name));
   alter table storage.objects enable row level security;
   grant usage on schema storage to authenticated;grant select,insert,delete on storage.objects to authenticated;`);
-for(const account of accounts.values())await db.query("insert into auth.users values ($1)",[account.id]);
+for(const [email,account] of accounts)await db.query("insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3::jsonb)",[account.id,email,JSON.stringify({display_name:account.name})]);
 for(const file of await listMigrationFiles())
   await db.exec(await readFile(new URL("../supabase/migrations/"+file,import.meta.url),"utf8"));
+await db.query("insert into vivu.admin_users(user_id) values ($1)",[accounts.get("admin@example.invalid").id]);
 
 const photoBytes=new Map();
 const asUser=(email,work)=>db.transaction(async tx=>{
@@ -71,7 +73,7 @@ const mock=createServer(async(req,res)=>{
       if(existing)return send(200,{...userFor(body.email,existing),identities:[]});
       if(typeof body.password!=="string"||body.password.length<8)return send(422,{code:"weak_password",message:"Weak fixture password"});
       const account={id:crypto.randomUUID(),name:body.data?.display_name||body.email.split("@")[0],password:body.password,confirmed:false};
-      await db.query("insert into auth.users values ($1)",[account.id]);
+      await db.query("insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3::jsonb)",[account.id,body.email,JSON.stringify({display_name:account.name})]);
       accounts.set(body.email,account);sent.set(body.email,"signup");
       return send(200,userFor(body.email,account));
     }
@@ -150,6 +152,18 @@ const mock=createServer(async(req,res)=>{
         if(!rows.length||!file)return send(404,{message:"Not found"});
         res.writeHead(200,{...headers,"content-type":file.type,"cache-control":"no-store"});res.end(file.bytes);return;
       }
+    }
+    if(url.pathname==="/rest/v1/rpc/is_vivu_admin"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.is_vivu_admin() as result")).rows[0].result);
+      return send(200,result);
+    }
+    if(url.pathname==="/rest/v1/rpc/vivu_feature_enabled"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.vivu_feature_enabled($1) as result",[body.p_key])).rows[0].result);
+      return send(200,result);
+    }
+    if(url.pathname==="/rest/v1/rpc/vivu_admin"){
+      const result=await asUser(email,async tx=>(await tx.query("select public.vivu_admin($1,$2::jsonb) as result",[body.op,JSON.stringify(body.payload)])).rows[0].result);
+      return send(200,result);
     }
     if(url.pathname==="/rest/v1/rpc/packing"){
       const result=await asUser(email,async tx=>(await tx.query("select public.packing($1,$2,$3::jsonb) as result",[body.p_op,body.p_trip,JSON.stringify(body.p_payload)])).rows[0].result);

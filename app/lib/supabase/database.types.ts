@@ -30,9 +30,13 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      is_vivu_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
+      require_vivu_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
       travel: { Args: { op: string; payload: Json }; Returns: Json };
       trip_membership: { Args: { op: string; payload: Json }; Returns: Json };
+      vivu_admin: { Args: { op: string; payload: Json }; Returns: Json };
+      vivu_feature_enabled: { Args: { p_key: string }; Returns: boolean };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
@@ -75,6 +79,120 @@ export type Database = {
         };
         Relationships: [
           { foreignKeyName: "activities_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
+        ];
+      };
+      "admin_audit": {
+        Row: {
+          "id": string;
+          "actor": string | null;
+          "action": string;
+          "target_id": string | null;
+          "created_at": string;
+        };
+        Insert: {
+          "id"?: string;
+          "actor"?: string | null;
+          "action": string;
+          "target_id"?: string | null;
+          "created_at"?: string;
+        };
+        Update: {
+          "id"?: string;
+          "actor"?: string | null;
+          "action"?: string;
+          "target_id"?: string | null;
+          "created_at"?: string;
+        };
+        Relationships: [
+        ];
+      };
+      "admin_settings": {
+        Row: {
+          "singleton": boolean;
+          "feedback_enabled": boolean;
+          "demo_trips_enabled": boolean;
+          "revision": number;
+        };
+        Insert: {
+          "singleton"?: boolean;
+          "feedback_enabled"?: boolean;
+          "demo_trips_enabled"?: boolean;
+          "revision"?: number;
+        };
+        Update: {
+          "singleton"?: boolean;
+          "feedback_enabled"?: boolean;
+          "demo_trips_enabled"?: boolean;
+          "revision"?: number;
+        };
+        Relationships: [
+        ];
+      };
+      "admin_trip_reviews": {
+        Row: {
+          "trip_id": string;
+          "state": string;
+          "note": string;
+          "revision": number;
+          "updated_at": string;
+        };
+        Insert: {
+          "trip_id": string;
+          "state": string;
+          "note"?: string;
+          "revision": number;
+          "updated_at"?: string;
+        };
+        Update: {
+          "trip_id"?: string;
+          "state"?: string;
+          "note"?: string;
+          "revision"?: number;
+          "updated_at"?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "admin_trip_reviews_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: true; referencedRelation: "trips"; referencedColumns: ["id"] },
+        ];
+      };
+      "admin_user_reviews": {
+        Row: {
+          "user_id": string;
+          "state": string;
+          "note": string;
+          "revision": number;
+          "updated_at": string;
+        };
+        Insert: {
+          "user_id": string;
+          "state": string;
+          "note"?: string;
+          "revision": number;
+          "updated_at"?: string;
+        };
+        Update: {
+          "user_id"?: string;
+          "state"?: string;
+          "note"?: string;
+          "revision"?: number;
+          "updated_at"?: string;
+        };
+        Relationships: [
+        ];
+      };
+      "admin_users": {
+        Row: {
+          "user_id": string;
+          "granted_at": string;
+        };
+        Insert: {
+          "user_id": string;
+          "granted_at"?: string;
+        };
+        Update: {
+          "user_id"?: string;
+          "granted_at"?: string;
+        };
+        Relationships: [
         ];
       };
       "expense_categories": {

@@ -29,6 +29,7 @@ export function Sidebar({
   root,
   trips,
   who,
+  accountId,
   avatar,
   logout,
   syncLabel,
@@ -38,6 +39,7 @@ export function Sidebar({
   root: string;
   trips: Trip[];
   who: string;
+  accountId: string;
   avatar?: string;
   logout?: () => void;
   syncLabel: string;
@@ -105,7 +107,7 @@ export function Sidebar({
         )}
       </div>
       <AccountMenu
-        key={root + ":" + (tab ?? "")}
+        key={accountId + ":" + root + ":" + (tab ?? "")}
         name={who}
         avatar={avatar}
         root={root}
