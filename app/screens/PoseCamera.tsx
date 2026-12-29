@@ -1,6 +1,6 @@
 "use client";
 import { TravelLink as Link } from "../components/TravelLink";
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import {
   Camera,
   RotateCw,
@@ -26,7 +26,7 @@ import { initialPosePhoto } from "../lib/pose/pose-photos";
 import { PoseStage, type PoseStageHandle } from "../components/pose/PoseStage";
 import { useCamera } from "../hooks/useCamera";
 import { captureFrame, type PhotoFormat } from "../lib/pose/camera";
-import { captureSize, countdownRemaining, recommendedPose } from "../lib/pose/pose-math";
+import { photoCrop, photoAspect, countdownRemaining, recommendedPose } from "../lib/pose/pose-math";
 import {
   AlbumWriteUncertainError,
   canSharePhoto,
@@ -39,6 +39,20 @@ import {
 import { db } from "../lib/supabase/browser";
 import styles from "../components/pose/PoseCamera.module.css";
 import photoStyles from "../components/pose/PosePhotoGallery.module.css";
+
+const landscapeQuery = "(orientation: landscape)";
+const isLandscape = () => window.matchMedia(landscapeQuery).matches;
+function subscribeOrientation(listener: () => void) {
+  const query = window.matchMedia(landscapeQuery);
+  if (typeof query.addEventListener === "function") {
+    query.addEventListener("change", listener);
+    return () => query.removeEventListener("change", listener);
+  }
+  // Older WebKit uses the legacy MediaQueryList listener interface.
+  query.addListener(listener);
+  return () => query.removeListener(listener);
+}
+const serverOrientation = () => false;
 
 type Captured = {
   id: string;
@@ -59,6 +73,7 @@ export function PoseCamera({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null),
     controls = useRef<PoseStageHandle | null>(null);
+  const landscape = useSyncExternalStore(subscribeOrientation, isLandscape, serverOrientation);
   const camera = useCamera(videoRef);
   const stopCamera = camera.stop;
   const [reference, setReference] = useState(() => initialPosePhoto(recommendedPose(tripPlace))),
@@ -76,6 +91,10 @@ export function PoseCamera({
   const [format, setFormat] = useState<PhotoFormat>("image/jpeg");
   const [capture, setCapture] = useState<Captured | null>(null),
     captureUrl = useRef<string | null>(null);
+  const frameAspect = capture ? capture.size.width / capture.size.height : photoAspect(landscape);
+  // Tiny/zero startup dimensions are not a usable capture source.
+  const photoSize = camera.size.width >= 4 && camera.size.height >= 4
+    ? photoCrop(camera.size.width, camera.size.height, landscape).size : null;
   const [error, setError] = useState(""),
     [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false),
@@ -228,12 +247,11 @@ export function PoseCamera({
     setTaking(true);
     setError("");
     try {
-      const size = captureSize(videoRef.current.videoWidth, videoRef.current.videoHeight);
-      const blob = await captureFrame(
-        videoRef.current,
-        format,
-        camera.mirrored,
-      );
+      // Read the current orientation at shutter time (including delayed
+      // shutter after rotation), not the render that started the timer.
+      const crop = photoCrop(videoRef.current.videoWidth, videoRef.current.videoHeight, isLandscape());
+      const { size } = crop;
+      const blob = await captureFrame(videoRef.current, format, camera.mirrored, crop);
       if (!mounted.current || attempt !== generation.current) return;
       clearCapture();
       const url = URL.createObjectURL(blob);
@@ -402,7 +420,7 @@ export function PoseCamera({
         visible={visible && camera.status === "ready"}
         mirrored={camera.mirrored}
         grid={grid && camera.status === "ready"}
-        size={capture?.size ?? camera.size}
+        frameAspect={frameAspect}
         preview={capture?.url ?? null}
         updateSize={camera.updateSize}
       >
@@ -449,9 +467,9 @@ export function PoseCamera({
         {capture && (
           <span className="pose-clean-badge">Ảnh sạch · không có lớp phủ</span>
         )}
-        {!focusActive && !capture && camera.status === "ready" && camera.size.width > 0 && (
+        {!focusActive && !capture && camera.status === "ready" && photoSize && (
           <span className="pose-resolution">
-            {camera.size.width} × {camera.size.height}
+            {photoSize.width} × {photoSize.height}
           </span>
         )}
       </PoseStage>

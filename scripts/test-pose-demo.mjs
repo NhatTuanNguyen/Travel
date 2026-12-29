@@ -29,8 +29,21 @@ try{
   await page.getByRole("button",{name:"Bật camera"}).click();
   await page.waitForFunction(()=>document.querySelector("video")?.videoWidth>0);
   await page.getByTestId("pose-overlay").waitFor({state:"visible"});
-  const fit=await page.getByTestId("pose-overlay").evaluate(el=>({frame:el.getBoundingClientRect().height,image:el.querySelector("img").getBoundingClientRect().height}));
-  assert.ok(fit.image<=fit.frame+1,"Reference must fit the actual video frame.");
+  await page.waitForFunction(()=>document.querySelector(".pose-overlay img")?.naturalWidth>0 && getComputedStyle(document.querySelector(".pose-overlay img")).visibility==="visible");
+  const fit=await page.getByTestId("pose-overlay").evaluate(el=>{
+    const img=el.querySelector("img"), frame=el.getBoundingClientRect(), image=img.getBoundingClientRect();
+    return {frameWidth:frame.width,frameHeight:frame.height,imageWidth:image.width,imageHeight:image.height,aspect:img.naturalWidth/img.naturalHeight};
+  });
+  assert.ok(fit.imageWidth>=fit.frameWidth-1 && fit.imageHeight>=fit.frameHeight-1,"Reference must cover the actual video frame.");
+  assert.ok(Math.abs(fit.imageWidth/fit.imageHeight-fit.aspect)<.01,"Reference must retain its original aspect ratio.");
+  const stage=page.getByTestId("pose-stage");
+  await stage.focus();
+  for(let i=0;i<8;i++)await stage.press("-");
+  await page.waitForFunction(()=>{
+    const frame=document.querySelector(".pose-frame").getBoundingClientRect(),img=document.querySelector(".pose-overlay img").getBoundingClientRect();
+    return img.width<=frame.width+1&&img.height<=frame.height+1;
+  });
+  await page.getByRole("button",{name:"Reset"}).click();
   assert.equal(await page.locator(".pose-screen").evaluate(e=>Math.round(e.getBoundingClientRect().height)),844);
   await mkdir("test-results",{recursive:true});
   await page.screenshot({path:"test-results/pose-demo-mobile.png"});
