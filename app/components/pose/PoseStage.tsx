@@ -36,7 +36,7 @@ export function PoseStage({
   visible,
   mirrored,
   grid,
-  size,
+  frameAspect,
   preview,
   children,
   updateSize,
@@ -50,7 +50,7 @@ export function PoseStage({
   visible: boolean;
   mirrored: boolean;
   grid: boolean;
-  size: { width: number; height: number };
+  frameAspect: number;
   preview: string | null;
   children?: ReactNode;
   updateSize: () => void;
@@ -63,7 +63,6 @@ export function PoseStage({
   const frame = useRef<number | null>(null);
   const [bounds, setBounds] = useState({ width: 0, height: 0 });
   const [loadedReference, setLoadedReference] = useState({ src: "", aspect: 0 });
-  const frameAspect = size.width && size.height ? size.width / size.height : 3 / 4;
   const referenceSize = referenceCover(
     frameAspect,
     loadedReference.src === reference ? loadedReference.aspect : 0,

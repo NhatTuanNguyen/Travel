@@ -229,8 +229,11 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
           magenta++;
       return { width: c.width, height: c.height, magenta };
     });
-    expect(pixels.width).toBe(dimensions.width);
-    expect(pixels.height).toBe(dimensions.height);
+    const multiplier = Math.floor(Math.min(
+      dimensions.width / 3, dimensions.height / 4, Math.sqrt(16_000_000 / 12),
+    ));
+    expect(pixels.width).toBe(3 * multiplier);
+    expect(pixels.height).toBe(4 * multiplier);
     expect(pixels.magenta).toBe(0);
     await expect
       .poll(() =>

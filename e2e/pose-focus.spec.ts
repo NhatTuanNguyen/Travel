@@ -31,6 +31,13 @@ test("focused camera fills phone viewport, preserves controls and captures witho
           const ctx = canvas.getContext("2d")!;
           ctx.fillStyle = "#207040";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
+          // In the landscape stream the marked edges must be excluded by
+          // the later portrait 3:4 crop.
+          if (canvas.width > canvas.height) {
+            ctx.fillStyle = "#e02020";
+            ctx.fillRect(0, 0, 100, canvas.height);
+            ctx.fillRect(canvas.width - 100, 0, 100, canvas.height);
+          }
         };
         draw();
         const stream = canvas.captureStream(15);
@@ -158,13 +165,16 @@ test("focused camera fills phone viewport, preserves controls and captures witho
       await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoHeight)).toBe(height);
       await expect.poll(async () => {
         const b = (await frame.boundingBox())!;
-        return Math.abs(b.width / b.height - width / height);
+        return Math.abs(b.width / b.height - .75);
       }).toBeLessThan(.015);
-      await expect.poll(async () => Math.abs((await geometry()).widthRatio - 8 / (width / height))).toBeLessThan(.03);
+      await expect.poll(async () => Math.abs((await geometry()).widthRatio - 8 / .75)).toBeLessThan(.03);
       expect((await geometry()).aspect).toBeCloseTo(8, 2);
     };
     await resizeCamera(640, 480);
-    await resizeCamera(480, 640);
+    await expect(page.locator(".pose-resolution")).toHaveText("360 × 480");
+    // Keep a landscape source while the viewport remains portrait.
+    // This simulates a browser exposing 16:9/landscape sensor pixels even
+    // when the device is upright.
 
     await expect(grid).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByTestId("pose-grid")).toHaveCount(0);
@@ -194,7 +204,7 @@ test("focused camera fills phone viewport, preserves controls and captures witho
       const fitted = (await frame.boundingBox())!;
       const bounds = (await stage.boundingBox())!;
       const guide = (await page.getByTestId("pose-grid").boundingBox())!;
-      expect(Math.abs(fitted.width / fitted.height - .75)).toBeLessThan(.015);
+      expect(Math.abs(fitted.width / fitted.height - (width > height ? 4 / 3 : 3 / 4))).toBeLessThan(.015);
       expect(fitted.width).toBeLessThanOrEqual(bounds.width + 1);
       expect(fitted.height).toBeLessThanOrEqual(bounds.height + 1);
       for (const key of ["x", "y", "width", "height"] as const)
@@ -237,7 +247,7 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await expect(focus).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByLabel("Định dạng ảnh")).toHaveValue("image/png");
     await expect(page.getByLabel("Hẹn giờ")).toHaveValue("3");
-    expect(await video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(480);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(640);
     await focus.click();
     await page.setViewportSize({ width: 390, height: 844 });
     await shutter.click();
@@ -268,8 +278,15 @@ test("focused camera fills phone viewport, preserves controls and captures witho
           maxDeviation = Math.max(maxDeviation, Math.abs(data[i + channel] - data[channel]));
       return { width: canvas.width, height: canvas.height, maxDeviation };
     });
-    expect(pixels).toMatchObject({ width: 480, height: 640 });
+    expect(pixels).toMatchObject({ width: 360, height: 480 });
     expect(pixels.maxDeviation).toBeLessThanOrEqual(4);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(async () => {
+      const b = (await frame.boundingBox())!;
+      return Math.abs(b.width / b.height - .75);
+    }).toBeLessThan(.015);
+    await page.setViewportSize({ width: 390, height: 844 });
+
     await expect.poll(() => page.evaluate(() =>
       (window as Window & { poseFixture?: { track: MediaStreamTrack } }).poseFixture?.track.readyState,
     )).toBe("ended");

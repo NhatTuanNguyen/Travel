@@ -98,6 +98,29 @@ export function referenceCover(frameAspect: number, imageAspect: number) {
   const minScale = Math.min(0.25, 100 / Math.max(width, height));
   return { width, height, minScale };
 }
+export function photoAspect(landscape: boolean) {
+  return landscape ? 4 / 3 : 3 / 4;
+}
+
+// Compose a standard 4:3 (landscape) or 3:4 (portrait) photo, even when
+// the browser's stream is 16:9. Use exactly the centered cover crop shown
+// by the live video; round the output to integer ratio multiples without
+// upscaling or exceeding the capture memory budget.
+export function photoCrop(width: number, height: number, landscape: boolean, maxPixels = 16_000_000) {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
+    throw Error("Camera chưa sẵn sàng.");
+  const w = landscape ? 4 : 3, h = landscape ? 3 : 4;
+  const multiplier = Math.min(width / w, height / h);
+  const sourceWidth = w * multiplier, sourceHeight = h * multiplier;
+  const output = Math.floor(Math.min(multiplier, Math.sqrt(maxPixels / (w * h))));
+  if (!(output >= 1)) throw Error("Độ phân giải camera quá nhỏ.");
+  return {
+    x: (width - sourceWidth) / 2,
+    y: (height - sourceHeight) / 2,
+    sourceWidth, sourceHeight,
+    size: { width: w * output, height: h * output },
+  };
+}
 export function captureSize(
   width: number,
   height: number,

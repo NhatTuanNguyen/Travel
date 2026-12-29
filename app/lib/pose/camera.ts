@@ -1,4 +1,4 @@
-import { captureSize } from "./pose-math";
+import { photoCrop } from "./pose-math";
 export type CameraFacing = "environment" | "user";
 export type PhotoFormat = "image/jpeg" | "image/png";
 
@@ -10,7 +10,8 @@ export function cameraConstraints(
     video: {
       facingMode: { ideal: facing },
       width: { ideal: 3840 },
-      height: { ideal: 2160 },
+      height: { ideal: 2880 },
+      aspectRatio: { ideal: 4 / 3 },
       frameRate: { ideal: 30 },
     },
   };
@@ -73,6 +74,7 @@ export async function openCamera(
       await track.applyConstraints({
         width: { ideal: cap.width.max },
         height: { ideal: cap.height.max },
+        aspectRatio: { ideal: (current?.width ?? 4) >= (current?.height ?? 3) ? 4 / 3 : 3 / 4 },
       });
   } catch {
     /* Older Safari/devices may not support applying capabilities; keep the working stream. */
@@ -85,9 +87,10 @@ export async function captureFrame(
   video: HTMLVideoElement,
   format: PhotoFormat,
   mirror = false,
+  crop = photoCrop(video.videoWidth, video.videoHeight, video.videoWidth >= video.videoHeight),
 ): Promise<Blob> {
   if (video.readyState < 2) throw Error("Camera chưa sẵn sàng.");
-  const size = captureSize(video.videoWidth, video.videoHeight);
+  const { size, x, y, sourceWidth, sourceHeight } = crop;
   const canvas = video.ownerDocument.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
@@ -98,7 +101,7 @@ export async function captureFrame(
       ctx.translate(size.width, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, 0, 0, size.width, size.height);
+    ctx.drawImage(video, x, y, sourceWidth, sourceHeight, 0, 0, size.width, size.height);
     return await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (blob) =>

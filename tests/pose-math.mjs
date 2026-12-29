@@ -8,6 +8,8 @@ import {
   fitFrame,
   referenceCover,
   captureSize,
+  photoCrop,
+  photoAspect,
   countdownRemaining,
   recommendedPose,
 } from "../app/lib/pose/pose-math.ts";
@@ -140,4 +142,25 @@ test("reference cover matches the video frame without distorting or clipping the
     { x: -100, y: -100, width: 200, height: 200 }, panorama.minScale);
   assert.equal(zoomedOut.scale, panorama.minScale);
   assert.deepEqual(referenceCover(0, 1), { width: 100, height: 100, minScale: 0.25 });
+});
+
+test("standard iPhone photo composition uses a centered 3:4 or 4:3 crop without upscale", () => {
+  assert.equal(photoAspect(false), 0.75);
+  assert.equal(photoAspect(true), 4 / 3);
+  assert.deepEqual(photoCrop(3840, 2160, false), {
+    x: 1110, y: 0, sourceWidth: 1620, sourceHeight: 2160, size: { width: 1620, height: 2160 },
+  });
+  assert.deepEqual(photoCrop(480, 640, false), {
+    x: 0, y: 0, sourceWidth: 480, sourceHeight: 640, size: { width: 480, height: 640 },
+  });
+  assert.deepEqual(photoCrop(480, 640, true), {
+    x: 0, y: 140, sourceWidth: 480, sourceHeight: 360, size: { width: 480, height: 360 },
+  });
+  const odd = photoCrop(1921, 1081, false);
+  assert.equal(odd.size.width / odd.size.height, .75);
+  assert.ok(odd.size.width <= odd.sourceWidth && odd.size.height <= odd.sourceHeight);
+  const large = photoCrop(10000, 10000, true);
+  assert.ok(large.size.width * large.size.height <= 16_000_000);
+  assert.equal(large.size.width / large.size.height, 4 / 3);
+  assert.throws(() => photoCrop(0, 0, false));
 });
