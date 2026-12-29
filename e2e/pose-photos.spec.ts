@@ -39,8 +39,8 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
 
     const gallery = page.getByTestId("pose-photo-gallery");
     const overlay = page.getByTestId("pose-overlay").locator("img");
-    await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(10);
-    await expect(gallery.locator("img")).toHaveCount(10);
+    await expect(gallery.getByRole("button", { name: /^Mẫu ảnh:/ })).toHaveCount(8);
+    await expect(gallery.locator("img")).toHaveCount(8);
     for (const old of ["Biển", "Quán cafe", "Đường phố", "Cặp đôi"])
       await expect(gallery.getByRole("button", { name: old, exact: true })).toHaveCount(0);
     await expect(gallery.getByRole("button", { name: "Mẫu ảnh: Cafe nhẹ nhàng" })).toHaveAttribute("aria-pressed", "true");
@@ -69,8 +69,16 @@ test("mobile gallery uses local real photos, selected pose, own upload and sourc
     await page.getByText("Nguồn ảnh", { exact: true }).click();
     await expect(page.getByRole("link", { name: "Cafe nhẹ nhàng", exact: true })).toHaveAttribute("href", /pexels\.com\/photo\//);
     await expect(page.getByRole("link", { name: "Pexels License", exact: true })).toHaveCount(6);
-    await expect(page.getByRole("link", { name: "CC0 1.0", exact: true })).toHaveCount(4);
+    await expect(page.getByRole("link", { name: "CC0 1.0", exact: true })).toHaveCount(2);
     await page.getByText("Nguồn ảnh", { exact: true }).click();
+    for (const [name, src] of [["Cặp đôi dạo phố", "couple-seoul"], ["Cặp đôi bên biển", "couple-beach"]]) {
+      const couple = gallery.getByRole("button", { name: "Mẫu ảnh: " + name });
+      await couple.click();
+      await expect(couple).toHaveAttribute("aria-pressed", "true");
+      await expect(overlay).toHaveAttribute("src", `/poses/photos/${src}.webp`);
+      await expect.poll(() => overlay.evaluate((im: HTMLImageElement) => im.naturalWidth)).toBeGreaterThan(0);
+    }
+    expect(refs.size).toBe(4);
 
     // The personal upload remains first-class, and the gallery can restore a
     // real reference afterwards without reloading the camera.
