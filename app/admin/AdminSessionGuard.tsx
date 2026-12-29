@@ -6,6 +6,8 @@ import {
   AdminRequestError,
   adminFetch,
 } from "../lib/admin/client";
+import { denyAdminRole } from "../lib/admin/role-hint";
+import { TravelLink } from "../components/TravelLink";
 import { AdminAccount } from "../lib/admin/session";
 import styles from "./admin.module.css";
 
@@ -33,8 +35,10 @@ export function AdminSessionGuard({
       if (!active || changing) return;
       changing = true;
       setBlocked(true);
-      // Discard all cached admin data and rerun the trusted SSR gate.
-      window.location.replace("/admin");
+      // Drop the privileged subtree without navigating away from another
+      // workspace that may be active. The server remains the API authority.
+      denyAdminRole(userId);
+      window.dispatchEvent(new CustomEvent(ADMIN_ACCESS_LOST, { detail: userId }));
     };
     const checkAccount = (id?: string) => {
       if (id !== userId) block();
@@ -109,14 +113,15 @@ export function AdminSessionGuard({
       <main className={styles.denied} role="status">
         <h1>
           {blocked
-            ? "Phiên quản trị đã thay đổi"
+            ? "Không có quyền quản trị"
             : "Chưa thể xác minh quyền quản trị"}
         </h1>
         <p>
           {blocked
-            ? "Đang kiểm tra quyền truy cập…"
+            ? "Quyền quản trị đã thay đổi. Dữ liệu quản trị đã được ẩn."
             : "Dữ liệu đã được ẩn để bảo vệ thông tin. Vui lòng thử lại."}
         </p>
+        <TravelLink className="button" href="/trips">Về chuyến đi</TravelLink>
         {unavailable && !blocked && (
           <button onClick={() => retry.current?.()}>Thử lại</button>
         )}

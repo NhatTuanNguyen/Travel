@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { TravelLink as Link } from "../components/TravelLink";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { useCallback, useState } from "react";
 import {
   ArrowLeft,
@@ -76,8 +75,7 @@ const sections = {
   },
 } as const;
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+export function AdminShell({ path, visible }: { path: string; visible: boolean }) {
   const active = adminSection(path);
   const [visited, setVisited] = useState<AdminSection[]>(() =>
     active ? [active] : [],
@@ -88,13 +86,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     () => setOverviewRevision((n) => n + 1),
     [],
   );
-  if (!active) return children;
+  if (!active) return null;
   const section = sections[active];
   const panel = (id: AdminSection) => {
     switch (id) {
       case "overview":
         return (
-          <OverviewPanel visible={active === id} revision={overviewRevision} />
+          <OverviewPanel visible={visible && active === id} revision={overviewRevision} />
         );
       case "users":
         return (
@@ -140,13 +138,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   href={href}
                   prefetch={false}
                   aria-current={active === id ? "page" : undefined}
-                  onNavigate={(event) => {
-                    event.preventDefault();
-                    if (window.location.pathname !== href) {
-                      window.history.pushState(null, "", href);
-                      window.scrollTo({ top: 0, behavior: "instant" });
-                    }
-                  }}
                 >
                   <Icon aria-hidden="true" />
                   <span>{label}</span>

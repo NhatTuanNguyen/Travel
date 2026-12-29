@@ -13,6 +13,7 @@ import {
   Plane,
   MessageSquare,
 } from "lucide-react";
+import type { useDemoTrip } from "./hooks/useDemoTrip";
 import { DemoTripCard } from "./components/DemoTripCard";
 import type { Trip } from "./model";
 import { cover, People } from "./components/TripVisuals";
@@ -55,6 +56,7 @@ export function Dashboard({
   create,
   user,
   live,
+  demo,
 }: {
   trips: Trip[];
   today: string;
@@ -63,6 +65,7 @@ export function Dashboard({
   create: () => void;
   user: string;
   live: boolean;
+  demo: ReturnType<typeof useDemoTrip>;
 }) {
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all");
@@ -295,7 +298,7 @@ export function Dashboard({
           </div>
         );
       })}
-      {live && <DemoTripCard key={user} user={user} />}
+      {live && <DemoTripCard key={user} user={user} demo={demo} />}
     </article>
   );
 }

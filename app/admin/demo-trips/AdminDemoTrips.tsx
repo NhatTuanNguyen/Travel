@@ -1,5 +1,7 @@
 "use client";
 
+import { invalidateDemo } from "../../lib/demo-trip/invalidation";
+
 import { memo, useEffect, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { equalShares } from "../../lib/expense-split.mjs";
@@ -134,6 +136,7 @@ function AdminDemoTrips() {
         }),
       });
       setRecord(result);
+      invalidateDemo();
       setNotice("Đã lưu chuyến đi mẫu. Bản sao đã tạo không bị thay đổi.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không thể lưu mẫu.");

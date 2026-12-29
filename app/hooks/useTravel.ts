@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { navigateTravel } from "../lib/travel-path";
 import type { Trip } from "../model";
 import { clearAdminRole, preloadAdminRole } from "../lib/admin/role-hint";
@@ -20,7 +20,7 @@ import {
 } from "../lib/storage";
 import { createRefreshCoordinator } from "../lib/api/refresh";
 import { withRequestDeadline, RequestDeadlineError } from "../lib/api/deadline";
-import { mergeTripSnapshot, travelReadMode } from "../lib/api/snapshot";
+import { mergeTripSnapshot, travelReadMode, reuseWorkspaceRoute } from "../lib/api/snapshot";
 
 export type Run = (work: () => Promise<void>) => Promise<void>;
 export type Save = (trip: Trip, create?: boolean) => Promise<void>;
@@ -42,6 +42,10 @@ export function useTravel(root: string, id: string) {
     tripCache = useRef<Trip[]>([]);
   const accountId = useRef("");
   const lastFullList = useRef(0);
+  const verifiedAt = useRef(0);
+  const leaving = useRef(false);
+  const logoutPending = useRef(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [listReady, setListReady] = useState(false);
   const [settledPath, setSettledPath] = useState("");
   const [refreshError, setRefreshError] = useState("");
@@ -63,6 +67,13 @@ export function useTravel(root: string, id: string) {
   const refresher = useRef<ReturnType<
     typeof createRefreshCoordinator<AccountData | undefined>
   > | null>(null);
+
+  const redirectToLogin = useCallback((url: string) => {
+    if (leaving.current) return;
+    leaving.current = true;
+    setSigningOut(true);
+    location.replace(url);
+  }, []);
 
   useEffect(() => {
     let cancelled = false,
@@ -104,7 +115,7 @@ export function useTravel(root: string, id: string) {
       )
         throw Error("Không thể kết nối dịch vụ đăng nhập.");
       const account = data.user;
-      if (cancelled || !account) return;
+      if (cancelled || leaving.current || !account) return;
       if (loadedUser && loadedUser !== account.id) {
         // Never retain an earlier account's cache after identity changes.
         clearAccount();
@@ -172,6 +183,7 @@ export function useTravel(root: string, id: string) {
       accountId.current = "";
       clearAdminRole();
       lastFullList.current = 0;
+      verifiedAt.current = 0;
       lastFullAt = 0;
       tripCache.current = [];
       setListReady(false);
@@ -208,6 +220,7 @@ export function useTravel(root: string, id: string) {
         }
         loadedUser = data.user;
         accountId.current = data.user;
+        verifiedAt.current = Date.now();
         setSettledPath(routeKey);
         if (data.fullStamp !== undefined || !db) setListReady(true);
         setUser(data.user);
@@ -275,7 +288,16 @@ export function useTravel(root: string, id: string) {
         if (status === "SUBSCRIBED") requestRefresh();
       });
     }
-    void controller.refresh();
+    // Soft navigation between cached account sections does not need another
+    // Auth round trip or list read. Polling, focus, mutations and realtime
+    // still revalidate data, and direct entry must verify the account.
+    if (db && loadedUser && reuseWorkspaceRoute({
+      root, id, now: Date.now(), verifiedAt: verifiedAt.current,
+      lastFullAt: lastFullList.current,
+    })) {
+      setSettledPath(routeKey);
+      setReady(true);
+    } else void controller.refresh();
     const clock = setInterval(() => setNow(new Date()), 30000);
     const polling =
       db && root === "trips"
@@ -294,18 +316,22 @@ export function useTravel(root: string, id: string) {
       if (cancelled) return;
       // Never call Supabase methods in the callback. Clear cached business data
       // before any cross-tab sign-in/account change can reuse the old view.
-      if (event === "SIGNED_OUT") {
+      if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && loadedUser && !session)) {
         controller.dispose();
+        // Hide all private content before clearing account state; never
+        // render the transient sign-in-link fallback from the old route.
+        setSigningOut(true);
         clearAccount();
-        location.replace(loginPath(location.pathname));
+        redirectToLogin(logoutPending.current ? "/login" : loginPath(location.pathname));
         return;
       }
       if (
-        event === "SIGNED_IN" &&
+        (event === "SIGNED_IN" || event === "INITIAL_SESSION") &&
         loadedUser &&
         session?.user.id !== loadedUser
       ) {
         controller.dispose();
+        setReady(false);
         clearAccount();
         location.reload();
         return;
@@ -327,7 +353,24 @@ export function useTravel(root: string, id: string) {
       subscription?.unsubscribe();
       stopChannel();
     };
-  }, [root, id, routeKey]);
+  }, [root, id, routeKey, redirectToLogin]);
+  async function logout() {
+    if (!db || logoutPending.current || leaving.current || pending.current) return;
+    logoutPending.current = true;
+    setSigningOut(true);
+    setError("");
+    try {
+      const { error } = await db.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      redirectToLogin("/login");
+    } catch {
+      if (!leaving.current) {
+        logoutPending.current = false;
+        setSigningOut(false);
+        setError("Không thể đăng xuất. Vui lòng thử lại.");
+      }
+    }
+  }
   async function run(work: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
@@ -360,6 +403,8 @@ export function useTravel(root: string, id: string) {
   }
   return {
     trips,
+    signingOut,
+    logout,
     user,
     who,
     avatar,

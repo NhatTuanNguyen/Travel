@@ -34,9 +34,19 @@ export function needFullList(state: TravelReadState) {
 }
 // Demo tabs show a separate read-only snapshot, never the private trip list.
 export function travelReadMode(state: TravelReadState, currentTrip: boolean) {
-  if (state.root === "profile" || state.root === "settings") return "none";
+  if (["profile", "settings", "admin", "feedback"].includes(state.root)) return "none";
   if (state.root === "demo-trip" && !requiresFullRefresh(state)) return "none";
   return currentTrip && !needFullList(state) ? "snapshot" : "list";
+}
+// Keep a confirmed list/identity on soft navigation. No skipped verification
+// for direct entry, a new account, an expired snapshot, or any mutation.
+export function reuseWorkspaceRoute({ root, id, now, verifiedAt, lastFullAt }: {
+  root: string; id?: string; now: number; verifiedAt: number; lastFullAt: number;
+}) {
+  if (!verifiedAt || now - verifiedAt >= FULL_LIST_INTERVAL_MS) return false;
+  if (root === "trips" && !id)
+    return Boolean(lastFullAt && now - lastFullAt < FULL_LIST_INTERVAL_MS);
+  return ["demo-trip", "profile", "settings", "admin", "feedback"].includes(root);
 }
 export function mergeTripSnapshot(
   trips: Trip[],

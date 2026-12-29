@@ -1,16 +1,18 @@
 "use client";
 import { usePathname } from "next/navigation";
 import Travel from "./Travel";
-import { travelPath, validTravelPath } from "./lib/travel-path";
+import { travelPath, validWorkspacePath } from "./lib/travel-path";
+import type { AdminPageState } from "./lib/admin/server";
 
-// A catch-all page is replaced on navigation even with the same React key.
-// The route-group layout survives, retaining verified in-memory trip data.
+// All protected areas use one layout. Native history updates the selected
+// view without tearing down the account, trip list, or visited workspaces.
 export default function TravelShell({
   children,
+  initialAdmin,
 }: {
   children: React.ReactNode;
+  initialAdmin?: AdminPageState;
 }) {
-  const pathname = usePathname();
-  const path = travelPath(pathname);
-  return validTravelPath(path) ? <Travel path={path} /> : children;
+  const path = travelPath(usePathname());
+  return validWorkspacePath(path) ? <Travel path={path} initialAdmin={initialAdmin} /> : children;
 }

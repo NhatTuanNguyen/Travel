@@ -23,7 +23,7 @@ import {
   type DemoTemplateRecord,
 } from "../lib/demo-trip/model";
 import styles from "./DemoTrip.module.css";
-import { useDemoTrip } from "../hooks/useDemoTrip";
+import type { useDemoTrip } from "../hooks/useDemoTrip";
 import { DEMO_TRIP_PATH } from "../lib/demo-trip/preview";
 import { TravelLink } from "./TravelLink";
 
@@ -139,8 +139,8 @@ export function DemoTripCopy({
   );
 }
 
-export function DemoTripCard({ user }: { user: string }) {
-  const { record, failed, reload } = useDemoTrip(user);
+export function DemoTripCard({ user, demo }: { user: string; demo: ReturnType<typeof useDemoTrip> }) {
+  const { record, failed, reload } = demo;
   const [copyExpanded, setCopyExpanded] = useState(() =>
     Boolean(pendingDemoCopy(user)),
   );

@@ -1761,3 +1761,8 @@ textarea {
 @media (max-width: 360px) {
   .trip-date-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Separate visited workspaces are retained in memory without exposing their
+   controls or allowing keyboard/pointer input while inactive. */
+.logout-progress { text-align: center; }
+.logout-progress p { margin: 0.75rem 0 0; }

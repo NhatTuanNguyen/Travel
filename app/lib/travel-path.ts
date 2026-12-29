@@ -26,6 +26,12 @@ export function validTravelPath(path: string[]) {
   if (root === "invite") return path.length === 2 && Boolean(id);
   return path.length === 1 && (root === "profile" || root === "settings");
 }
+export function validWorkspacePath(path: string[]) {
+  return validTravelPath(path) ||
+    (path.length === 1 && path[0] === "feedback") ||
+    (path[0] === "admin" && (path.length === 1 ||
+      (path.length === 2 && ["users", "trips", "demo-trips", "feedback", "settings"].includes(path[1]))));
+}
 export function travelPath(pathname: string) {
   try {
     return pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -34,12 +40,12 @@ export function travelPath(pathname: string) {
   }
 }
 
-// Intercept only canonical destinations owned by TravelShell. Keep fresh
+// Intercept only canonical destinations owned by the authenticated workspace. Keep fresh
 // documents and external/auth routes on Next's normal server navigation.
 export function navigateTravel(href: string, replace = false): boolean {
   const path = travelPath(href);
   if (
-    !validTravelPath(path) ||
+    !validWorkspacePath(path) ||
     path.some(
       (segment) => segment === "." || segment === ".." || /[\\/]/.test(segment),
     ) ||

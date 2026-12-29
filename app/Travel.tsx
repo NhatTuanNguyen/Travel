@@ -21,6 +21,8 @@ import { day, type Trip } from "./model";
 import { configuration, db } from "./lib/storage";
 import { date, orderTrips, statusOf } from "./lib/trips";
 import { useTravel } from "./hooks/useTravel";
+import type { AdminPageState } from "./lib/admin/server";
+import { useAdminRoleState } from "./hooks/useAdminRole";
 import { useDemoTrip } from "./hooks/useDemoTrip";
 import { DEMO_TRIP_PATH, previewTrip } from "./lib/demo-trip/preview";
 import { DemoTripCopy } from "./components/DemoTripCard";
@@ -30,6 +32,14 @@ import demoStyles from "./components/DemoTrip.module.css";
 // The dashboard is the common entry page; keep heavy features out of
 // its initial bundle until the corresponding screen/dialog is opened.
 const PanelLoading = TravelPanelLoading;
+const AdminWorkspace = dynamic(
+  () => import("./admin/AdminWorkspace").then((m) => m.AdminWorkspace),
+  { loading: () => <main className="auth auth-page" role="status"><h1>Quản trị ViVu</h1><p>Đang mở quản trị…</p></main> },
+);
+const FeedbackWorkspace = dynamic(
+  () => import("./feedback/UserFeedback").then((m) => m.UserFeedback),
+  { loading: () => <main className="auth auth-page" role="status"><h1>Góp ý cho ViVu</h1><p>Đang mở góp ý…</p></main> },
+);
 const CameraLoading = () => (
   <main className="auth auth-page" role="status" aria-busy="true">
     Đang chuẩn bị camera…
@@ -79,26 +89,81 @@ const TravelDialog = dynamic(
   { ssr: false, loading: DialogLoading },
 );
 
-export default function Travel({ path }: { path: string[] }) {
+export default function Travel({ path, initialAdmin }: { path: string[]; initialAdmin?: AdminPageState }) {
   const [root, id] = path;
   const data = useTravel(root, id);
-  // Trip dialogs and form state belong to the displayed account, even
-  // when a new account can access the same trip URL.
+  const demo = useDemoTrip(data.user, Boolean(db && data.user && !data.signingOut));
+  if (data.signingOut)
+    return (
+      <main className="auth auth-page" role="status" aria-live="polite" aria-busy="true">
+        <section className="logout-progress">
+          <h1>ViVu</h1>
+          <span className="sync-dot" aria-hidden="true" />
+          <p>Đang đăng xuất an toàn…</p>
+        </section>
+      </main>
+    );
+  if (!data.ready || !data.user || data.loadFailed)
+    return <TravelView path={path} data={data} demo={demo} key={data.user} />;
   return (
-    <TravelView
-      key={root + ":" + (id ?? "") + ":" + data.user}
-      path={path}
-      data={data}
-    />
+    <WorkspaceAccount key={data.user} path={path} data={data} demo={demo} initialAdmin={initialAdmin} />
+  );
+}
+
+function WorkspaceAccount({ path, data, demo, initialAdmin }: {
+  path: string[];
+  data: ReturnType<typeof useTravel>;
+  demo: ReturnType<typeof useDemoTrip>;
+  initialAdmin?: AdminPageState;
+}) {
+  const [root, id] = path;
+  const activeAdmin = root === "admin";
+  const activeFeedback = root === "feedback";
+  const currentAdminPath = activeAdmin ? "/" + path.join("/") : null;
+  const [lastAdmin, setLastAdmin] = useState(currentAdminPath);
+  const [feedbackVisited, setFeedbackVisited] = useState(activeFeedback);
+  if (currentAdminPath && currentAdminPath !== lastAdmin) setLastAdmin(currentAdminPath);
+  if (activeFeedback && !feedbackVisited) setFeedbackVisited(true);
+  const checkedRole = useAdminRoleState(data.user, Boolean(db));
+  const serverAllowed = initialAdmin?.kind === "allowed" && initialAdmin.userId === data.user;
+  const allowed = checkedRole ?? (serverAllowed ? true : initialAdmin?.kind === "denied" ? false : undefined);
+  useEffect(() => {
+    if (!db || !data.user) return;
+    const network = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (network?.saveData || network?.effectiveType?.includes("2g")) return;
+    const timer = window.setTimeout(() => {
+      void import("./feedback/UserFeedback").catch(() => {});
+      if (allowed === true) void import("./admin/AdminWorkspace").catch(() => {});
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [data.user, allowed]);
+  return (
+    <>
+      {!activeAdmin && !activeFeedback && (
+        <TravelView key={root + ":" + (id ?? "") + ":" + data.user} path={path} data={data} demo={demo} />
+      )}
+      {(currentAdminPath || lastAdmin) && (
+        <div hidden={!activeAdmin} inert={!activeAdmin}>
+          <AdminWorkspace user={data.user} path={currentAdminPath ?? lastAdmin!} visible={activeAdmin} allowed={allowed} />
+        </div>
+      )}
+      {feedbackVisited && (
+        <div hidden={!activeFeedback} inert={!activeFeedback}>
+          <FeedbackWorkspace configured={Boolean(db)} accountId={data.user} visible={activeFeedback} />
+        </div>
+      )}
+    </>
   );
 }
 
 function TravelView({
   path,
   data,
+  demo,
 }: {
   path: string[];
   data: ReturnType<typeof useTravel>;
+  demo: ReturnType<typeof useDemoTrip>;
 }) {
   const [root, id, tab] = path;
   const {
@@ -124,7 +189,6 @@ function TravelView({
     forgetTrip,
   } = data;
   const isDemo = root === "demo-trip";
-  const demo = useDemoTrip(user, isDemo && Boolean(db));
   const [demoStart] = useState(() => day());
   const demoTrip = useMemo(
     () => (demo.record ? previewTrip(demo.record, demoStart) : undefined),
@@ -255,17 +319,7 @@ function TravelView({
           tab={tab}
           root={root}
           syncLabel={syncLabel}
-          logout={
-            db
-              ? () =>
-                  void run(async () => {
-                    const { error } = await db.auth.signOut({ scope: "local" });
-                    if (error)
-                      throw Error("Không thể đăng xuất. Vui lòng thử lại.");
-                    location.replace("/login");
-                  })
-              : undefined
-          }
+          logout={db ? () => void data.logout() : undefined}
         />
         <main>
           {!activeDialog && warning}
@@ -317,6 +371,7 @@ function TravelView({
               trips={ordered}
               who={who}
               create={() => open("create")}
+              demo={demo}
             />
           ) : isDemo && !t ? (
             demo.loading ? (
