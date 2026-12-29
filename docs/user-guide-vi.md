@@ -361,3 +361,9 @@ Mở file TXT đã tải xuống để sử dụng ngoại tuyến, không cần
 ## Kiểm thử cho nhóm
 
 Nếu muốn kiểm tra ViVu trước khi đưa cho bạn bè sử dụng, xem [Bộ test case UAT thủ công](uat-test-cases-vi.md). Dùng chuyến và tài khoản thử nghiệm, không thử các thao tác xóa/thanh toán trên chuyến thực tế.
+
+## Chuyến đi mẫu, góp ý và quản trị
+
+- Đăng nhập, mở Tổng quan. Xem **Chuyến đi mẫu Đà Lạt**, mở phần lịch trình/chi phí, chọn ngày bắt đầu rồi **Sao chép chuyến đi mẫu**. Chuyến riêng gồm bạn và 5 thành viên thủ công. Dữ liệu/giá tiền và lịch sử thanh toán là minh họa; bản sao độc lập mẫu gốc. [Hướng dẫn chi tiết](demo-trip-vi.md).
+- Chọn **Góp ý cho ViVu** tại Tổng quan hoặc menu Tài khoản. Chọn báo lỗi, đề xuất tính năng hay trải nghiệm; nhập tiêu đề/nội dung rồi gửi. Xem trạng thái xử lý trong lịch sử riêng, không gửi mật khẩu hoặc dữ liệu nhạy cảm. [Hướng dẫn chi tiết](feedback-vi.md).
+- Tài khoản Admin được người vận hành cấp quyền riêng: menu Tài khoản → **Quản trị**. [Thiết lập Admin an toàn](admin-setup-vi.md).

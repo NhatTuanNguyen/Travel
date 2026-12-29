@@ -31,6 +31,7 @@ export type Database = {
     Views: Record<never, never>;
     Functions: {
       demo_trip: { Args: { p_op: string; p_payload: Json }; Returns: Json };
+      feedback: { Args: { op: string; payload: Json }; Returns: Json };
       is_vivu_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
       require_vivu_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -346,6 +347,46 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "favorite_trips_trip_id_fkey"; columns: ["trip_id"]; isOneToOne: false; referencedRelation: "trips"; referencedColumns: ["id"] },
           { foreignKeyName: "favorite_trips_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["user_id"] },
+        ];
+      };
+      "feedback_reports": {
+        Row: {
+          "id": string;
+          "user_id": string;
+          "request_id": string;
+          "category": string;
+          "title": string;
+          "message": string;
+          "status": string;
+          "created_at": string;
+          "updated_at": string;
+          "status_updated_by": string | null;
+        };
+        Insert: {
+          "id"?: string;
+          "user_id": string;
+          "request_id": string;
+          "category": string;
+          "title": string;
+          "message": string;
+          "status"?: string;
+          "created_at"?: string;
+          "updated_at"?: string;
+          "status_updated_by"?: string | null;
+        };
+        Update: {
+          "id"?: string;
+          "user_id"?: string;
+          "request_id"?: string;
+          "category"?: string;
+          "title"?: string;
+          "message"?: string;
+          "status"?: string;
+          "created_at"?: string;
+          "updated_at"?: string;
+          "status_updated_by"?: string | null;
+        };
+        Relationships: [
         ];
       };
       "packing_items": {

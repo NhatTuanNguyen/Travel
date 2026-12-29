@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, LogOut, Settings, ShieldCheck, UserRound, Wifi } from "lucide-react";
+import { ChevronDown, LogOut, MessageSquare, Settings, ShieldCheck, UserRound, Wifi } from "lucide-react";
 import { TravelLink as Link } from "./TravelLink";
 import { Face } from "./TripVisuals";
 
@@ -117,6 +117,11 @@ export function AccountMenu({
           >
             <Settings /> Cài đặt
           </Link>
+          {logout && (
+            <Link className="account-menu-item" href="/feedback" onClick={close}>
+              <MessageSquare /> Góp ý cho ViVu
+            </Link>
+          )}
           {logout && isAdmin && (
             <Link className="account-menu-item" href="/admin" onClick={close}>
               <ShieldCheck /> Quản trị

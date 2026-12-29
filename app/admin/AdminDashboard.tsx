@@ -198,6 +198,9 @@ function OverviewPanel() {
           <Link prefetch={false} className="button" href="/admin/demo-trips">
             Chuyến đi mẫu <ArrowRight />
           </Link>
+          <Link prefetch={false} className="button" href="/admin/feedback">
+            Góp ý người dùng <ArrowRight />
+          </Link>
         </div>
       </section>
     </>
