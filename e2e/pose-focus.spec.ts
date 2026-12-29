@@ -118,8 +118,11 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await stage.focus();
     await stage.press("ArrowRight");
     const offset = () => overlay.evaluate((e) => {
-      const matrix = new DOMMatrix(getComputedStyle(e).transform);
-      return matrix.m41 / e.clientWidth;
+      const style = getComputedStyle(e);
+      const matrix = new DOMMatrix(style.transform);
+      // clientWidth is rounded to an integer, but the fitted camera frame
+      // can be fractional after switching layouts.
+      return matrix.m41 / Number.parseFloat(style.width);
     });
     await expect.poll(offset).toBeGreaterThan(.01);
     const transform = await overlay.evaluate((e) => e.style.transform);
