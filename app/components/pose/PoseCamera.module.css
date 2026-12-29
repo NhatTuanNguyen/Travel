@@ -114,6 +114,25 @@
   height: 66px;
 }
 
+/* Keep the same opacity control in both layouts. Only the slider and its
+   label receive pointer events; the transparent panel still permits gestures
+   on the exposed stage. A compact, shaded slider remains legible over video. */
+.focused .opacity {
+  max-width: 340px;
+  margin: 0 auto;
+  padding-inline: 12px;
+  border-radius: 24px;
+  background: #101c25db;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.focused .opacity input {
+  flex: 1 1 auto;
+  min-height: 44px;
+  touch-action: none;
+}
+
 /* A portrait-style bottom panel consumes most of a landscape phone.
    Put the original controls beside the stage instead. */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -138,10 +157,20 @@
     background: linear-gradient(90deg, transparent, #101c25e6);
   }
 
+  .focused .opacity {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px 6px 0;
+    border-radius: 12px;
+    text-align: center;
+  }
+
   .focused :global(.pose-shutter-row) {
     display: flex;
     flex-direction: column-reverse;
-    gap: 12px;
+    gap: 6px;
+    padding-block: 6px;
   }
 }
 

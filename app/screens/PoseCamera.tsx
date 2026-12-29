@@ -540,9 +540,11 @@ export function PoseCamera({
           </div>
         ) : (
           <>
-            <div className={styles.advanced + " " + photoStyles.advanced} hidden={focusActive}>
-              <PosePhotoGallery reference={reference} select={selectPose} upload={(file) => void chooseFile(file)} />
-              <div className="pose-opacity">
+            <div className={styles.advanced + " " + photoStyles.advanced}>
+              <div hidden={focusActive}>
+                <PosePhotoGallery reference={reference} select={selectPose} upload={(file) => void chooseFile(file)} />
+              </div>
+              <div className={"pose-opacity " + styles.opacity}>
                 <label htmlFor="pose-opacity">Độ mờ {opacity}%</label>
                 <input
                   id="pose-opacity"
@@ -554,7 +556,7 @@ export function PoseCamera({
                   onChange={(e) => setOpacity(Number(e.target.value))}
                 />
               </div>
-              <div className="pose-tools">
+              <div className="pose-tools" hidden={focusActive}>
                 <button
                   className="pose-icon"
                   aria-label={label}
