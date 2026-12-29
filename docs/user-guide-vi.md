@@ -2,15 +2,15 @@
 
 > Dành cho người mới dùng ViVu trên điện thoại, tablet và máy tính. Giao diện áp dụng cho bản ViVu mobile-first với đăng nhập email và mật khẩu. Không cần biết lập trình.
 
-ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn bị hành lý và lưu ảnh riêng của chuyến đi.
+ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn bị hành lý, chụp ảnh theo dáng mẫu, lưu album riêng của chuyến đi và gửi góp ý.
 
 **Mở ứng dụng:** [ViVu](https://vivu-henna.vercel.app/). Dùng Safari trên iPhone hoặc Chrome trên Android để có trải nghiệm camera và chia sẻ ảnh tốt nhất; máy tính cũng dùng được. Nếu đường dẫn triển khai của nhóm khác, dùng đường dẫn được chủ nhóm gửi.
 
-> **Về ảnh minh họa:** Các ảnh bên dưới được chụp từ giao diện ViVu thực tế trên trình duyệt với chiều rộng màn hình điện thoại 375px, sử dụng dữ liệu kiểm thử minh họa. Một số vùng tên/email, mã QR và link mời đã được che; camera sử dụng hình kiểm thử thay cho cảnh thật. Giao diện trên máy của bạn có thể khác đôi chút tùy trình duyệt và quyền tài khoản.
+> **Về ảnh minh họa:** Các ảnh bên dưới được chụp từ giao diện ViVu thực tế trên trình duyệt với chiều rộng màn hình điện thoại 375–390px, sử dụng dữ liệu kiểm thử minh họa. Một số vùng tên/email, mã QR và link mời đã được che; camera sử dụng hình kiểm thử thay cho cảnh thật. Giao diện trên máy của bạn có thể khác đôi chút tùy trình duyệt và quyền tài khoản.
 
 ## Bắt đầu trong 5 bước
 
-1. Đăng nhập bằng email và mật khẩu, hoặc chọn Google/mã email bên dưới.
+1. Đăng nhập bằng email và mật khẩu, hoặc chọn Google/mã email bên dưới. Nếu chưa từng dùng ViVu, có thể mở **Chuyến đi mẫu** để thử trước (xem mục 12).
 2. Nhấn **Tạo chuyến đi**, nhập tên, điểm đến, ngày đi/ngày về và ngân sách nếu muốn.
 3. Mở chuyến đi → **Lịch trình** → **Thêm hoạt động** để lên kế hoạch.
 4. Mở **Thành viên** → **Mời bạn** → **Tạo link mời**, gửi link hoặc QR cho bạn bè.
@@ -46,7 +46,7 @@ ViVu giúp bạn lên lịch du lịch, chia tiền với bạn bè, chuẩn b�
 *Hình 1c. Sau khi xác nhận mã, chọn mật khẩu mới và lưu.*
 
 ### Đăng nhập với Google hoặc mã email
-- Chọn **Tiếp tục với Google** và tài khoản Google nếu quản trị viên đã bật phương thức này.
+- Chọn **Tiếp tục với Google** và tài khoản Google nếu phương thức này đã được bật.
 - Hoặc nhập email ở màn hình đăng nhập → **Gửi mã đăng nhập** bên dưới (không cần điền mật khẩu). Mở email, lấy mã OTP rồi nhập vào ViVu → **Đăng nhập**.
 - Mã chưa tới? Kiểm tra thư rác và địa chỉ email. Chờ hết thời gian đếm ngược rồi bấm **Gửi lại mã**. Nếu nhập sai email, chọn **Đổi email**.
 
@@ -61,9 +61,9 @@ Không chia sẻ mật khẩu hoặc OTP. Nếu email bị giới hạn gửi, �
 - **Mobile:** chạm avatar góc phải phía trên. **Desktop:** bấm tài khoản ở dưới sidebar.
 - **Hồ sơ:** đổi tên hiển thị, chọn emoji avatar hoặc chữ cái đầu → **Lưu hồ sơ**. Tên mới dùng khi tạo chuyến/tham gia sau đó; tên lịch sử trong chuyến cũ không tự đổi. Chờ thông báo **Đã lưu hồ sơ**.
 - **Cài đặt:** mở menu tài khoản → **Cài đặt**, xem thông tin, chỉnh sửa hồ sơ hoặc hướng dẫn cài ứng dụng.
-- **Đăng xuất:** avatar → **Đăng xuất**. Phiên trên trình duyệt này kết thúc; dữ liệu chuyến đi online vẫn còn trong tài khoản.
+- **Đăng xuất:** avatar → **Đăng xuất**. ViVu chuyển thẳng tới màn hình đăng nhập; nếu việc kết thúc phiên cần thời gian, màn hình sẽ hiện **Đang đăng xuất an toàn…**. Không cần bấm thêm nút đăng nhập trung gian. Dữ liệu chuyến đi online vẫn còn trong tài khoản; bản dữ liệu tạm trong bộ nhớ và nội dung góp ý nháp chưa gửi không được giữ sau đăng xuất.
 
-![Menu avatar với mục Hồ sơ, Cài đặt, trạng thái đồng bộ và Đăng xuất](user-guide-images/03-account-menu.webp)
+![Menu avatar với mục Hồ sơ, Cài đặt, Góp ý, trạng thái đồng bộ và Đăng xuất](user-guide-images/03-account-menu.webp)
 
 *Hình 3. Chạm avatar để mở menu tài khoản.*
 
@@ -78,16 +78,20 @@ Trên trang chủ, các chuyến được xếp thành **Đang diễn ra**, **S�
 
 - **Tạo chuyến đi:** nhập tên chuyến, điểm đến, ngày đi, ngày về; có thể chọn ảnh bìa và nhập ngân sách tính bằng VND. Nhấn **Lưu**. Ngày về không trước ngày đi; một chuyến tối đa 366 ngày.
 - **Mở chuyến đi:** chạm vào thẻ chuyến hoặc **Xem chuyến đi** trên thẻ nổi bật.
-- **Tìm chuyến đi:** tìm theo tên hoặc địa điểm, có thể gõ tiếng Việt không dấu (ví dụ: “da lat”).
+- **Tìm chuyến đi:** khi đã có chuyến, tìm theo tên hoặc địa điểm, có thể gõ tiếng Việt không dấu (ví dụ: “da lat”).
 - **Lọc chuyến đi:** chọn Tất cả, Đang diễn ra, Sắp tới, Đã kết thúc hoặc Đã lưu.
 - **Lưu chuyến yêu thích:** nhấn biểu tượng bookmark trên ảnh bìa; nhấn lại để bỏ lưu. Danh sách bookmark lưu theo tài khoản trên trình duyệt hiện tại, chưa đồng bộ sang thiết bị khác.
-- **Quay về trang chủ:** bấm logo ViVu hoặc **Tất cả chuyến đi** trong mỗi chuyến.
+- **Quay về trang chủ:** bấm logo ViVu hoặc **Tất cả chuyến đi** trong mỗi chuyến. Thẻ chuyến mẫu nằm dưới các chuyến riêng; có thể xem hoặc mở **Sao chép nhanh** ngay trên thẻ.
 
-Trang chủ không hiển thị các tab của một chuyến chưa chọn. Khi mở một chuyến, bạn mới thấy 5 tab **Hôm nay, Lịch trình, Chi phí, Thành viên, Album**. Trên máy tính, các tab ở sidebar; trên điện thoại, ở thanh dưới.
+Trang chủ không hiển thị các tab của một chuyến chưa chọn. Khi mở một chuyến, bạn mới thấy 5 tab **Hôm nay, Lịch trình, Chi phí, Thành viên, Album**. Trên máy tính, các tab ở sidebar; trên điện thoại, ở thanh dưới. Khi chuyển qua lại giữa các tab, Trang chủ, Chuyến đi mẫu và Góp ý trong cùng phiên đăng nhập, ViVu sử dụng dữ liệu đã tải để tránh tải lại toàn bộ trang. Lần đầu mở một tính năng, sau khi làm mới trình duyệt hoặc khi cần đồng bộ dữ liệu mới, ứng dụng vẫn có thể hiển thị trạng thái đang tải.
 
-![Trang chủ với nút Tạo chuyến đi, ô tìm kiếm, bộ lọc và thẻ chuyến nổi bật có nút bookmark](user-guide-images/05-dashboard.webp)
+![Trang chủ khi chưa có chuyến riêng, nút Tạo chuyến đi và thẻ chuyến mẫu](user-guide-images/05-dashboard.webp)
 
-*Hình 5. Trang chủ: tạo chuyến, tìm/lọc, bookmark và mở chuyến đang diễn ra.*
+*Hình 5. Trang chủ khi chưa có chuyến: tạo chuyến hoặc cuộn xuống xem mẫu.*
+
+![Chuyến đi đã kết thúc với ảnh bìa, bookmark và thẻ chuyến mẫu bên dưới](user-guide-images/05a-dashboard-trips.webp)
+
+*Hình 5a. Chuyến riêng được ưu tiên hiển thị trước thẻ chuyến mẫu.*
 
 ![Biểu mẫu Tạo chuyến đi có tên chuyến, điểm đến, ảnh bìa, ngân sách, ngày đi và ngày về](user-guide-images/06-create-trip.webp)
 
@@ -105,7 +109,7 @@ Muốn xóa hẳn một chuyến: **Thành viên → Xóa chuyến đi** → đ�
 2. Xem ngày hiện tại, hoạt động tiếp theo có giờ phù hợp và danh sách hoạt động của ngày hôm nay.
 3. Nếu chuyến đang diễn ra, có thể bấm **Thêm hoạt động** ngay tại đây.
 4. Nếu hoạt động có tên địa điểm hoặc địa chỉ, nút **Chỉ đường** tìm kiếm trên Google Maps; link HTTPS bản đồ được hỗ trợ (Google Maps, Apple Maps, OpenStreetMap) mở thẳng. Link web khác chỉ hiển thị dạng văn bản, không mở như chỉ đường. Ở mục **Bản đồ trong ngày**, chọn hoạt động có địa điểm (hoặc khu vực điểm đến). Bản đồ mặc định hiển thị khi mở Lịch trình, đổi ngày hoặc chuyển sang Hôm nay, xem trước bằng OpenStreetMap (tọa độ nhập có ghim; tên/địa chỉ chỉ hiển thị khu vực thành phố đã biết, không giả lập ghim). Để tìm chính xác tên/địa chỉ hoặc địa điểm chưa có tọa độ, chọn Mở bản đồ; **Ẩn bản đồ** đóng lại, **Hiển thị bản đồ** mở lại. **Mở bản đồ** mở ứng dụng bản đồ bên ngoài và là cách dùng khi bản đồ nhúng không tải hoặc link rút gọn không có tên/địa chỉ.
-5. Một số điểm đến được hỗ trợ thời tiết. Nếu không thấy nhiệt độ, vẫn có thể sử dụng các chức năng khác.
+5. Một số điểm đến được hỗ trợ **thời tiết hiện tại**, kèm giờ cập nhật và nguồn Open-Meteo. Đây không phải dự báo riêng cho ngày du lịch tương lai. Nếu không thấy nhiệt độ hoặc tải lỗi, bấm **Thử lại** nếu có; các chức năng khác vẫn sử dụng được.
 
 Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt động có giờ hôm nay, ViVu hiển thị thông báo phù hợp. Để xem ngày khác, vào **Lịch trình**.
 
@@ -116,9 +120,9 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 
 ## 4. Lịch trình — Lên kế hoạch theo ngày
 
-1. Mở **Lịch trình**, chọn thẻ ngày cần lên lịch.
+1. Mở **Lịch trình**, chọn thẻ ngày cần lên lịch. Tiêu đề ngày và số hoạt động cho biết lịch của ngày đang chọn; nếu chưa có hoạt động, bấm **Lên lịch ngày này**.
 2. Nhấn **Thêm hoạt động**. Nhập **Tên hoạt động** (ví dụ: Cà phê sáng), ngày nằm trong khoảng chuyến đi. Giờ, **Tên địa điểm** (ví dụ: Túi Mơ To), **Địa chỉ hoặc link bản đồ** và ghi chú là tùy chọn. Địa điểm cũ vẫn được giữ nguyên; có thể cập nhật tên địa điểm riêng khi sửa. Nhấn **Lưu**.
-3. Các hoạt động được sắp theo giờ; hoạt động chưa chốt giờ vẫn hiển thị.
+3. Các hoạt động được sắp theo giờ; giờ và tên hoạt động hiển thị riêng để dễ đọc. Hoạt động chưa chốt giờ vẫn hiển thị.
 4. Muốn đổi giờ/tên địa điểm/địa chỉ/ngày: nhấn **Sửa** trên hoạt động, chỉnh thông tin → **Lưu**.
 5. Muốn xóa: **Sửa → Xóa**, xác nhận.
 6. Trên máy tính, có thể kéo hoạt động sang thẻ ngày khác. Trên mobile, đổi ngày qua biểu mẫu **Sửa** là cách đáng tin cậy.
@@ -141,7 +145,7 @@ Nếu chuyến chưa bắt đầu/đã kết thúc hoặc không còn hoạt đ�
 1. Vào **Chi phí → Ghi khoản chi**.
 2. Nhập tên khoản chi, ngày, danh mục (Ăn uống, Di chuyển, Lưu trú, Vui chơi, Khác), số tiền VND nguyên dương.
 3. Chọn **Người trả** (ai đã trả tiền thực tế).
-4. Chọn kiểu chia: **Chia đều** hoặc **Nhập từng người**. Tích những người chịu chi phí (có thể gồm người trả).
+4. Chọn kiểu chia: **Chia đều** hoặc **Nhập từng người**. Tích những người chịu chi phí (có thể gồm người trả). Dùng nút chọn tất cả/bỏ chọn tất cả để thao tác nhanh khi nhóm đông; điều chỉnh lại từng người nếu cần.
 5. Nếu **Nhập từng người**, nhập số tiền VND nguyên không âm cho từng người đã chọn; được nhập 0₫, nhưng tổng phải đúng bằng khoản chi. Có thể nhấn **Điền theo chia đều** để bắt đầu. Xem tổng phân bổ rồi nhấn **Lưu**.
 
 **Ví dụ:** Lan trả 600.000đ cho bữa ăn của Lan và Minh. Chọn Lan là người trả và tích cả hai. Mỗi người chịu 300.000đ; Minh còn nợ Lan 300.000đ.
@@ -150,7 +154,7 @@ Nếu số tiền không chia hết, chế độ chia đều phân bổ phần l
 
 ![Biểu mẫu Thêm khoản chi với tên, ngày, danh mục, số tiền, người trả và người chia](user-guide-images/10-add-expense.webp)
 
-*Hình 10. Chọn người trả, người chia và kiểu chia tiền trước khi lưu. Giao diện phiên bản cũ trong ảnh có thể khác đôi chút.*
+*Hình 10. Chọn người trả, người chia và kiểu chia tiền trước khi lưu.*
 
 ![Phần chia riêng trên màn hình mobile: nhập 100₫ của Lan, 900₫ của Minh; tổng đã khớp 1.000₫](user-guide-images/10b-expense-custom.webp)
 
@@ -158,15 +162,30 @@ Nếu số tiền không chia hết, chế độ chia đều phân bổ phần l
 
 
 ### Theo dõi và sửa tiền
-- Khu vực **Tổng đã chi**, **Ngân sách**, **Còn lại/Vượt ngân sách** và **Chi theo danh mục** giúp biết nhóm đã chi bao nhiêu.
-- **Chi tiêu từng thành viên:** xem số đã trả cho nhóm, phần chi của mình, số đã chuyển/đã nhận và số **Cần trả** hoặc **Cần được nhận**. Số dư 0₫ nghĩa là đã cân bằng.
-- **Lịch sử chi tiêu:** xem kiểu chia và số tiền từng người, tìm theo tên, ngày, người trả/người chia, lọc danh mục và **Xóa lọc** khi cần.
-- Nhấn **Sửa** để cập nhật khoản chi, hoặc **Sửa → Xóa** rồi xác nhận. Thành viên chỉ sửa/xóa khoản do mình ghi; chủ chuyến có thể quản lý khoản của nhóm.
 
-![Tab Chi phí có tổng đã chi, ngân sách còn lại, biểu đồ danh mục và lịch sử](user-guide-images/11-expenses.webp)
+Cuộn tab **Chi phí** theo thứ tự từ trên xuống:
 
-*Hình 11. Theo dõi tổng chi, ngân sách còn lại và biểu đồ chi phí; phiên bản mới bổ sung chi tiêu từng thành viên.*
+1. **Tổng đã chi**, **Ngân sách**, **Còn lại/Vượt ngân sách** và **Chi theo danh mục**: tổng quan chi phí cả nhóm. Trên điện thoại, thanh màu và biểu tượng danh mục giúp xem nhanh tỷ lệ chi.
+2. **Chi tiêu từng thành viên:** xem **Đã trả khoản chi**, **Phần chi của mình**, **Đã chuyển**, **Đã nhận** và số **Cần trả** hoặc **Cần được nhận**. Nếu số dư 0₫ thì đã cân bằng.
+3. **Cần thanh toán:** xem gợi ý những người còn phải chuyển tiền cho nhau. Nếu đã cân bằng, ứng dụng báo **Đã cân bằng chi phí**.
+4. **Lịch sử thanh toán:** các lần chuyển tiền đã xác nhận, nếu có.
+5. **Lịch sử chi tiêu:** nằm cuối trang. Xem kiểu chia, số tiền từng người; tìm theo tên, ngày, người trả/người chia, lọc danh mục và **Xóa lọc** khi cần. Nhấn **Sửa** để cập nhật khoản chi, hoặc **Sửa → Xóa** rồi xác nhận. Thành viên chỉ sửa/xóa khoản mình ghi; chủ chuyến có thể quản lý khoản của nhóm.
 
+![Tab Chi phí trong chuyến mẫu có tổng đã chi, ngân sách và thanh tỷ lệ danh mục](user-guide-images/11-expenses.webp)
+
+*Hình 11. Xem tổng quan chi phí ở đầu trang. Các số liệu trong chuyến mẫu chỉ dùng minh họa.*
+
+![Chi tiêu từng thành viên trong chuyến đi mẫu, phần đã trả, phải chịu, đã chuyển và được nhận](user-guide-images/11a-expense-members.webp)
+
+*Hình 11a. Xem số dư và các phần chi của từng thành viên trước khi xem nhu cầu thanh toán.*
+
+![Gợi ý chuyển tiền, lịch sử thanh toán và lịch sử chi tiêu trong chuyến mẫu](user-guide-images/11b-expense-settlement.webp)
+
+*Hình 11b. Cần thanh toán và lịch sử thanh toán nằm trước lịch sử chi tiêu.*
+
+![Danh sách khoản chi có biểu tượng danh mục, bộ lọc và chi tiết chia đều/chia riêng](user-guide-images/11c-expense-history.webp)
+
+*Hình 11c. Cuộn xuống cuối trang để tìm, lọc và xem chi tiết từng khoản chi.*
 
 ### Ghi nhận đã trả nợ
 1. Trong **Cần thanh toán**, xem gợi ý ai trả cho ai và số tiền. ViVu ưu tiên giảm số lần chuyển, không cần hoàn lại từng khoản riêng lẻ.
@@ -204,7 +223,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Tab Thành viên có nút Mời bạn, danh sách thành viên, Cài đặt chuyến và Xóa chuyến đi](user-guide-images/12-members.webp)
 
-*Hình 12. Bố cục quản lý thành viên ở phiên bản trước; ô thêm thành viên chưa có tài khoản hiện nằm ở Hình 12a.*
+*Hình 12. Mời bạn, thêm thành viên chưa có tài khoản và quản lý chuyến đi.*
 
 ![Hộp thoại Mời bạn với nút Tạo link mời, Sao chép link và Thu hồi link; mã QR và link đã che](user-guide-images/13-invite.webp)
 
@@ -234,7 +253,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Màn hình Pose Overlay với nút Bật camera, danh sách dáng, độ mờ, hẹn giờ và định dạng](user-guide-images/15-camera.webp)
 
-*Hình 15 (giao diện cũ, trước khi bổ sung chế độ tập trung/lưới và thư viện ảnh thật). Nhấn **Bật camera** và cho phép quyền truy cập. Chọn dáng, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
+*Hình 15. Nhấn **Bật camera** và cho phép quyền truy cập. Chọn ảnh mẫu, chỉnh độ mờ và hẹn giờ ở thanh bên dưới.*
 
 
 ### B. Chọn và điều chỉnh dáng
@@ -257,11 +276,11 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ![Chế độ tập trung dọc: nút đóng, lưới, thu gọn, chuyển camera và nút chụp/hẹn giờ](user-guide-images/22-pose-focus.webp)
 
-*Hình 22 (giao diện trước khi thay mẫu minh họa bằng ảnh thật). Màn hình chế độ tập trung thử nghiệm 390 × 844px, bật lưới 3 × 3. Nền xanh là video camera giả lập; nút lưới và tập trung đang bật.*
+*Hình 22. Màn hình chế độ tập trung thử nghiệm 390 × 844px, bật lưới 3 × 3; vẫn có thanh độ mờ, hẹn giờ và nút chụp. Mảng tím là ảnh phủ kiểm thử giúp thấy rõ lưới, không phải ảnh chụp thật.*
 
 ![Chế độ tập trung ngang với nút chụp và hẹn giờ bên phải](user-guide-images/23-pose-focus-landscape.webp)
 
-*Hình 23 (giao diện trước khi thay mẫu minh họa bằng ảnh thật). Giao diện thử nghiệm ngang 844 × 390px, thanh chụp chuyển sang phải. Hình minh họa phiên bản trước; phiên bản mới dùng khung 4:3 khi xoay ngang.*
+*Hình 23. Giao diện thử nghiệm ngang 844 × 390px, dùng khung ảnh 4:3, độ mờ và thanh chụp bên phải; màu tím là ảnh kiểm thử.*
 
 
 ### C. Chụp ảnh sạch
@@ -279,7 +298,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 
 ### D. Sử dụng album
 - Chạm vào ảnh để mở ảnh gốc, chọn **Tải ảnh gốc**, **Chia sẻ** (nếu hỗ trợ) hoặc đóng.
-- Bấm biểu tượng làm mới để đồng bộ ảnh mới; nút **Tải thêm ảnh** xuất hiện khi còn ảnh.
+- Bấm **Làm mới album** để đồng bộ ảnh mới; các ảnh thu nhỏ đã tải thành công được giữ lại trong phiên đang xem. Nút **Tải thêm ảnh** xuất hiện khi còn ảnh. Nếu ảnh lỗi, chọn **Thử tải lại ảnh thu nhỏ**.
 - Chỉ người tải lên hoặc chủ chuyến đang tham gia có quyền xóa ảnh. Nhấn biểu tượng thùng rác và xác nhận.
 - Album online là riêng tư của chuyến: các thành viên đang tham gia có quyền xem. Ảnh JPEG/PNG lưu online tối đa 25 MB/ảnh. Độ phân giải thực/phương thức chia sẻ phụ thuộc thiết bị; nếu lưu PNG quá lớn, thử JPEG.
 - Ảnh thumbnail có thể cắt khung để hiển thị gọn; mở ảnh gốc để xem toàn bộ.
@@ -297,6 +316,8 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 4. Tích ô bên cạnh món đã chuẩn bị. Thanh tiến độ và số mục đã chuẩn bị cập nhật.
 5. Dùng **Tất cả** hoặc **Còn thiếu** để lọc.
 6. Nhấn thùng rác cạnh món để xóa; **Bỏ đánh dấu** để reset các dấu tick (không xóa danh sách).
+
+Nếu mất phản hồi khi thêm món, ViVu giữ nội dung đang nhập và hướng dẫn **Thử tải lại** để kiểm tra món đã lưu hay chưa. Đừng tạo lại trước khi xác nhận để tránh trùng.
 
 Mỗi người có checklist riêng trong từng chuyến, kể cả chủ chuyến cũng không xem được checklist của bạn. Chế độ online đồng bộ danh sách khi đăng nhập cùng tài khoản; tối đa 200 mục/người/chuyến.
 
@@ -345,7 +366,7 @@ Mở file TXT đã tải xuống để sử dụng ngoại tuyến, không cần
 | --- | --- |
 | Không thấy email OTP | Kiểm tra thư rác/địa chỉ email, chờ hết cooldown, thử Google nếu có; không gửi liên tục |
 | Link mời không dùng được | Nhờ chủ chuyến tạo link mới; link có thể hết hạn hoặc đã bị thu hồi |
-| Bạn bè chưa thấy cập nhật | Chờ đồng bộ nền (thường trong khoảng 30 giây khi polling), chuyển lại trang hoặc dùng làm mới nếu cần. Kiểm tra mạng. Menu tài khoản cho biết đồng bộ trực tiếp hay định kỳ |
+| Bạn bè chưa thấy cập nhật | Kiểm tra mạng và chờ đồng bộ nền (thường trong khoảng 30 giây khi polling). Dùng nút làm mới nếu có; tải lại trình duyệt khi cần dữ liệu mới ngay. Menu tài khoản cho biết đồng bộ trực tiếp hay định kỳ |
 | Form báo dữ liệu vừa thay đổi | Đóng form, mở lại để lấy bản mới rồi sửa lại; ViVu không ghi đè mù thay đổi của bạn bè |
 | Mất mạng | Dữ liệu đã xem có thể còn trên màn hình nhưng có thể cũ. Chờ kết nối rồi thử lại; không coi thao tác chưa báo thành công là đã lưu |
 | Không vào camera | Dùng HTTPS, cấp quyền camera, kiểm tra thiết bị/camera khác; thử Safari/Chrome |
@@ -362,8 +383,27 @@ Mở file TXT đã tải xuống để sử dụng ngoại tuyến, không cần
 
 Nếu muốn kiểm tra ViVu trước khi đưa cho bạn bè sử dụng, xem [Bộ test case UAT thủ công](uat-test-cases-vi.md). Dùng chuyến và tài khoản thử nghiệm, không thử các thao tác xóa/thanh toán trên chuyến thực tế.
 
-## Chuyến đi mẫu, góp ý và quản trị
+## 12. Chuyến đi mẫu và gửi góp ý
 
-- Đăng nhập, mở Tổng quan. Xem **Chuyến đi mẫu Đà Lạt**, mở phần lịch trình/chi phí, chọn ngày bắt đầu rồi **Sao chép chuyến đi mẫu**. Chuyến riêng gồm bạn và 5 thành viên thủ công. Dữ liệu/giá tiền và lịch sử thanh toán là minh họa; bản sao độc lập mẫu gốc. [Hướng dẫn chi tiết](demo-trip-vi.md).
-- Chọn **Góp ý cho ViVu** tại Tổng quan hoặc menu Tài khoản. Chọn báo lỗi, đề xuất tính năng hay trải nghiệm; nhập tiêu đề/nội dung rồi gửi. Xem trạng thái xử lý trong lịch sử riêng, không gửi mật khẩu hoặc dữ liệu nhạy cảm. [Hướng dẫn chi tiết](feedback-vi.md).
-- Tài khoản Admin được người vận hành cấp quyền riêng: menu Tài khoản → **Quản trị**. [Thiết lập Admin an toàn](admin-setup-vi.md).
+### Trải nghiệm chuyến đi mẫu
+
+1. Đăng nhập và mở Trang chủ. Cuộn đến thẻ **Chuyến đi mẫu Đà Lạt 4 ngày 3 đêm** rồi chọn **Xem chuyến đi mẫu**.
+2. Chuyển giữa Hôm nay, Lịch trình, Chi phí, Thành viên, Album; trong Lịch trình còn có Checklist hành lý và Tổng hợp & xuất. Tab Hôm nay mô phỏng lúc 8:00 ngày đầu. Mẫu chỉ xem, không thể chỉnh sửa, xác nhận thanh toán hay chụp ảnh vào album mẫu.
+3. Muốn dùng kế hoạch đó cho chuyến riêng, mở **Sao chép thành chuyến riêng** ở đầu chuyến mẫu hoặc **Sao chép nhanh** tại Trang chủ. Chọn ngày bắt đầu rồi bấm **Sao chép chuyến đi mẫu**.
+4. Chuyến mới có bạn và năm thành viên thủ công; dữ liệu mẫu được sao chép độc lập. Chỉnh sửa, mời bạn hoặc xóa bản sao không ảnh hưởng mẫu gốc. Giá tiền, lịch trình, người tham gia và thanh toán đều là dữ liệu minh họa, không phải giao dịch hay báo giá thật.
+
+![Giao diện chuyến mẫu Đà Lạt với nhãn chỉ xem, sao chép thành chuyến riêng và các tab chuyến đi](user-guide-images/25-demo-preview.webp)
+
+*Hình 25. Xem thử chuyến mẫu như một chuyến đã được tạo, sau đó sao chép khi muốn sử dụng.*
+
+### Gửi góp ý
+
+1. Tại Trang chủ hoặc menu Tài khoản, chọn **Góp ý cho ViVu**.
+2. Chọn **Báo lỗi**, **Đề xuất tính năng** hoặc **Trải nghiệm sử dụng**. Nhập tiêu đề (4–120 ký tự) và nội dung (10–2.000 ký tự).
+3. Nhấn **Gửi góp ý** và chờ xác nhận. Xem lại phản hồi trong **Góp ý của bạn** với trạng thái Mới, Đang xem xét, Đang xử lý hoặc Đã hoàn thành. Dùng **Tải lại** để nhận cập nhật.
+4. Nếu quay về Trang chủ rồi mở lại Góp ý trong cùng phiên, nội dung chưa gửi và lịch sử đã tải vẫn được giữ; tải lại trình duyệt hoặc đăng xuất sẽ kết thúc trạng thái nháp trong bộ nhớ.
+5. Không nhập mã OTP, mật khẩu, thông tin thanh toán hoặc dữ liệu riêng tư của người khác. Nếu mạng gián đoạn khi gửi, giữ nguyên nội dung và thử lại trên cùng màn hình để tránh gửi trùng.
+
+![Trang gửi góp ý với lựa chọn loại góp ý, tiêu đề và nội dung](user-guide-images/26-feedback.webp)
+
+*Hình 26. Nhập mô tả cụ thể để ViVu dễ hiểu và xử lý phản hồi.*
