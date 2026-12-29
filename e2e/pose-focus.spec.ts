@@ -115,6 +115,11 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     const grid = page.getByRole("button", { name: "Lưới căn ảnh 3 × 3" });
     const focus = page.getByRole("button", { name: "Chế độ tập trung" });
     const shutter = page.getByRole("button", { name: "Chụp ảnh" });
+    const opacity = page.getByRole("slider", { name: /Độ mờ/ });
+    await expect(opacity).toHaveValue("40");
+    await opacity.focus();
+    await opacity.press("ArrowRight");
+    await expect(opacity).toHaveValue("41");
     // A wide user reference should fill the *actual camera frame* without
     // stretching; zooming out must recover all pixels of the original upload.
     const upload = await page.evaluate(() => {
@@ -214,6 +219,19 @@ test("focused camera fills phone viewport, preserves controls and captures witho
       for (const key of ["x", "y", "width", "height"] as const)
         expect(Math.abs(fitted[key] - guide[key])).toBeLessThan(1);
       await expect(shutter).toBeVisible();
+      await expect(opacity).toBeVisible();
+      const opacityBounds = (await opacity.boundingBox())!;
+      expect(opacityBounds.x).toBeGreaterThanOrEqual(0);
+      expect(opacityBounds.y).toBeGreaterThanOrEqual(0);
+      expect(opacityBounds.x + opacityBounds.width).toBeLessThanOrEqual(width + 1);
+      expect(opacityBounds.y + opacityBounds.height).toBeLessThanOrEqual(height + 1);
+      expect(opacityBounds.height).toBeGreaterThanOrEqual(44);
+      // Native range inputs must actually receive pointer events through the
+      // otherwise transparent focus-mode controls panel.
+      expect(await opacity.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === element;
+      })).toBe(true);
       const shutterBounds = (await shutter.boundingBox())!;
       expect(shutterBounds.x).toBeGreaterThanOrEqual(0);
       expect(shutterBounds.y).toBeGreaterThanOrEqual(0);
@@ -228,15 +246,32 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await expect(page.getByLabel("Định dạng ảnh")).toBeHidden();
     await expect(page.getByRole("button", { name: "Phóng to dáng mẫu" })).toBeHidden();
     await expect(page.getByLabel("Hẹn giờ")).toHaveValue("3");
+    await expect(page.getByLabel("Tải ảnh mẫu")).toBeHidden();
+    await expect(opacity).toHaveValue("41");
+    await expect(overlay).toHaveCSS("opacity", "0.41");
     await expect.poll(() => stage.boundingBox().then((r) => r!.height)).toBeGreaterThan(initialStage.height + 50);
     const focusedFrame = (await frame.boundingBox())!;
     expect(focusedFrame.width * focusedFrame.height).toBeGreaterThanOrEqual(initialFrame.width * initialFrame.height - 1);
     expect(await overlay.evaluate((e) => e.style.transform)).toBe(transform);
 
     await assertFocusLayout(390, 844); // iPhone-sized portrait
+    // A real emulated touch tap on the range changes the same overlay state.
+    const portraitSlider = (await opacity.boundingBox())!;
+    await page.touchscreen.tap(portraitSlider.x + portraitSlider.width * .8, portraitSlider.y + portraitSlider.height / 2);
+    await expect.poll(async () => Number(await opacity.inputValue())).toBeGreaterThan(60);
+    const touchValue = await opacity.inputValue();
+    await expect(overlay).toHaveCSS("opacity", String(Number(touchValue) / 100));
     await page.screenshot({ path: "test-results/pose-focus-portrait.png" });
     await assertFocusLayout(360, 800); // Android-sized portrait
     await assertFocusLayout(320, 568); // compact portrait
+    await assertFocusLayout(568, 320); // compact landscape
+    const landscapeSlider = (await opacity.boundingBox())!;
+    await page.touchscreen.tap(landscapeSlider.x + landscapeSlider.width * .25, landscapeSlider.y + landscapeSlider.height / 2);
+    await expect.poll(async () => Number(await opacity.inputValue())).toBeLessThan(40);
+    await opacity.focus();
+    await opacity.press("End");
+    await expect(opacity).toHaveValue("90");
+    await expect(overlay).toHaveCSS("opacity", "0.9");
     await assertFocusLayout(844, 390); // landscape
     await page.screenshot({ path: "test-results/pose-focus-landscape.png" });
     expect(await overlay.evaluate((e) => e.style.transform)).toBe(transform);
@@ -250,6 +285,8 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await focus.press("Escape");
     await expect(focus).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByLabel("Định dạng ảnh")).toHaveValue("image/png");
+    await expect(opacity).toHaveValue("90");
+    await expect(overlay).toHaveCSS("opacity", "0.9");
     await expect(page.getByLabel("Hẹn giờ")).toHaveValue("3");
     expect(await video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(640);
     await focus.click();
@@ -262,6 +299,7 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await shutter.click();
     const preview = page.getByTestId("clean-preview");
     await expect(preview).toBeVisible();
+    await expect(opacity).toHaveCount(0);
     await expect(page.getByTestId("pose-grid")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Tải ảnh", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Lưu album" })).toBeVisible();
@@ -298,6 +336,7 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "Chụp lại" }).click();
     await expect(focus).toHaveAttribute("aria-pressed", "true");
+    await expect(opacity).toHaveValue("90");
     await expect(page.getByTestId("pose-grid")).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/album$/);

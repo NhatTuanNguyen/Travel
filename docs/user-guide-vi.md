@@ -250,7 +250,7 @@ Link có hạn 7 ngày. Tạo link mới sẽ làm link cũ hết hiệu lực. 
 *Hình 24. Thư viện ảnh thật phong cách Hàn trên điện thoại 390 × 844px. Ảnh mẫu phủ đúng khung ảnh dọc 3:4, cùng tỷ lệ với ảnh xuất 1620 × 2160 trong fixture. Nền xanh là camera giả lập kiểm thử. Ảnh cafe: Ketut Subiyanto, Pexels License; [nguồn và giấy phép các ảnh](pose-photo-credits.md).*
 
 **Chế độ tập trung và lưới căn ảnh**
-- Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.
+- Bấm biểu tượng mở rộng ở thanh trên (**Chế độ tập trung**) để ẩn các công cụ chọn/chỉnh dáng và định dạng, dành tối đa vùng hiển thị của trang cho camera. Bạn vẫn chỉnh độ mờ 10%–90% ngay trên màn hình mở rộng, chụp, hẹn giờ/hủy hẹn giờ, chuyển camera, đóng camera và kéo dáng mẫu được.
 - Bấm lại biểu tượng thu gọn để hiện toàn bộ công cụ; lựa chọn dáng, độ mờ, định dạng và hẹn giờ được giữ lại. Trên bàn phím, Escape cũng thoát chế độ tập trung.
 - Bấm biểu tượng **Lưới căn ảnh 3 × 3** để bật/tắt hai đường ngang và hai đường dọc, giống lưới căn bố cục của camera. Lưới nằm đúng trong khung ảnh, không xuất hiện trong ảnh chụp.
 - Xoay điện thoại ngang/dọc tùy thích. Camera dùng tỷ lệ ảnh iPhone 3:4 dọc hoặc 4:3 ngang. Nếu video nguồn khác tỷ lệ này, app cắt vùng chính giữa (không kéo giãn) và ảnh chụp khớp đúng khung xem. File ảnh tối đa 16 megapixel, không phóng to ảnh nguồn; ảnh đã chụp giữ nguyên khung khi xoay máy trong màn hình xem trước. Thanh địa chỉ/hệ thống của trình duyệt có thể vẫn hiện; chế độ tập trung không yêu cầu Fullscreen API.
