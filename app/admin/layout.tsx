@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   LayoutDashboard,
   ShieldCheck,
+  Map,
 } from "lucide-react";
 import { adminPageState } from "../lib/admin/server";
 import styles from "./admin.module.css";
@@ -58,6 +59,9 @@ export default async function AdminLayout({
           <nav className={styles.nav} aria-label="Quản trị viên">
             <Link prefetch={false} href="/admin">
               <LayoutDashboard aria-hidden="true" /> Tổng quan
+            </Link>
+            <Link prefetch={false} href="/admin/demo-trips">
+              <Map aria-hidden="true" /> Chuyến đi mẫu
             </Link>
           </nav>
           <main className={styles.content}>{children}</main>

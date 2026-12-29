@@ -1,0 +1,254 @@
+.card {
+  overflow: hidden;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin: 0 0 22px;
+}
+.hero {
+  background:
+    linear-gradient(90deg, rgba(20, 47, 47, 0.94), rgba(20, 47, 47, 0.66)),
+    url("/dalat.jpg") center/cover;
+  color: white;
+  padding: clamp(20px, 4vw, 32px);
+}
+.kicker {
+  color: #c5f2e2;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.055em;
+}
+.hero h2 {
+  margin: 4px 0 6px;
+  color: white;
+}
+.hero p {
+  color: #e8f5f1 !important;
+  margin: 0 0 14px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 20px;
+  font-weight: 500;
+}
+.facts svg {
+  width: 15px;
+  height: 15px;
+}
+.body {
+  padding: 16px clamp(16px, 3vw, 24px);
+}
+.body > small,
+.preview small {
+  color: var(--gray);
+  font-size: 12px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.preview {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 12px 0;
+  background: #f8fbfa;
+}
+.preview > summary,
+.editorDetails > summary {
+  cursor: pointer;
+  color: var(--teal);
+  padding: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.previewColumns {
+  padding: 0 14px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.previewColumns h3 {
+  margin: 12px 0 6px;
+}
+.day {
+  margin: 8px 0;
+}
+.day ul,
+.costs {
+  padding: 0;
+  margin: 6px 0;
+  list-style: none;
+}
+.day li,
+.costs li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.costs li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.costs b {
+  white-space: nowrap;
+}
+.copy {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.copy input {
+  min-height: 44px;
+}
+.copy label {
+  flex: 1;
+  max-width: 240px;
+  min-width: 0;
+}
+.copy button {
+  min-height: 44px;
+}
+.editor {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1050px;
+}
+.editorHeading,
+.editorCard {
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(12px, 3vw, 20px);
+  border-radius: 14px;
+}
+.editorHeading h1 {
+  margin-bottom: 8px;
+}
+.editorHeading p {
+  margin: 5px 0;
+  color: var(--gray);
+}
+.editorGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.editor label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.editor input:not([type="checkbox"]),
+.editor textarea,
+.editor select,
+.copy input {
+  width: 100%;
+  min-width: 0;
+}
+.editor textarea {
+  min-height: 70px;
+  resize: vertical;
+}
+.editor .checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.editor input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+}
+.editorDetails {
+  margin: 9px 0;
+  background: #f8fbfa;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.editorDetails[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.editorFields {
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.editorActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.editorRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.editorPeople {
+  display: flex;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+.share {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.inlineMessage {
+  color: var(--gray);
+  font-size: 12px;
+}
+.negative {
+  color: #9f3535;
+}
+.stickySave {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 12px;
+  box-shadow: 0 -6px 20px rgba(26, 50, 50, 0.08);
+  z-index: 2;
+}
+.stickySave p {
+  margin: 0;
+  margin-inline-start: 4px;
+}
+@media (max-width: 600px) {
+  .previewColumns,
+  .editorGrid,
+  .editorRow {
+    grid-template-columns: 1fr;
+  }
+  .share {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .copy {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .copy label,
+  .copy button {
+    max-width: none;
+    width: 100%;
+  }
+}

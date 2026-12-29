@@ -30,6 +30,7 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      demo_trip: { Args: { p_op: string; p_payload: Json }; Returns: Json };
       is_vivu_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       packing: { Args: { p_op: string; p_trip: string; p_payload: Json }; Returns: Json };
       require_vivu_admin: { Args: Record<PropertyKey, never>; Returns: undefined };
@@ -191,6 +192,50 @@ export type Database = {
         Update: {
           "user_id"?: string;
           "granted_at"?: string;
+        };
+        Relationships: [
+        ];
+      };
+      "demo_trip_copies": {
+        Row: {
+          "user_id": string;
+          "request_id": string;
+          "trip_id": string;
+        };
+        Insert: {
+          "user_id": string;
+          "request_id": string;
+          "trip_id": string;
+        };
+        Update: {
+          "user_id"?: string;
+          "request_id"?: string;
+          "trip_id"?: string;
+        };
+        Relationships: [
+        ];
+      };
+      "demo_trip_templates": {
+        Row: {
+          "key": string;
+          "enabled": boolean;
+          "version": number;
+          "doc": Json;
+          "updated_at": string;
+        };
+        Insert: {
+          "key": string;
+          "enabled"?: boolean;
+          "version"?: number;
+          "doc": Json;
+          "updated_at"?: string;
+        };
+        Update: {
+          "key"?: string;
+          "enabled"?: boolean;
+          "version"?: number;
+          "doc"?: Json;
+          "updated_at"?: string;
         };
         Relationships: [
         ];

@@ -286,6 +286,7 @@ function TravelView({
           ) : !id ? (
             <Dashboard
               user={user}
+              live={Boolean(db)}
               today={today}
               now={now}
               trips={ordered}
