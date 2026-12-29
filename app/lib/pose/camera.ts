@@ -42,6 +42,7 @@ export function stopMediaStream(stream: MediaStream | null | undefined) {
 export async function openCamera(
   facing: CameraFacing,
   media: MediaDevices = navigator.mediaDevices,
+  acquired?: (stream: MediaStream) => void,
 ) {
   let stream: MediaStream;
   try {
@@ -54,6 +55,9 @@ export async function openCamera(
       });
     else throw error;
   }
+  // Expose the acquired stream before optional asynchronous negotiation so
+  // cancellation/backgrounding can release camera hardware immediately.
+  acquired?.(stream);
   // Where the browser exposes hardware capabilities, ask for the highest
   // native video resolution. Ideal constraints negotiate a compatible aspect.
   const track = stream.getVideoTracks()[0];

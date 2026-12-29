@@ -129,9 +129,12 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     });
     await expect
       .poll(() =>
-        page.getByTestId("pose-overlay").evaluate((e) => e.style.transform),
+        page.getByTestId("pose-overlay").evaluate((e) => {
+          const matrix = new DOMMatrix(getComputedStyle(e).transform);
+          return [Math.round(matrix.m41), Math.round(matrix.m42)];
+        }),
       )
-      .toMatch(/25px, 15px/);
+      .toEqual([25, 15]);
     await client.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [
@@ -318,7 +321,17 @@ test("mobile pose: real fake-camera capture stays clean and saves only on action
     await page.keyboard.press("Escape");
     await expect(photoDialog).toHaveCount(0);
     await expect(openPhoto).toBeFocused();
+    await page.route(storagePattern, (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"Fixture unavailable"}' })
+        : route.continue(),
+    );
     await page.getByRole("button", { name: "Làm mới album" }).click();
+    const retryThumbnail = page.getByRole("button", { name: "Thử tải lại ảnh thu nhỏ" });
+    await expect(retryThumbnail).toBeVisible();
+    await page.unroute(storagePattern);
+    await retryThumbnail.click();
+    await expect(retryThumbnail).toHaveCount(0);
     await expect(
       page.getByRole("img", { name: "Ảnh trong album chuyến đi" }),
     ).toBeVisible();

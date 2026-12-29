@@ -155,3 +155,20 @@
     gap: 4px;
   }
 }
+
+/* Make the main camera controls comfortable to tap without enlarging the
+   entire advanced panel on a narrow phone. */
+.screen :global(.pose-header) :global(.pose-icon) {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+
+.screen :global(.pose-camera-prompt) button {
+  min-height: 44px;
+}
+
+.screen :global(.pose-stage):focus-visible {
+  outline: 2px solid #86e8d1;
+  outline-offset: -3px;
+}

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   initialPose,
   movePose,
+  moveFramePose,
   poseTransformCss,
   fitFrame,
   captureSize,
@@ -27,6 +28,20 @@ test("one finger translates and pointer-count changes do not jump", () => {
     ),
     pose,
   );
+});
+test("pose offsets stay proportional when the fitted video frame changes size", () => {
+  const frame = { x: 10, y: 40, width: 200, height: 400 };
+  const pose = moveFramePose(initialPose, [{ x: 20, y: 60 }], [{ x: 40, y: 100 }], frame);
+  assert.equal(pose.x, 0.1);
+  assert.equal(pose.y, 0.1);
+  assert.match(poseTransformCss(pose), /translate3d\(10%,10%,0\)/);
+  // Pinch around the actual image-frame center, not the surrounding stage.
+  const zoomed = moveFramePose(pose,
+    [{ x: 100, y: 240 }, { x: 120, y: 240 }],
+    [{ x: 90, y: 240 }, { x: 130, y: 240 }], frame);
+  assert.equal(zoomed.x, 0.2);
+  assert.equal(zoomed.y, 0.2);
+  assert.equal(zoomed.scale, 2);
 });
 test("pinch keeps the center under fingers and rotates smoothly", () => {
   const pose = movePose(

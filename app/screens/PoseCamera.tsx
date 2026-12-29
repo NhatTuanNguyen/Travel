@@ -25,7 +25,7 @@ import {
 import { PoseStage, type PoseStageHandle } from "../components/pose/PoseStage";
 import { useCamera } from "../hooks/useCamera";
 import { captureFrame, type PhotoFormat } from "../lib/pose/camera";
-import { countdownRemaining, recommendedPose } from "../lib/pose/pose-math";
+import { captureSize, countdownRemaining, recommendedPose } from "../lib/pose/pose-math";
 import {
   AlbumWriteUncertainError,
   canSharePhoto,
@@ -144,15 +144,21 @@ export function PoseCamera({
     };
   }, [invalidate]);
   useEffect(() => {
+    const stopForBackground = () => {
+      cancelTimer();
+      generation.current++;
+      stopCamera();
+    };
     const onHidden = () => {
-      if (document.visibilityState === "hidden") {
-        cancelTimer();
-        generation.current++;
-        stopCamera();
-      }
+      if (document.visibilityState === "hidden") stopForBackground();
     };
     document.addEventListener("visibilitychange", onHidden);
-    return () => document.removeEventListener("visibilitychange", onHidden);
+    // pagehide also covers Safari's back/forward cache and browser history.
+    window.addEventListener("pagehide", stopForBackground);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", stopForBackground);
+    };
   }, [stopCamera, cancelTimer]);
 
   useEffect(() => {
@@ -226,10 +232,7 @@ export function PoseCamera({
     setTaking(true);
     setError("");
     try {
-      const size = {
-        width: videoRef.current.videoWidth,
-        height: videoRef.current.videoHeight,
-      };
+      const size = captureSize(videoRef.current.videoWidth, videoRef.current.videoHeight);
       const blob = await captureFrame(
         videoRef.current,
         format,
@@ -413,21 +416,24 @@ export function PoseCamera({
             <h2>
               {camera.status === "requesting"
                 ? "Đang mở camera…"
-                : "Sẵn sàng chụp ảnh"}
+                : camera.status === "error"
+                  ? "Không thể mở camera"
+                  : "Sẵn sàng chụp ảnh"}
             </h2>
             <p>
               {camera.error ||
                 "ViVu chỉ truy cập camera sau khi bạn cho phép. Không ghi âm."}
             </p>
-            <button
-              onClick={() => {
+            {camera.status === "requesting" ? (
+              <button onClick={stopCamera}>Hủy mở camera</button>
+            ) : (
+              <button onClick={() => {
                 setError("");
                 void camera.start(camera.facing);
-              }}
-              disabled={camera.status === "requesting"}
-            >
-              Bật camera
-            </button>
+              }}>
+                Bật camera
+              </button>
+            )}
           </div>
         )}
         {countdown > 0 && (
