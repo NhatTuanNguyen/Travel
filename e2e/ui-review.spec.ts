@@ -70,7 +70,7 @@ test("mobile-first visual review across account, dashboard, trip screens and she
   page,
   context,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(360_000); // Six responsive widths across all user flows.
   await page.setViewportSize({ width: 375, height: 839 });
   await context.grantPermissions(["camera"]);
   await context.route("**/*", (route) =>
