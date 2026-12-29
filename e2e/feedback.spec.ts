@@ -74,7 +74,7 @@ test("feedback user history is private and admins search/filter/update all statu
     const admin = await adminContext.newPage();
     await login(admin, "/admin/feedback", "admin@example.invalid");
     await expect(admin.getByRole("heading", { name: "Quản lý góp ý" })).toBeVisible();
-    await admin.getByRole("textbox", { name: "Tìm kiếm", exact: true }).fill(title);
+    await admin.getByRole("searchbox", { name: "Tìm kiếm", exact: true }).fill(title);
     await admin.getByRole("combobox", { name: "Loại góp ý", exact: true }).selectOption("bug");
     await admin.getByRole("button", { name: "Lọc & tìm" }).click();
     const card = admin.getByRole("article").filter({ hasText: title });
