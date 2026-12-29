@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { travelPath, validTravelPath } from "../lib/travel-path";
+import { navigateTravel } from "../lib/travel-path";
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & {
   href: string;
@@ -17,12 +17,7 @@ export function TravelLink({ href, ...props }: Props) {
       href={href}
       prefetch={false}
       onNavigate={(event) => {
-        if (!href.startsWith("/") || !validTravelPath(travelPath(href))) return;
-        event.preventDefault();
-        if (window.location.pathname !== href) {
-          window.history.pushState(null, "", href);
-          window.scrollTo({ top: 0, behavior: "instant" });
-        }
+        if (navigateTravel(href)) event.preventDefault();
       }}
     />
   );

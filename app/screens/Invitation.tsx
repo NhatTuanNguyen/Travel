@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Users, Link2Off } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { navigateTravel } from "../lib/travel-path";
 import { TravelLink } from "../components/TravelLink";
 import { api, db, type InvitePreview } from "../lib/storage";
 import type { Run } from "../hooks/useTravel";
@@ -17,7 +17,6 @@ export function Invitation({
   who: string;
   busy: boolean;
 }) {
-  const router = useRouter();
   const [choice, setChoice] = useState("");
   const guests = preview?.guests ?? [];
   const needsChoice = guests.length > 0 && !preview?.alreadyMember;
@@ -88,7 +87,7 @@ export function Invitation({
             }
             onClick={() =>
               run(async () => {
-                router.push(
+                navigateTravel(
                   "/trips/" +
                     (await api("join", {
                       token: id,

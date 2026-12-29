@@ -1,17 +1,7 @@
 import type { Trip } from "../../model";
 
 export const FULL_LIST_INTERVAL_MS = 120_000;
-export function needFullList({
-  root,
-  id,
-  user,
-  loadedUser,
-  loaded,
-  requested,
-  completed,
-  lastFullAt,
-  now,
-}: {
+type TravelReadState = {
   root: string;
   id?: string;
   user: string;
@@ -21,15 +11,32 @@ export function needFullList({
   completed: number;
   lastFullAt: number;
   now: number;
-}) {
+};
+function requiresFullRefresh({
+  user,
+  loadedUser,
+  loaded,
+  requested,
+  completed,
+  lastFullAt,
+  now,
+}: TravelReadState) {
   return (
-    root !== "trips" ||
-    !id ||
     !loaded ||
+    !lastFullAt ||
     user !== loadedUser ||
     requested > completed ||
     now - lastFullAt >= FULL_LIST_INTERVAL_MS
   );
+}
+export function needFullList(state: TravelReadState) {
+  return state.root !== "trips" || !state.id || requiresFullRefresh(state);
+}
+// Demo tabs show a separate read-only snapshot, never the private trip list.
+export function travelReadMode(state: TravelReadState, currentTrip: boolean) {
+  if (state.root === "profile" || state.root === "settings") return "none";
+  if (state.root === "demo-trip" && !requiresFullRefresh(state)) return "none";
+  return currentTrip && !needFullList(state) ? "snapshot" : "list";
 }
 export function mergeTripSnapshot(
   trips: Trip[],

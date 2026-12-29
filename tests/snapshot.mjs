@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   needFullList,
+  travelReadMode,
   mergeTripSnapshot,
   versionEtag,
   matchesTripEtag,
@@ -23,6 +24,7 @@ test("targeted sync except dashboard, account changes, focus or periodic full re
   for (const patch of [
     { id: undefined },
     { loaded: false },
+    { lastFullAt: 0 },
     { user: "minh" },
     { requested: 2 },
     { now: 1000 + FULL_LIST_INTERVAL_MS },
@@ -50,4 +52,27 @@ test("conditional ETag matches only a defined exact version", () => {
   assert.equal(matchesTripEtag('"0"', 1), false);
   assert.equal(matchesTripEtag(null, 0), false);
   assert.equal(matchesTripEtag('"0"', undefined), false);
+});
+
+test("read-only demo reuses only a fresh, verified same-account private list", () => {
+  const demo = { ...base, root: "demo-trip", id: "dalat" };
+  assert.equal(travelReadMode(demo, false), "none");
+  for (const patch of [
+    { loaded: false },
+    { lastFullAt: 0 },
+    { user: "minh" },
+    { requested: 2 },
+    { now: 1000 + FULL_LIST_INTERVAL_MS },
+  ]) {
+    assert.equal(travelReadMode({ ...demo, ...patch }, false), "list");
+  }
+  assert.equal(
+    travelReadMode({ ...base, root: "trips", id: undefined }, false),
+    "list",
+  );
+  assert.equal(travelReadMode({ ...base, root: "invite" }, false), "list");
+  assert.equal(travelReadMode({ ...base, root: "profile" }, false), "none");
+  assert.equal(travelReadMode({ ...base, root: "settings" }, false), "none");
+  assert.equal(travelReadMode(base, true), "snapshot");
+  assert.equal(travelReadMode({ ...base, requested: 2 }, true), "list");
 });
