@@ -53,6 +53,50 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await expect(page).toHaveURL(/\/itinerary$/);
     await page.getByRole("link", { name: "Album", exact: true }).click();
     await page.getByRole("link", { name: "Mở camera Pose Overlay" }).click();
+    // A delayed permission response must not start camera after cancel.
+    await page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        navigator.mediaDevices.getUserMedia = original;
+        const stream = await original(constraints);
+        await new Promise<void>((resolve) => {
+          window.addEventListener("fixture-camera-permission", () => resolve(), { once: true });
+        });
+        return stream;
+      };
+    });
+    await page.getByRole("button", { name: "Bật camera" }).click();
+    await expect(page.getByRole("button", { name: "Hủy mở camera" })).toBeVisible();
+    await page.getByRole("button", { name: "Hủy mở camera" }).click();
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-camera-permission")));
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { poseFixture?: { track: MediaStreamTrack } }).poseFixture?.track.readyState,
+    )).toBe("ended");
+    // Acquired hardware must also stop immediately while optional resolution
+    // constraints are unresolved (not merely when getUserMedia returns).
+    await page.evaluate(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        navigator.mediaDevices.getUserMedia = original;
+        const stream = await original(constraints);
+        const track = stream.getVideoTracks()[0];
+        track.getCapabilities = () => ({ width: { min: 480, max: 960 }, height: { min: 640, max: 1280 } });
+        track.applyConstraints = () => new Promise<void>((resolve) => {
+          window.addEventListener("fixture-camera-resolution", () => resolve(), { once: true });
+        });
+        return stream;
+      };
+    });
+    await page.getByRole("button", { name: "Bật camera" }).click();
+    await expect(page.getByRole("button", { name: "Hủy mở camera" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { poseFixture?: { track: MediaStreamTrack } }).poseFixture?.track.readyState,
+    )).toBe("live");
+    await page.getByRole("button", { name: "Hủy mở camera" }).click();
+    await expect.poll(() => page.evaluate(() =>
+      (window as Window & { poseFixture?: { track: MediaStreamTrack } }).poseFixture?.track.readyState,
+    )).toBe("ended");
+    await page.evaluate(() => window.dispatchEvent(new Event("fixture-camera-resolution")));
     await page.getByRole("button", { name: "Bật camera" }).click();
     const video = page.locator("video");
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(480);
@@ -73,8 +117,16 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await page.getByLabel("Hẹn giờ").selectOption("3");
     await stage.focus();
     await stage.press("ArrowRight");
-    await expect.poll(() => overlay.evaluate((e) => e.style.transform)).toMatch(/8px/);
+    const offset = () => overlay.evaluate((e) => {
+      const style = getComputedStyle(e);
+      const matrix = new DOMMatrix(style.transform);
+      // clientWidth is rounded to an integer, but the fitted camera frame
+      // can be fractional after switching layouts.
+      return matrix.m41 / Number.parseFloat(style.width);
+    });
+    await expect.poll(offset).toBeGreaterThan(.01);
     const transform = await overlay.evaluate((e) => e.style.transform);
+    const initialOffset = await offset();
     const initialStage = (await stage.boundingBox())!;
     const initialFrame = (await frame.boundingBox())!;
 
@@ -116,6 +168,7 @@ test("focused camera fills phone viewport, preserves controls and captures witho
     await assertFocusLayout(844, 390); // landscape
     await page.screenshot({ path: "test-results/pose-focus-landscape.png" });
     expect(await overlay.evaluate((e) => e.style.transform)).toBe(transform);
+    expect(await offset()).toBeCloseTo(initialOffset, 4);
     await grid.click();
     await expect(page.getByTestId("pose-grid")).toHaveCount(0);
     await grid.click();

@@ -38,7 +38,8 @@ function PhotoCard({
 }) {
   const card = useRef<HTMLElement>(null),
     [url, setUrl] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
     let objectUrl = "",
@@ -76,7 +77,7 @@ function PhotoCard({
       observer?.disconnect();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [photo]);
+  }, [photo, attempt]);
   return (
     <article className="album-card" ref={card}>
       <button className="album-thumbnail" aria-label="Xem ảnh" onClick={open}>
@@ -84,7 +85,7 @@ function PhotoCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="Ảnh trong album chuyến đi" loading="lazy" />
         ) : (
-          <span className="album-placeholder">
+          <span className="album-placeholder" aria-live="polite">
             <ImageIcon />
             {error || "Đang tải ảnh…"}
           </span>
@@ -110,7 +111,16 @@ function PhotoCard({
           </button>
         )}
       </div>
-      {url && error && <p role="alert">{error}</p>}
+      {error && (
+        <div className="album-card-actions">
+          <button className="light" aria-label="Thử tải lại ảnh thu nhỏ" onClick={() => {
+            setError("");
+            setAttempt((value) => value + 1);
+          }}>
+            <RefreshCw /> Thử lại
+          </button>
+        </div>
+      )}
     </article>
   );
 }

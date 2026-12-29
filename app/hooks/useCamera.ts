@@ -71,23 +71,33 @@ export function useCamera(videoRef: RefObject<HTMLVideoElement | null>) {
         return;
       }
       try {
-        const stream = await openCamera(mode);
-        if (!mounted.current || generation.current !== attempt) {
-          stopMediaStream(stream);
-          return;
-        }
-        streamRef.current = stream;
-        const video = videoRef.current;
-        if (!video) throw Error("Camera đã đóng.");
-        const track = stream.getVideoTracks()[0];
-        setMirrored((track?.getSettings().facingMode ?? mode) === "user");
-        if (track)
+        const stream = await openCamera(mode, navigator.mediaDevices, (acquired) => {
+          if (!mounted.current || generation.current !== attempt) {
+            stopMediaStream(acquired);
+            throw new DOMException("Canceled", "AbortError");
+          }
+          streamRef.current = acquired;
+          const track = acquired.getVideoTracks()[0];
+          if (!track || track.readyState === "ended")
+            throw Error("Camera đã bị ngắt.");
           track.onended = () => {
             if (generation.current !== attempt || !mounted.current) return;
+            // A camera can end while constraints or play() are pending.
+            generation.current++;
             release();
+            setSize({ width: 0, height: 0 });
             setStatus("error");
             setError("Camera đã bị ngắt. Hãy bật lại.");
           };
+        });
+        if (!mounted.current || generation.current !== attempt) return;
+        const video = videoRef.current;
+        if (!video) throw Error("Camera đã đóng.");
+        const track = stream.getVideoTracks()[0];
+        const actualFacing = track?.getSettings().facingMode;
+        if (actualFacing === "user" || actualFacing === "environment")
+          setFacing(actualFacing);
+        setMirrored((actualFacing ?? mode) === "user");
         video.srcObject = stream;
         await video.play();
         if (!mounted.current || generation.current !== attempt) return;

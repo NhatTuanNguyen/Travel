@@ -58,8 +58,25 @@ export function movePose(
       180,
   };
 }
+// Store offsets as fractions of the actual image frame, not viewport pixels.
+// Focus mode and device rotation can resize the frame without changing pose.
+export function moveFramePose(
+  current: PoseTransform,
+  before: Point[],
+  after: Point[],
+  frame: { x: number; y: number; width: number; height: number },
+): PoseTransform {
+  if (frame.width <= 0 || frame.height <= 0) return current;
+  const moved = movePose(
+    { ...current, x: current.x * frame.width, y: current.y * frame.height },
+    before,
+    after,
+    { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 },
+  );
+  return { ...moved, x: moved.x / frame.width, y: moved.y / frame.height };
+}
 export function poseTransformCss(pose: PoseTransform) {
-  return `translate3d(${pose.x}px,${pose.y}px,0) rotate(${pose.rotation}deg) scale(${pose.scale})`;
+  return `translate3d(${pose.x * 100}%,${pose.y * 100}%,0) rotate(${pose.rotation}deg) scale(${pose.scale})`;
 }
 export function fitFrame(width: number, height: number, aspect: number) {
   const w = Math.max(0, Math.min(width, height * aspect));

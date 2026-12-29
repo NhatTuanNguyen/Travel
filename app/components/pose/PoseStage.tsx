@@ -12,7 +12,7 @@ import {
   clamp,
   fitFrame,
   initialPose,
-  movePose,
+  moveFramePose,
   poseTransformCss,
   type Point,
   type PoseTransform,
@@ -55,7 +55,8 @@ export function PoseStage({
   updateSize: () => void;
 }) {
   const stage = useRef<HTMLDivElement>(null),
-    overlay = useRef<HTMLDivElement>(null);
+    overlay = useRef<HTMLDivElement>(null),
+    imageFrame = useRef<HTMLDivElement>(null);
   const gesture = useRef(new Map<number, Point>()),
     transform = useRef<PoseTransform>({ ...initialPose });
   const frame = useRef<number | null>(null);
@@ -63,8 +64,11 @@ export function PoseStage({
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const resize = () =>
-      setBounds({ width: el.clientWidth, height: el.clientHeight });
+    const resize = () => {
+      const width = el.clientWidth, height = el.clientHeight;
+      setBounds((old) => old.width === width && old.height === height
+        ? old : { width, height });
+    };
     resize();
     const ro =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
@@ -110,11 +114,12 @@ export function PoseStage({
         }
       },
       nudge(x, y) {
-        if (!locked) {
+        const rect = imageFrame.current?.getBoundingClientRect();
+        if (!locked && rect?.width && rect.height) {
           transform.current = {
             ...transform.current,
-            x: transform.current.x + x,
-            y: transform.current.y + y,
+            x: transform.current.x + x / rect.width,
+            y: transform.current.y + y / rect.height,
           };
           paint();
         }
@@ -159,16 +164,16 @@ export function PoseStage({
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const points = gesture.current;
-    if (locked || !points.has(e.pointerId) || !stage.current) return;
+    if (locked || !points.has(e.pointerId) || !imageFrame.current) return;
     e.preventDefault();
     const before = [...points.values()];
     points.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const rect = stage.current.getBoundingClientRect();
-    transform.current = movePose(
+    const rect = imageFrame.current.getBoundingClientRect();
+    transform.current = moveFramePose(
       transform.current,
       before,
       [...points.values()],
-      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+      { x: rect.left, y: rect.top, width: rect.width, height: rect.height },
     );
     paint();
   };
@@ -187,7 +192,7 @@ export function PoseStage({
       aria-label="Khung căn dáng mẫu"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.target !== e.currentTarget || locked || preview) return;
+        if (e.target !== e.currentTarget || locked || preview || !visible) return;
         const delta =
           e.key === "ArrowLeft"
             ? [-8, 0]
@@ -217,6 +222,7 @@ export function PoseStage({
       data-testid="pose-stage"
     >
       <div
+        ref={imageFrame}
         className="pose-frame"
         style={{ width: box.width || "100%", height: box.height || "100%" }}
       >
