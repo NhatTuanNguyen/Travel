@@ -103,7 +103,7 @@ test("imperative in-shell navigation changes history, not the document", () => {
 });
 
 test("shared workspace accepts only canonical admin/feedback sections", () => {
-  for (const p of ["/admin", "/admin/users", "/admin/trips", "/admin/demo-trips", "/admin/feedback", "/admin/settings", "/feedback"])
+  for (const p of ["/admin", "/admin/users", "/admin/trips", "/admin/demo-trips", "/admin/feedback", "/admin/settings", "/admin/youtube", "/feedback"])
     assert.equal(validWorkspacePath(travelPath(p)), true, p);
   for (const p of ["/admin/unknown", "/admin/users/extra", "/feedback/extra", "/admin%2Fusers", "/login", "/api/admin/session"])
     assert.equal(validWorkspacePath(travelPath(p)), false, p);
