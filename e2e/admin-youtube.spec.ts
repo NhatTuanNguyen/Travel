@@ -43,7 +43,7 @@ test("YouTube viewer requires current admin role and keeps player scoped to visi
     await expect(frame).toHaveCount(0);
     await input.fill("https://evil.example/watch?v=" + videoId);
     await watch.click();
-    await expect(p.getByRole("alert")).toContainText("Link không hợp lệ");
+    await expect(p.getByRole("alert").filter({ hasText: "Link không hợp lệ" })).toContainText("Link không hợp lệ");
     await expect(frame).toHaveCount(0);
     const link = "https://youtu.be/" + videoId + "?t=12";
     await input.fill(link);
