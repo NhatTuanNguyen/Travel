@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseYouTubeVideo, youtubeEmbedUrl } from "../app/lib/admin/youtube.ts";
+import { parseYouTubeVideo, youtubeEmbedUrl } from "../app/lib/youtube/video.ts";
 
 const id = "AbCdEf012_-";
 test("YouTube viewer accepts normal, mobile, short, live, Shorts and privacy-enhanced URLs", () => {

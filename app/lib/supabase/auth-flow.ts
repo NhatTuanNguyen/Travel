@@ -1,7 +1,7 @@
 // Only navigate to known ViVu paths. Never accept absolute URLs or encoded
 // slashes, credentials, query parameters or arbitrary callback destinations.
 export function safeReturnTo(input?: string | null): string {
-  if (typeof input === "string" && /^\/admin\/(?:users|trips|settings|youtube)$/.test(input)) return input;
+  if (typeof input === "string" && /^\/admin\/(?:users|trips|settings)$/.test(input)) return input;
   if (typeof input !== "string" || input.length > 250) return "/trips";
   if (/^\/(?:trips(?:\/[A-Za-z0-9_-]+(?:\/(?:today|itinerary|expenses|members|album|pose|checklist|summary))?)?|demo-trip\/dalat\/(?:today|itinerary|expenses|members|album|checklist|summary)|invite\/[A-Za-z0-9_-]+|profile|settings|feedback|admin(?:\/(?:feedback|demo-trips))?)$/.test(input))
     return input;

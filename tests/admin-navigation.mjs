@@ -14,6 +14,8 @@ test("Admin uses one explicit section allowlist and safe sign-in return paths", 
   }
   for (const path of [
     "/admin/unknown",
+    "/admin/youtube",
+    "/youtube",
     "/admin/users/extra",
     "/admin/%2fusers",
     "/admin/../users",

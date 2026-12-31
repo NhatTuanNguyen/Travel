@@ -190,3 +190,25 @@
   .resumeRow { grid-template-columns: minmax(0, 1fr); }
   .resumeRow button { width: 100%; }
 }
+
+.publicPage {
+  max-width: 980px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 36px) max(16px, env(safe-area-inset-right, 0px))
+    max(32px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.publicHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.publicHeader h1 { margin: 0; }
+.publicHeader p { margin: 3px 0 0; }
+.publicPage .form {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  min-width: 0;
+  overflow: visible;
+}

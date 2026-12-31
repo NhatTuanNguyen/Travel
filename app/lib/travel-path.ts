@@ -30,7 +30,7 @@ export function validWorkspacePath(path: string[]) {
   return validTravelPath(path) ||
     (path.length === 1 && path[0] === "feedback") ||
     (path[0] === "admin" && (path.length === 1 ||
-      (path.length === 2 && ["users", "trips", "demo-trips", "feedback", "settings", "youtube"].includes(path[1]))));
+      (path.length === 2 && ["users", "trips", "demo-trips", "feedback", "settings"].includes(path[1]))));
 }
 export function travelPath(pathname: string) {
   try {

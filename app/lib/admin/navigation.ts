@@ -5,7 +5,6 @@ export const adminSections = [
   "demo-trips",
   "feedback",
   "settings",
-  "youtube",
 ] as const;
 export type AdminSection = (typeof adminSections)[number];
 

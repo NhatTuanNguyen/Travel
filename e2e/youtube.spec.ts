@@ -1,4 +1,4 @@
-import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
 
 const appOrigin = "http://127.0.0.1:" + (process.env.VIVU_E2E_APP_PORT ?? 3041);
 const mockOrigin = "http://127.0.0.1:" + (process.env.VIVU_E2E_SUPABASE_PORT ?? 55431);
@@ -31,31 +31,21 @@ async function mockEmbeddedPlayer(context: BrowserContext, apiAvailable = true) 
     return route.abort();
   });
 }
-async function signIn(page: Page, email: string) {
-  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fyoutube/);
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
-  await page.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-}
-
-test("YouTube viewer requires current admin role and keeps player scoped to visible SPA panel", async ({ page, context, browser }) => {
-  test.setTimeout(180_000);
-  await mockEmbeddedPlayer(context);
-  await page.goto("/admin/youtube");
-  await signIn(page, "lan@example.invalid");
-  await expect(page.getByRole("heading", { name: "Không có quyền quản trị" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Xem YouTube" })).toHaveCount(0);
-  await expect(page.locator('iframe[title="Video YouTube"]')).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "YouTube", exact: true })).toHaveCount(0);
-
-  const admin = await browser.newContext({ baseURL: appOrigin, viewport: { width: 375, height: 812 } });
-  try {
-    await mockEmbeddedPlayer(admin);
-    const p = await admin.newPage();
-    await p.goto("/admin/youtube");
-    await signIn(p, "admin@example.invalid");
+test("public viewer needs no login, handles playback failure, and responds on mobile", async ({ page: p, context }) => {
+    test.setTimeout(180_000);
+    await mockEmbeddedPlayer(context);
+    const appApiRequests: string[] = [];
+    p.on("request", request => {
+      const url = new URL(request.url());
+      if (url.origin === mockOrigin || (url.origin === appOrigin && url.pathname.startsWith("/api/")))
+        appApiRequests.push(url.pathname);
+    });
+    await p.goto("/youtube");
+    await expect(p).toHaveURL(/\/youtube$/);
     await expect(p.getByRole("heading", { name: "Xem YouTube", exact: true })).toBeVisible();
+    await expect(p.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+    await expect(p.locator("[data-admin-shell]")).toHaveCount(0);
+    await expect(p.getByRole("link", {name:"Quản trị viên"})).toHaveCount(0);
     const input = p.getByLabel("Link YouTube");
     const watch = p.getByRole("button", { name: "Xem video" });
     const frame = p.locator('iframe[title="Video YouTube"]');
@@ -99,31 +89,19 @@ test("YouTube viewer requires current admin role and keeps player scoped to visi
       await p.setViewportSize({ width, height: 812 });
       expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-    await p.evaluate(() => { document.documentElement.dataset.youtubeSpa = "persistent"; });
-    await p.getByRole("link", { name: "Tổng quan", exact: true }).click();
-    await expect(p.getByRole("heading", { name: "Quản trị ViVu", exact: true })).toBeVisible();
-    await expect(frame).toHaveCount(0);
-    await p.getByRole("link", { name: "YouTube", exact: true }).click();
-    await expect(input).toHaveValue(link);
-    await expect(frame).toBeVisible();
-    await expect(frame).toHaveAttribute("src", /start=68&enablejsapi=1/);
-    expect(await p.evaluate(() => document.documentElement.dataset.youtubeSpa)).toBe("persistent");
     await p.getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(frame).toHaveCount(0);
     await expect(input).toHaveValue("");
     await p.setViewportSize({ width: 375, height: 812 });
-    await p.screenshot({ path: "test-results/admin-youtube-375.png" });
+    await p.screenshot({ path: "test-results/youtube-375.png" });
     await p.setViewportSize({ width: 1280, height: 850 });
-    await p.screenshot({ path: "test-results/admin-youtube-1280.png" });
-  } finally {
-    await admin.close();
-  }
+    await p.screenshot({ path: "test-results/youtube-1280.png" });
+    expect(appApiRequests).toEqual([]);
 });
 
 test("native embed remains available with blocked API and can resume manually", async ({page,context})=>{
   await mockEmbeddedPlayer(context,false);
-  await page.goto("/admin/youtube");
-  await signIn(page,"admin@example.invalid");
+  await page.goto("/youtube");
   await page.getByLabel("Link YouTube").fill("https://youtu.be/"+videoId);
   await page.getByRole("button",{name:"Xem video"}).click();
   const frame=page.locator('iframe[title="Video YouTube"]');
@@ -136,4 +114,21 @@ test("native embed remains available with blocked API and can resume manually", 
   await resume.fill("1:00");
   await page.getByRole("button",{name:"Tiếp tục từ mốc"}).click();
   await expect(frame).toHaveAttribute("src",/start=60&enablejsapi=1/);
+});
+
+test("old bookmark redirects without login but protected admin routes still require authorization", async ({ page, context }) => {
+  await mockEmbeddedPlayer(context);
+  await page.goto("/admin/youtube");
+  await expect(page).toHaveURL(/\/youtube$/);
+  await expect(page.getByRole("heading", { name: "Xem YouTube", exact: true })).toBeVisible();
+  await page.goto("/admin/users");
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fusers/);
+  await page.getByLabel("Email", { exact: true }).fill("lan@example.invalid");
+  await page.getByRole("button", { name: "Gửi mã đăng nhập" }).click();
+  await page.getByRole("textbox", { name: /Mã gửi đến/ }).fill("123456");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await expect(page.getByRole("heading", {name:"Không có quyền quản trị"})).toBeVisible();
+  await page.goto("/youtube");
+  await expect(page.getByRole("heading", {name:"Xem YouTube",exact:true})).toBeVisible();
+  await expect(page.locator("[data-admin-shell]")).toHaveCount(0);
 });
