@@ -66,6 +66,11 @@ nhật hồ sơ, user metadata, URL hoặc token cũ.
 - Cấu hình: bật/tắt nhận góp ý mới và khả năng xem/sao chép chuyến mẫu toàn hệ
   thống. Dữ liệu đã lưu và chuyến riêng đã tạo không bị xóa. Trang quản lý
   góp ý và mẫu vẫn truy cập được bởi Admin khi cờ tính năng tắt.
+- YouTube: mở **Quản trị → YouTube**, dán URL video (kể cả Shorts, Live,
+  youtu.be) hoặc ID 11 ký tự, rồi chọn **Xem video**. Trình phát nhúng
+  tăng cường quyền riêng tư của YouTube, hỗ trợ toàn màn hình. ViVu không tải,
+  lưu hay chuyển tiếp video; không cần API key hoặc migration. Nếu video
+  không cho phép nhúng hoặc mạng chặn trình phát, video có thể không phát.
 - Chuyến đi mẫu và Góp ý có mục quản lý nội dung riêng. Nhật ký quản trị đã
   ngừng từ migration 017; dữ liệu lịch sử cũ không bị xóa, chỉ người vận hành
   database có quyền mới có thể xem.
@@ -82,7 +87,7 @@ quản trị ra ngoài phạm vi vận hành.
   Bearer hợp lệ, kiểm tra qua Auth. Mọi RPC đặc quyền kiểm tra
   `require_vivu_admin` ngay trong SQL, kể cả gọi PostgREST trực tiếp. Endpoint
   phiên quản trị kiểm tra `is_vivu_admin` riêng; không query role trùng với RPC.
-- Một layout SPA giữ trạng thái tối đa sáu mục đã mở trong bộ nhớ của phiên.
+- Một layout SPA giữ trạng thái tối đa bảy mục đã mở trong bộ nhớ của phiên.
   Có nút làm mới dữ liệu từng mục; sau khi sửa rà soát, tổng quan sẽ cập nhật
   khi quay lại. Đổi tài khoản, đăng xuất hoặc phản hồi 401/403 xóa dữ liệu
   cached; role được kiểm tra định kỳ mỗi phút khi tab hiển thị.

@@ -1,0 +1,138 @@
+.viewer {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.form {
+  padding: clamp(14px, 2.5vw, 24px);
+  gap: 9px;
+  margin: 0;
+}
+.formTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.linkIcon, .playIcon {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--teal);
+  background: #e4f2ef;
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.formTitle h2, .empty h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.formTitle p, .empty p, .note p {
+  margin: 3px 0 0;
+  color: var(--gray);
+  font-size: 13px;
+}
+.inputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.inputRow input {
+  margin: 0;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 16px;
+}
+.inputRow button {
+  min-height: 46px;
+  white-space: nowrap;
+}
+.error {
+  font-size: 13px;
+  margin: 0;
+}
+.playerCard {
+  overflow: hidden;
+  min-width: 0;
+  border-radius: 16px;
+  margin: 0;
+}
+.player {
+  background: #142330;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.player iframe {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: 100%;
+}
+.empty {
+  display: flex;
+  min-height: clamp(210px, 34vw, 380px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 9px;
+  padding: 24px;
+  background: #f7faf9;
+}
+.playIcon {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  margin-bottom: 5px;
+}
+.playIcon svg {
+  width: 28px;
+  height: 28px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--gray);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions button {
+  color: var(--teal);
+  background: #e4f2ef;
+  padding: 9px 12px;
+  min-height: 44px;
+  font-size: 13px;
+}
+.actions button svg {
+  width: 16px;
+  height: 16px;
+}
+.note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eaf4f1;
+}
+.note > svg {
+  color: var(--teal);
+  margin-top: 2px;
+}
+.note strong {
+  font-size: 13px;
+}
+@media (max-width: 520px) {
+  .inputRow { grid-template-columns: minmax(0, 1fr); }
+  .inputRow button { width: 100%; }
+  .toolbar { align-items: flex-start; }
+}
