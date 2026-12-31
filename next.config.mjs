@@ -2,6 +2,9 @@
 const nextConfig = {
   ...(process.env.VIVU_E2E_PRODUCTION === "1" ? { distDir: ".next-e2e" } : {}),
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: "/admin/youtube", destination: "/youtube", permanent: false }];
+  },
   async headers() {
     return [
       {

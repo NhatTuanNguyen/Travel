@@ -12,7 +12,6 @@ import {
   MessageSquare,
   Settings2,
   ShieldCheck,
-  CirclePlay,
 } from "lucide-react";
 import {
   adminPath,
@@ -35,10 +34,6 @@ const AdminFeedback = dynamic(
   () => import("./feedback/AdminFeedback").then((m) => m.AdminFeedback),
   { loading: panelLoading },
 );
-
-const AdminYouTube = dynamic(() => import("./youtube/AdminYouTube"), {
-  loading: panelLoading,
-});
 
 const sections = {
   overview: {
@@ -71,12 +66,6 @@ const sections = {
     title: "Quản lý góp ý",
     description: "Tìm kiếm báo lỗi, đề xuất và theo dõi tiến độ xử lý.",
     icon: MessageSquare,
-  },
-  youtube: {
-    label: "YouTube",
-    title: "Xem YouTube",
-    description: "Xem video bằng trình phát nhúng, riêng tư và tối giản.",
-    icon: CirclePlay,
   },
   settings: {
     label: "Cấu hình",
@@ -119,8 +108,6 @@ export function AdminShell({ path, visible }: { path: string; visible: boolean }
         return <AdminFeedback />;
       case "settings":
         return <SettingsPanel />;
-      case "youtube":
-        return <AdminYouTube visible={visible && active === id} />;
     }
   };
   return (

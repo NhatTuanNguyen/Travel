@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { youtubeEmbedUrl } from "../../lib/admin/youtube";
-import { loadYouTubeApi, type YouTubePlayer as Player } from "../../lib/admin/youtube-api";
-import { samplePlayback, PLAYER_STATE, type PlaybackStatus } from "../../lib/admin/youtube-playback";
+import { youtubeEmbedUrl } from "../lib/youtube/video";
+import { loadYouTubeApi, type YouTubePlayer as Player } from "../lib/youtube/api";
+import { samplePlayback, PLAYER_STATE, type PlaybackStatus } from "../lib/youtube/playback";
 import styles from "./YouTube.module.css";
 
 type Props = {

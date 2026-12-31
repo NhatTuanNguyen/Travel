@@ -2,8 +2,8 @@
 
 import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { CirclePlay, RotateCw, X, ShieldCheck, Link2 } from "lucide-react";
-import { parseYouTubeVideo, type YouTubeVideo } from "../../lib/admin/youtube";
-import { formatPosition, parseResumePosition, playerErrorMessage, type PlaybackStatus } from "../../lib/admin/youtube-playback";
+import { parseYouTubeVideo, type YouTubeVideo } from "../lib/youtube/video";
+import { formatPosition, parseResumePosition, playerErrorMessage, type PlaybackStatus } from "../lib/youtube/playback";
 import { YouTubePlayer } from "./YouTubePlayer";
 import styles from "./YouTube.module.css";
 
@@ -14,7 +14,7 @@ const statusLabel: Record<PlaybackStatus, string> = {
   untracked: "Không theo dõi được trạng thái", error: "Lỗi phát video",
 };
 
-export default function AdminYouTube({ visible }: { visible: boolean }) {
+export default function YouTubeViewer() {
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
@@ -107,7 +107,7 @@ export default function AdminYouTube({ visible }: { visible: boolean }) {
       </form>
 
       <section className={styles.playerCard} aria-label="Trình xem video">
-        {video && visible ? (
+        {video ? (
           <>
             <YouTubePlayer key={video.id + ":" + revision} videoId={video.id}
               getStart={getStart} onProgress={onProgress} onStatus={onStatus} />

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatPosition, parseResumePosition, samplePlayback, PLAYER_STATE, STALL_MS, playerErrorMessage } from "../app/lib/admin/youtube-playback.ts";
-import { youtubeEmbedUrl } from "../app/lib/admin/youtube.ts";
+import { formatPosition, parseResumePosition, samplePlayback, PLAYER_STATE, STALL_MS, playerErrorMessage } from "../app/lib/youtube/playback.ts";
+import { youtubeEmbedUrl } from "../app/lib/youtube/video.ts";
 
 test("resume timestamps preserve seconds and reject invalid values", () => {
   for (const [text, seconds] of [["1:00",60],["60",60],["1:01:05",3665],["0:00",0],["12:05",725]])

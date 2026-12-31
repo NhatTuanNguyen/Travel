@@ -66,14 +66,6 @@ nhật hồ sơ, user metadata, URL hoặc token cũ.
 - Cấu hình: bật/tắt nhận góp ý mới và khả năng xem/sao chép chuyến mẫu toàn hệ
   thống. Dữ liệu đã lưu và chuyến riêng đã tạo không bị xóa. Trang quản lý
   góp ý và mẫu vẫn truy cập được bởi Admin khi cờ tính năng tắt.
-- YouTube: mở **Quản trị → YouTube**, dán URL video (kể cả Shorts, Live,
-  youtu.be) hoặc ID 11 ký tự, rồi chọn **Xem video**. Trình phát nhúng
-  tăng cường quyền riêng tư của YouTube, hỗ trợ toàn màn hình. ViVu không tải,
-  lưu hay chuyển tiếp video; không cần API key hoặc migration. Nếu video
-  đứng/đen, trình phát sẽ hiển thị trạng thái khi IFrame API khả dụng; chọn
-  **Tiếp tục từ mốc** để tải lại tại thời điểm gần nhất. Có thể nhập phút:giây
-  thủ công nếu API theo dõi không tải được. Nếu video không cho phép nhúng
-  hoặc mạng chặn luồng phát, ViVu không thể bảo đảm phát thành công.
 - Chuyến đi mẫu và Góp ý có mục quản lý nội dung riêng. Nhật ký quản trị đã
   ngừng từ migration 017; dữ liệu lịch sử cũ không bị xóa, chỉ người vận hành
   database có quyền mới có thể xem.
