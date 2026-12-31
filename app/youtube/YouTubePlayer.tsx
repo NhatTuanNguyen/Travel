@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { youtubeEmbedUrl } from "../lib/youtube/video";
+import { youtubeEmbedUrl, type YouTubeEmbedMode } from "../lib/youtube/video";
 import { loadYouTubeApi, type YouTubePlayer as Player } from "../lib/youtube/api";
 import { samplePlayback, PLAYER_STATE, type PlaybackStatus } from "../lib/youtube/playback";
 import styles from "./YouTube.module.css";
 
 type Props = {
   videoId: string;
+  mode: YouTubeEmbedMode;
   getStart: () => number;
   onProgress: (seconds: number) => void;
   onStatus: (status: PlaybackStatus, errorCode?: number) => void;
@@ -15,7 +16,7 @@ type Props = {
 
 // Own the iframe inside this host: the official API destroys its DOM node,
 // so React must not independently reconcile the same child.
-export function YouTubePlayer({ videoId, getStart, onProgress, onStatus }: Props) {
+export function YouTubePlayer({ videoId, mode, getStart, onProgress, onStatus }: Props) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const container = host.current;
@@ -30,7 +31,7 @@ export function YouTubePlayer({ videoId, getStart, onProgress, onStatus }: Props
 
     const frame = document.createElement("iframe");
     frame.title = "Video YouTube";
-    frame.src = youtubeEmbedUrl({ id: videoId, start }, window.location.origin);
+    frame.src = youtubeEmbedUrl({ id: videoId, start }, window.location.origin, mode);
     frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     frame.allowFullscreen = true;
     frame.referrerPolicy = "strict-origin-when-cross-origin";
@@ -64,8 +65,10 @@ export function YouTubePlayer({ videoId, getStart, onProgress, onStatus }: Props
     void loadYouTubeApi().then(api => {
       if (!alive) return;
       readyTimeout = window.setTimeout(() => {
-        if (alive && !attached && !errored) sample = { ...sample, status: "untracked" };
-        onStatus("untracked");
+        if (alive && !attached && !errored) {
+          sample = { ...sample, status: "untracked" };
+          onStatus("untracked");
+        }
       }, 8_000);
       player = new api.Player(frame, {
         events: {
@@ -98,7 +101,7 @@ export function YouTubePlayer({ videoId, getStart, onProgress, onStatus }: Props
       try { player?.destroy(); } catch { /* iframe may already be detached */ }
       frame.remove();
     };
-  }, [videoId, getStart, onProgress, onStatus]);
+  }, [videoId, mode, getStart, onProgress, onStatus]);
 
   return <div ref={host} className={styles.player} />;
 }

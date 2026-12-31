@@ -4,6 +4,7 @@ const SHORT_HOSTS = new Set(["youtu.be", "www.youtu.be"]);
 const EMBED_HOSTS = new Set(["youtube-nocookie.com", "www.youtube-nocookie.com"]);
 
 export type YouTubeVideo = { id: string; start: number };
+export type YouTubeEmbedMode = "privacy" | "standard";
 
 function parseStart(value: string | null): number {
   if (!value) return 0;
@@ -63,8 +64,9 @@ export function parseYouTubeVideo(input: string): YouTubeVideo | null {
   };
 }
 
-export function youtubeEmbedUrl(video: YouTubeVideo, origin?: string): string {
-  const url = new URL("https://www.youtube-nocookie.com/embed/" + video.id);
+export function youtubeEmbedUrl(video: YouTubeVideo, origin?: string, mode: YouTubeEmbedMode = "privacy"): string {
+  const host = mode === "standard" ? "www.youtube.com" : "www.youtube-nocookie.com";
+  const url = new URL("https://" + host + "/embed/" + video.id);
   url.searchParams.set("rel", "0");
   url.searchParams.set("playsinline", "1");
   if (video.start > 0) url.searchParams.set("start", String(video.start));
@@ -72,5 +74,13 @@ export function youtubeEmbedUrl(video: YouTubeVideo, origin?: string): string {
     url.searchParams.set("enablejsapi", "1");
     url.searchParams.set("origin", origin);
   }
+  return url.toString();
+}
+
+// Only link to the official watch page. No proxy or alternative streaming.
+export function youtubeWatchUrl(video: YouTubeVideo): string {
+  const url = new URL("https://www.youtube.com/watch");
+  url.searchParams.set("v", video.id);
+  if (video.start > 0) url.searchParams.set("t", String(video.start));
   return url.toString();
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseYouTubeVideo, youtubeEmbedUrl } from "../app/lib/youtube/video.ts";
+import { parseYouTubeVideo, youtubeEmbedUrl, youtubeWatchUrl } from "../app/lib/youtube/video.ts";
 
 const id = "AbCdEf012_-";
 test("YouTube viewer accepts normal, mobile, short, live, Shorts and privacy-enhanced URLs", () => {
@@ -48,4 +48,16 @@ test("arbitrary URLs, malformed IDs, playlists and crafted URLs are rejected", (
     "https://www.youtube.com\\evil.example/watch?v=" + id,
     "https://www.youtube.com/watch?v=" + id + "\ntext",
   ]) assert.equal(parseYouTubeVideo(input), null, input);
+});
+
+test("standard and privacy embed modes only use official hosts and preserve the checkpoint", () => {
+  const video = { id: "AP7-YPxoNJY", start: 59 };
+  const origin = "https://vivu.example";
+  const standard = new URL(youtubeEmbedUrl(video, origin, "standard"));
+  assert.equal(standard.origin, "https://www.youtube.com");
+  assert.equal(standard.pathname, "/embed/AP7-YPxoNJY");
+  assert.equal(standard.searchParams.get("start"), "59");
+  assert.equal(standard.searchParams.get("origin"), origin);
+  assert.equal(new URL(youtubeEmbedUrl(video, origin, "privacy")).origin, "https://www.youtube-nocookie.com");
+  assert.equal(youtubeWatchUrl(video), "https://www.youtube.com/watch?v=AP7-YPxoNJY&t=59");
 });
