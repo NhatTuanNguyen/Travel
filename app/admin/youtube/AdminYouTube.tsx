@@ -1,9 +1,18 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useCallback, useId, useRef, useState, type FormEvent } from "react";
 import { CirclePlay, RotateCw, X, ShieldCheck, Link2 } from "lucide-react";
-import { parseYouTubeVideo, youtubeEmbedUrl, type YouTubeVideo } from "../../lib/admin/youtube";
+import { parseYouTubeVideo, type YouTubeVideo } from "../../lib/admin/youtube";
+import { formatPosition, parseResumePosition, playerErrorMessage, type PlaybackStatus } from "../../lib/admin/youtube-playback";
+import { YouTubePlayer } from "./YouTubePlayer";
 import styles from "./YouTube.module.css";
+
+const statusLabel: Record<PlaybackStatus, string> = {
+  connecting: "Đang mở trình phát", ready: "Sẵn sàng",
+  playing: "Đang phát", paused: "Tạm dừng", buffering: "Đang tải video",
+  stalled: "Luồng phát bị gián đoạn", ended: "Đã phát hết",
+  untracked: "Không theo dõi được trạng thái", error: "Lỗi phát video",
+};
 
 export default function AdminYouTube({ visible }: { visible: boolean }) {
   const inputId = useId();
@@ -13,6 +22,43 @@ export default function AdminYouTube({ visible }: { visible: boolean }) {
   const [video, setVideo] = useState<YouTubeVideo | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const checkpoint = useRef(0);
+  const [position, setPosition] = useState(0);
+  const [status, setStatus] = useState<PlaybackStatus>("connecting");
+  const [playerError, setPlayerError] = useState<number>();
+  const [resumeDraft, setResumeDraft] = useState<string | null>(null);
+  const [resumeError, setResumeError] = useState("");
+  const resumeId = useId();
+  const resumeErrorId = useId();
+  const getStart = useCallback(() => checkpoint.current, []);
+  const onProgress = useCallback((seconds: number) => {
+    checkpoint.current = seconds;
+    setPosition(seconds);
+  }, []);
+  const onStatus = useCallback((next: PlaybackStatus, code?: number) => {
+    setStatus(next);
+    setPlayerError(code);
+  }, []);
+
+  function loadAt(seconds: number) {
+    checkpoint.current = seconds;
+    setPosition(seconds);
+    setResumeDraft(null);
+    setResumeError("");
+    setStatus("connecting");
+    setPlayerError(undefined);
+    setRevision((value) => value + 1);
+  }
+
+  function reload() {
+    const seconds = resumeDraft === null
+      ? checkpoint.current : parseResumePosition(resumeDraft);
+    if (seconds === null) {
+      setResumeError("Nhập số giây hoặc phút:giây hợp lệ, ví dụ 1:00.");
+      return;
+    }
+    loadAt(seconds);
+  }
 
   function play(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,7 +69,7 @@ export default function AdminYouTube({ visible }: { visible: boolean }) {
     }
     setError("");
     setVideo(parsed);
-    setRevision((value) => value + 1);
+    loadAt(parsed.start);
   }
 
   return (
@@ -63,26 +109,39 @@ export default function AdminYouTube({ visible }: { visible: boolean }) {
       <section className={styles.playerCard} aria-label="Trình xem video">
         {video && visible ? (
           <>
-            <div className={styles.player}>
-              <iframe
-                key={revision}
-                title="Video YouTube"
-                src={youtubeEmbedUrl(video)}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            </div>
+            <YouTubePlayer key={video.id + ":" + revision} videoId={video.id}
+              getStart={getStart} onProgress={onProgress} onStatus={onStatus} />
             <div className={styles.toolbar}>
+              <span className={styles.playbackStatus} data-status={status} role="status">
+                {statusLabel[status]}
+              </span>
               <span>Video: <strong>{video.id}</strong></span>
-              <div className={styles.actions}>
-                <button type="button" onClick={() => setRevision((value) => value + 1)}>
-                  <RotateCw aria-hidden="true" /> Tải lại
-                </button>
-                <button type="button" onClick={() => { setVideo(null); setInput(""); setError(""); }}>
-                  <X aria-hidden="true" /> Đóng
-                </button>
+              <button className={styles.closePlayer} type="button" onClick={() => {
+                setVideo(null); setInput(""); setError(""); setResumeDraft(null); setResumeError("");
+              }}>
+                <X aria-hidden="true" /> Đóng
+              </button>
+            </div>
+            {status === "stalled" && <p className={styles.playerWarning} role="alert">
+              Luồng phát không tiến triển trong 15 giây. Thử tải lại từ mốc bên dưới.
+            </p>}
+            {status === "error" && <p className={styles.playerWarning} role="alert">
+              {playerErrorMessage(playerError ?? 0)}
+            </p>}
+            {status === "untracked" && <p className={styles.playerHint}>
+              Không kết nối được API theo dõi. Bạn vẫn có thể dùng trình phát và nhập mốc xem thủ công nếu bị gián đoạn.
+            </p>}
+            <div className={styles.resume}>
+              <label htmlFor={resumeId}>Mốc tiếp tục <small>(phút:giây)</small></label>
+              <div className={styles.resumeRow}>
+                <input id={resumeId} inputMode="text" placeholder="1:00"
+                  value={resumeDraft ?? formatPosition(position)}
+                  onChange={event => { setResumeDraft(event.target.value); setResumeError(""); }}
+                  aria-invalid={Boolean(resumeError)} aria-describedby={resumeError ? resumeErrorId : undefined} />
+                <button type="button" onClick={reload}><RotateCw aria-hidden="true" /> Tiếp tục từ mốc</button>
               </div>
+              {resumeError && <p id={resumeErrorId} className={styles.error} role="alert">{resumeError}</p>}
+              <p className={styles.playerHint}>Nếu màn hình đen ngay cả khi thời gian vẫn chạy, nhập mốc bạn vừa xem rồi tải lại. Nếu lỗi lặp lại, kiểm tra quyền phát nhúng và kết nối mạng.</p>
             </div>
           </>
         ) : (

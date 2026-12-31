@@ -63,10 +63,14 @@ export function parseYouTubeVideo(input: string): YouTubeVideo | null {
   };
 }
 
-export function youtubeEmbedUrl(video: YouTubeVideo): string {
+export function youtubeEmbedUrl(video: YouTubeVideo, origin?: string): string {
   const url = new URL("https://www.youtube-nocookie.com/embed/" + video.id);
   url.searchParams.set("rel", "0");
   url.searchParams.set("playsinline", "1");
   if (video.start > 0) url.searchParams.set("start", String(video.start));
+  if (origin) {
+    url.searchParams.set("enablejsapi", "1");
+    url.searchParams.set("origin", origin);
+  }
   return url.toString();
 }

@@ -70,7 +70,10 @@ nhật hồ sơ, user metadata, URL hoặc token cũ.
   youtu.be) hoặc ID 11 ký tự, rồi chọn **Xem video**. Trình phát nhúng
   tăng cường quyền riêng tư của YouTube, hỗ trợ toàn màn hình. ViVu không tải,
   lưu hay chuyển tiếp video; không cần API key hoặc migration. Nếu video
-  không cho phép nhúng hoặc mạng chặn trình phát, video có thể không phát.
+  đứng/đen, trình phát sẽ hiển thị trạng thái khi IFrame API khả dụng; chọn
+  **Tiếp tục từ mốc** để tải lại tại thời điểm gần nhất. Có thể nhập phút:giây
+  thủ công nếu API theo dõi không tải được. Nếu video không cho phép nhúng
+  hoặc mạng chặn luồng phát, ViVu không thể bảo đảm phát thành công.
 - Chuyến đi mẫu và Góp ý có mục quản lý nội dung riêng. Nhật ký quản trị đã
   ngừng từ migration 017; dữ liệu lịch sử cũ không bị xóa, chỉ người vận hành
   database có quyền mới có thể xem.
