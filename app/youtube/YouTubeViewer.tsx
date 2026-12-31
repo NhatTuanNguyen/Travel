@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useId, useRef, useState, type FormEvent } from "react";
-import { CirclePlay, RotateCw, X, ShieldCheck, Link2 } from "lucide-react";
-import { parseYouTubeVideo, type YouTubeVideo } from "../lib/youtube/video";
+import { CirclePlay, RotateCw, X, ShieldCheck, Link2, ExternalLink } from "lucide-react";
+import { parseYouTubeVideo, youtubeWatchUrl, type YouTubeVideo, type YouTubeEmbedMode } from "../lib/youtube/video";
 import { formatPosition, parseResumePosition, playerErrorMessage, type PlaybackStatus } from "../lib/youtube/playback";
 import { YouTubePlayer } from "./YouTubePlayer";
 import styles from "./YouTube.module.css";
@@ -18,6 +18,8 @@ export default function YouTubeViewer() {
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
+  const modeId = useId();
+  const [mode, setMode] = useState<YouTubeEmbedMode>("privacy");
   const [input, setInput] = useState("");
   const [video, setVideo] = useState<YouTubeVideo | null>(null);
   const [error, setError] = useState("");
@@ -103,13 +105,30 @@ export default function YouTubeViewer() {
           />
           <button type="submit"><CirclePlay aria-hidden="true" /> Xem video</button>
         </div>
+        <div className={styles.modeRow}>
+          <div>
+            <label htmlFor={modeId}>Chế độ trình phát</label>
+            <select id={modeId} value={mode} onChange={event => {
+              const next = event.target.value === "standard" ? "standard" : "privacy";
+              if (next === mode) return;
+              setMode(next);
+              if (video) loadAt(checkpoint.current);
+            }}>
+              <option value="privacy">Ưu tiên riêng tư (mặc định)</option>
+              <option value="standard">Nhúng YouTube chuẩn</option>
+            </select>
+          </div>
+          <p className={styles.playerHint}>{mode === "privacy"
+            ? "Sử dụng youtube-nocookie.com."
+            : "Sử dụng youtube.com; YouTube có thể dùng cookie. Không thay đổi quyền phát hay chính sách mạng."} Khi đổi chế độ, video tải lại tại mốc đã xem.</p>
+        </div>
         {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}
       </form>
 
       <section className={styles.playerCard} aria-label="Trình xem video">
         {video ? (
           <>
-            <YouTubePlayer key={video.id + ":" + revision} videoId={video.id}
+            <YouTubePlayer key={video.id + ":" + revision} videoId={video.id} mode={mode}
               getStart={getStart} onProgress={onProgress} onStatus={onStatus} />
             <div className={styles.toolbar}>
               <span className={styles.playbackStatus} data-status={status} role="status">
@@ -121,6 +140,10 @@ export default function YouTubeViewer() {
               }}>
                 <X aria-hidden="true" /> Đóng
               </button>
+            </div>
+            <div className={styles.watchRow}>
+              <a href={youtubeWatchUrl({id: video.id, start: position})} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" /> Mở trên YouTube</a>
+              {status === "error" && playerError !== undefined && <small>Mã lỗi YouTube: {playerError}</small>}
             </div>
             {status === "stalled" && <p className={styles.playerWarning} role="alert">
               Luồng phát không tiến triển trong 15 giây. Thử tải lại từ mốc bên dưới.
@@ -156,9 +179,9 @@ export default function YouTubeViewer() {
       <div className={styles.note}>
         <ShieldCheck aria-hidden="true" />
         <div>
-          <strong>Trình phát nhúng ưu tiên quyền riêng tư</strong>
+          <strong>Trình phát nhúng chính thức của YouTube</strong>
           <p>ViVu không tải xuống hay lưu lịch sử xem. Video được phát trực tiếp qua
-          YouTube ở chế độ nhúng tăng cường quyền riêng tư. Video không hỗ trợ nhúng
+          YouTube. Mặc định dùng chế độ nhúng tăng cường quyền riêng tư; bạn có thể chọn chế độ nhúng chuẩn để kiểm tra tương thích. Video không hỗ trợ nhúng
           hoặc mạng chặn trình phát có thể không xem được.</p>
         </div>
       </div>

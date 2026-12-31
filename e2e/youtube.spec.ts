@@ -7,7 +7,7 @@ async function mockEmbeddedPlayer(context: BrowserContext, apiAvailable = true) 
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if ([appOrigin, mockOrigin].includes(url.origin)) return route.continue();
-    if (url.origin === "https://www.youtube-nocookie.com" && url.pathname === "/embed/" + videoId)
+    if (["https://www.youtube-nocookie.com", "https://www.youtube.com"].includes(url.origin) && url.pathname === "/embed/" + videoId)
       return route.fulfill({ contentType: "text/html", body: "<html><body>Player fixture</body></html>" });
     if (url.origin === "https://www.youtube.com" && url.pathname === "/iframe_api") {
       if (!apiAvailable) return route.abort();
@@ -85,6 +85,13 @@ test("public viewer needs no login, handles playback failure, and responds on mo
     await p.getByRole("button", {name:"Tiếp tục từ mốc"}).click();
     await expect(frame).toHaveAttribute("src", /start=68&enablejsapi=1/);
 
+    const mode = p.getByLabel("Chế độ trình phát");
+    await mode.selectOption("standard");
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute("src", /^https:\/\/www\.youtube\.com\/embed\/.*start=68&enablejsapi=1/);
+    await expect(p.getByRole("link", {name:"Mở trên YouTube"})).toHaveAttribute("href", "https://www.youtube.com/watch?v=" + videoId + "&t=68");
+    await mode.selectOption("privacy");
+    await expect(frame).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/.*start=68&enablejsapi=1/);
     for (const width of [320, 375, 1280]) {
       await p.setViewportSize({ width, height: 812 });
       expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
